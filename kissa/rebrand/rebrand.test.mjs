@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { after, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { RULES } from './rules.mjs'
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const CLI = join(REPO, 'kissa', 'rebrand', 'rebrand.mjs')
+const scratch = mkdtempSync(join(tmpdir(), 'kissa-rebrand-'))
+after(() => rmSync(scratch, { recursive: true, force: true }))
+
+const run = (args) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' })
+
+function copyIntoScratch(name, files) {
+  const root = join(scratch, name)
+  for (const file of files) {
+    mkdirSync(dirname(join(root, file)), { recursive: true })
+    copyFileSync(join(REPO, file), join(root, file))
+  }
+  return root
+}
+
+test('check passes on the upstream tree this branch is built from', () => {
+  const result = run(['check'])
+  assert.equal(result.status, 0, result.stdout)
+})
+
+test('check fails and names the rule when upstream moves its target text', () => {
+  const portFile = 'src/main/runtime/rpc/server/runtime-rpc-pairing-types.ts'
+  const root = copyIntoScratch('moved', [portFile, 'src/main/startup/profile-startup/dev-instance-identity.ts'])
+  const moved = readFileSync(join(root, portFile), 'utf8').replace(
+    'export const DEFAULT_WS_PORT = 6768',
+    'export const DEFAULT_WS_PORT: number = 6768'
+  )
+  writeFileSync(join(root, portFile), moved)
+
+  const result = run(['check', '--root', root, '--only', 'default-serve-port,app-name'])
+
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /^default-serve-port .* FAIL$/m)
+  assert.match(result.stdout, /^app-name .* ok$/m)
+})
+
+test('apply on a scratch copy leaves no forbidden token behind', () => {
+  const ids = ['updater-release-repos', 'updater-release-urls', 'home-dir-local-state', 'default-serve-port']
+  const root = copyIntoScratch('apply', RULES.filter((rule) => ids.includes(rule.id)).flatMap((rule) => rule.files))
+  assert.equal(run(['leftovers', '--root', root]).status, 1, 'the copy starts with Orca tokens')
+
+  const applied = run(['apply', '--root', root, '--only', ids.join(',')])
+
+  assert.equal(applied.status, 0, applied.stdout)
+  assert.equal(run(['leftovers', '--root', root]).status, 0)
+  const read = (file) => readFileSync(join(root, file), 'utf8')
+  assert.match(read('src/shared/updater/release-channel.ts'), /MAIN_RELEASE_REPO = 'litterbear520\/kissa'/)
+  assert.match(read('src/main/keybindings/keybinding-file.ts'), /join\(homePath, '\.kissa', 'keybindings\.json'\)/)
+})
+
+test('apply writes nothing when a count is off', () => {
+  const file = 'src/main/startup/profile-startup/dev-instance-identity.ts'
+  const root = copyIntoScratch('refuse', [file, 'src/main/runtime/rpc/server/runtime-rpc-pairing-types.ts'])
+  const before = readFileSync(join(root, file), 'utf8')
+  rmSync(join(root, 'src/main/runtime/rpc/server/runtime-rpc-pairing-types.ts'))
+
+  const result = run(['apply', '--root', root, '--only', 'app-name,default-serve-port'])
+
+  assert.equal(result.status, 1)
+  assert.equal(readFileSync(join(root, file), 'utf8'), before)
+})
+
+test('the builder config carries Kissa identity over upstream fields', () => {
+  const { kissaBuilderConfig } = createRequire(import.meta.url)('../builder-overrides.cjs')
+  const upstream = {
+    appId: 'com.stablyai.orca',
+    productName: 'Orca',
+    protocols: [{ name: 'Orca', schemes: ['orca'] }],
+    win: {
+      executableName: 'Orca',
+      signtoolOptions: { sign: () => {}, publisherName: 'SignPath Foundation' },
+      extraResources: [
+        { from: 'resources/win32/bin/orca.cmd', to: 'bin/orca.cmd' },
+        { from: 'native/windows-cli-launcher/.build/orca.exe', to: 'bin/orca.exe' },
+        { from: 'native/windows-agent-hook/.build/orca-agent-hook.exe', to: 'bin/orca-agent-hook.exe' }
+      ]
+    },
+    nsis: { artifactName: 'orca-windows-setup.${ext}' },
+    mac: { hardenedRuntime: true, notarize: true, target: [{ target: 'dmg', arch: ['x64', 'arm64'] }] },
+    dmg: { artifactName: 'orca-macos-${arch}.${ext}' },
+    linux: {
+      executableName: 'orca-ide',
+      desktop: { entry: { StartupWMClass: 'orca', GenericName: 'IDE' } },
+      extraResources: [{ from: 'resources/linux/bin/orca-ide', to: 'bin/orca-ide' }]
+    },
+    appImage: { artifactName: 'orca-linux.${ext}' },
+    deb: { packageName: 'orca-ide', artifactName: 'orca-ide_${version}_${arch}.${ext}' },
+    rpm: { packageName: 'orca-ide', artifactName: 'orca-ide-${version}.${arch}.${ext}' },
+    publish: { provider: 'github', owner: 'stablyai', repo: 'orca', releaseType: 'draft' }
+  }
+
+  const config = kissaBuilderConfig(upstream)
+
+  assert.equal(config.appId, 'com.litterbear520.kissa')
+  assert.equal(config.productName, 'Kissa')
+  assert.deepEqual(config.protocols, [{ name: 'Kissa', schemes: ['kissa'] }])
+  assert.deepEqual(config.extraMetadata, { name: 'kissa' })
+  assert.deepEqual(
+    { owner: config.publish.owner, repo: config.publish.repo, provider: config.publish.provider },
+    { owner: 'litterbear520', repo: 'kissa', provider: 'github' }
+  )
+  assert.deepEqual(
+    config.win.extraResources.map((r) => r.to),
+    ['bin/kissa.cmd', 'bin/kissa.exe', 'bin/orca-agent-hook.exe']
+  )
+  assert.equal('publisherName' in config.win.signtoolOptions, false)
+  assert.equal(config.win.verifyUpdateCodeSignature, false)
+  assert.deepEqual(config.mac.target, [{ target: 'dmg', arch: ['arm64'] }])
+  assert.equal(config.mac.notarize, false)
+  assert.equal(config.linux.extraResources[0].to, 'bin/kissa')
+  assert.equal(config.deb.artifactName, 'kissa_${version}_${arch}.${ext}')
+})
