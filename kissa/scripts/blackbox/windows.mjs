@@ -144,8 +144,10 @@ function install(setup, productName) {
 
 async function uninstall({ dir, exe, entry }) {
   const command = entry.QuietUninstallString || `${entry.UninstallString} /S`
-  const result = run('cmd.exe', ['/d', '/s', '/c', command], { timeout: 600_000 })
-  console.log(`Ran ${command}: exit ${result.status}`)
+  // Run the uninstaller itself: cmd /s /c would strip the quotes around a path with a space in it.
+  const [, uninstaller, rest] = /^"([^"]+)"\s*(.*)$/.exec(command) ?? [null, command, '']
+  const result = run(uninstaller, rest.split(/\s+/).filter(Boolean), { timeout: 600_000 })
+  console.log(`Ran ${command}: exit ${result.status}${result.stderr ? `\n${result.stderr}` : ''}`)
   // The NSIS uninstaller copies itself away and returns at once; wait for its entry and the app to go.
   for (let i = 0; i < 180 && (uninstallEntry(entry.DisplayName) || existsSync(exe)); i += 1) {
     await sleep(1000)

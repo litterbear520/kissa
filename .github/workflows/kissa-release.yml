@@ -12,6 +12,11 @@ on:
         type: choice
         options: [all, linux, windows, mac]
         default: all
+      mac_runner:
+        description: Free macOS arm64 runner label for the mac job
+        type: choice
+        options: [macos-15, macos-14]
+        default: macos-15
 
 permissions:
   contents: read
@@ -340,7 +345,7 @@ jobs:
   mac:
     needs: prepare
     if: inputs.platforms == 'all' || inputs.platforms == 'mac'
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac_runner || 'macos-15' }}
     timeout-minutes: 150
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
@@ -355,6 +360,16 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
+
+      # The native Swift packages need Swift 6; older images keep Xcode 16 beside an older default.
+      - name: Use an Xcode with Swift 6
+        run: |
+          if ! xcrun swift --version 2>&1 | grep -q 'Swift version [6-9]'; then
+            xcode="$(ls -d /Applications/Xcode_16*.app | grep -v -i beta | sort -V | tail -1)"
+            sudo xcode-select -s "$xcode"
+          fi
+          xcodebuild -version
+          xcrun swift --version
 
       - name: Set up pnpm
         uses: pnpm/setup@v2
