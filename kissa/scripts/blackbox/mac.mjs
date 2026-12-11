@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+import { existsSync, readdirSync } from 'node:fs'
+import { homedir, userInfo } from 'node:os'
+import { join, resolve } from 'node:path'
+import { IDENTITY, UPSTREAM } from '../../identity.mjs'
+import {
+  Checks,
+  checkOrcaHomeUntouched,
+  expectedVersion,
+  launchUntil,
+  makeTempHome,
+  readKeyValues,
+  run
+} from './lib.mjs'
+
+const checks = new Checks()
+const version = expectedVersion()
+const dist = resolve(process.argv[2] ?? 'dist')
+const apps = readdirSync(dist)
+  .filter((name) => name.startsWith('mac'))
+  .flatMap((name) => readdirSync(join(dist, name)).filter((app) => app.endsWith('.app')).map((app) => join(dist, name, app)))
+if (apps.length !== 1) {
+  throw new Error(`expected one .app under ${dist}/mac*, found: ${apps.join(', ') || 'none'}`)
+}
+const app = apps[0]
+const contents = join(app, 'Contents')
+console.log(`Checking ${app}`)
+
+const plistJson = run('plutil', ['-convert', 'json', '-o', '-', join(contents, 'Info.plist')])
+const plist = JSON.parse(plistJson.stdout)
+checks.equal('CFBundleIdentifier', IDENTITY.appId, plist.CFBundleIdentifier)
+checks.equal('CFBundleName', IDENTITY.productName, plist.CFBundleName)
+checks.equal('CFBundleShortVersionString', version, plist.CFBundleShortVersionString)
+const schemes = (plist.CFBundleURLTypes ?? []).flatMap((type) => type.CFBundleURLSchemes ?? [])
+checks.ok(
+  'CFBundleURLSchemes',
+  schemes.includes(IDENTITY.protocol) && !schemes.includes(UPSTREAM.packageName),
+  `${IDENTITY.protocol} and not ${UPSTREAM.packageName}`,
+  schemes.join(', ')
+)
+
+if (process.env.KISSA_MAC_SIGNED === '1') {
+  const details = run('codesign', ['-dv', '--verbose=4', app])
+  const authority = /^Authority=(.*)$/m.exec(details.stderr)?.[1]
+  checks.equal('codesign authority', IDENTITY.macSigningIdentity, authority)
+  const verify = run('codesign', ['--verify', '--deep', '--strict', '--verbose=2', app], { timeout: 300_000 })
+  checks.ok('codesign --verify --deep --strict', verify.status === 0, 'exit 0', `exit ${verify.status}: ${verify.stderr.slice(-2000)}`)
+  console.log(run('codesign', ['-d', '-r-', app]).stdout.trim())
+} else {
+  console.log('SKIP signature checks: this build is unsigned (KISSA_MAC_SIGNED is not 1)')
+}
+
+const update = readKeyValues(join(contents, 'Resources', 'app-update.yml'))
+checks.equal('app-update.yml owner', IDENTITY.releaseRepo.owner, update.owner)
+checks.equal('app-update.yml repo', IDENTITY.releaseRepo.repo, update.repo)
+
+const cli = join(contents, 'Resources', 'bin', IDENTITY.cliCommand)
+const cliVersion = run(cli, ['--version'])
+checks.equal(`Resources/bin/${IDENTITY.cliCommand} --version`, version, cliVersion.stdout.trim() || cliVersion.stderr.trim())
+
+// macOS may resolve the home folder from the user record rather than the environment, so the launch
+// is judged in both the temporary home and the runner's own one.
+const home = makeTempHome()
+const homes = [home.root, userInfo().homedir || homedir()]
+const support = (base, name) => join(base, 'Library', 'Application Support', name)
+const launch = await launchUntil({
+  command: join(contents, 'MacOS', plist.CFBundleExecutable),
+  env: home.env,
+  readyPaths: homes.map((base) => support(base, IDENTITY.packageName)),
+  logDir: home.root
+})
+checks.ok(
+  'launch creates Application Support/kissa',
+  launch.ready !== null,
+  homes.map((base) => support(base, IDENTITY.packageName)).join(' or '),
+  `nothing; exit ${JSON.stringify(launch.exited)}\n${launch.log}`
+)
+for (const base of homes) {
+  checks.ok(
+    `launch leaves Application Support/${UPSTREAM.packageName} alone (${base})`,
+    !existsSync(support(base, UPSTREAM.packageName)),
+    'missing',
+    'exists'
+  )
+  checkOrcaHomeUntouched(checks, base, UPSTREAM)
+}
+
+checks.finish('macOS app')

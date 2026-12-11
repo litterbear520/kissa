@@ -1,0 +1,174 @@
+#!/usr/bin/env node
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { IDENTITY, UPSTREAM } from '../../identity.mjs'
+import { parseManifest } from '../update-manifest.mjs'
+import {
+  Checks,
+  diffSnapshots,
+  killProcessesUnder,
+  launchUntil,
+  powershell,
+  psString,
+  readKeyValues,
+  run,
+  snapshotTree
+} from './lib.mjs'
+
+const checks = new Checks()
+const dist = resolve(process.argv[2] ?? 'dist')
+const work = mkdtempSync(join(tmpdir(), 'kissa-windows-'))
+const appData = process.env.APPDATA
+const kissaSetup = join(dist, parseManifest(readFileSync(join(dist, 'latest.yml'), 'utf8')).path)
+
+const claudeSettings = join(process.env.USERPROFILE, '.claude', 'settings.json')
+mkdirSync(join(process.env.USERPROFILE, '.claude'), { recursive: true })
+writeFileSync(claudeSettings, '{}\n')
+
+const orcaSetup = await downloadOfficialInstaller()
+const orca = install(orcaSetup, UPSTREAM.productName)
+const orcaExeKissaChecks = join(process.env.LOCALAPPDATA, 'Programs', UPSTREAM.productName, `${UPSTREAM.productName}.exe`)
+checks.equal("official Orca sits where Kissa's uninstaller looks for it", orcaExeKissaChecks.toLowerCase(), orca.exe.toLowerCase())
+const orcaData = join(appData, UPSTREAM.packageName)
+const orcaLaunch = await launchUntil({ command: orca.exe, readyPaths: [orcaData], logDir: work })
+killProcessesUnder(orca.dir)
+if (!orcaLaunch.ready) {
+  throw new Error(`official Orca never created ${orcaData}; exit ${JSON.stringify(orcaLaunch.exited)}\n${orcaLaunch.log}`)
+}
+const orcaHookEntries = sharedHookEntries()
+checks.ok('official Orca wrote agent hook entries to check against', orcaHookEntries.length > 0, 'entries that run ~/.orca/agent-hooks', `none in ${claudeSettings}`)
+const before = {
+  data: snapshotTree(orcaData),
+  install: snapshotTree(orca.dir),
+  registry: orcaRegistry()
+}
+
+const kissa = install(kissaSetup, IDENTITY.productName)
+const kissaData = join(appData, IDENTITY.packageName)
+const kissaLaunch = await launchUntil({ command: kissa.exe, readyPaths: [kissaData], logDir: work })
+killProcessesUnder(kissa.dir)
+checks.ok(`launch creates %APPDATA%\\${IDENTITY.packageName}`, kissaLaunch.ready === kissaData, kissaData, `nothing; exit ${JSON.stringify(kissaLaunch.exited)}\n${kissaLaunch.log}`)
+for (const name of [`${IDENTITY.cliCommand}.exe`, `${IDENTITY.cliCommand}.cmd`]) {
+  checks.ok(`resources\\bin\\${name}`, existsSync(join(kissa.dir, 'resources', 'bin', name)), join(kissa.dir, 'resources', 'bin', name), 'missing')
+}
+const update = readKeyValues(join(kissa.dir, 'resources', 'app-update.yml'))
+checks.equal('app-update.yml owner', IDENTITY.releaseRepo.owner, update.owner)
+checks.equal('app-update.yml repo', IDENTITY.releaseRepo.repo, update.repo)
+const handler = regDefault(`HKCU\\Software\\Classes\\${IDENTITY.protocol}\\shell\\open\\command`)
+checks.ok(
+  `${IDENTITY.protocol}:// handler starts Kissa`,
+  handler !== null && handler.toLowerCase().includes(kissa.exe.toLowerCase()),
+  `a command that runs ${kissa.exe}`,
+  handler ?? 'no handler'
+)
+compare('Orca data folder unchanged after Kissa ran', diffSnapshots(before.data, snapshotTree(orcaData)))
+compare('Orca registry classes unchanged after Kissa ran', diffLines(before.registry, orcaRegistry()))
+
+const orcaAgain = runDetached(orca.exe)
+await sleep(20_000)
+const orcaPids = processIdsUnder(orca.dir)
+checks.ok('official Orca runs again', orcaPids.length > 0, 'Orca processes', 'none')
+await uninstall(kissa)
+const survivors = processIdsUnder(orca.dir)
+const killed = orcaPids.filter((pid) => !survivors.includes(pid))
+checks.ok('uninstalling Kissa leaves Orca processes running', killed.length === 0, 'every Orca process still running', `stopped: ${killed.join(', ')}`)
+compare('Orca install folder unchanged after Kissa came and went', diffSnapshots(before.install, snapshotTree(orca.dir)))
+compare('Orca registry classes unchanged after Kissa was uninstalled', diffLines(before.registry, orcaRegistry()))
+checks.ok('Kissa is gone after uninstall', !existsSync(kissa.exe), `${kissa.exe} removed`, 'still there')
+compare('Orca agent hook entries kept after Kissa was uninstalled', diffLines(orcaHookEntries.join('\n'), sharedHookEntries().join('\n')))
+orcaAgain.kill()
+killProcessesUnder(orca.dir)
+
+checks.finish('Windows side by side')
+
+function compare(what, changes) {
+  checks.ok(what, changes.length === 0, 'no changes', `\n    ${changes.slice(0, 50).join('\n    ')}`)
+}
+
+function sharedHookEntries() {
+  if (!existsSync(claudeSettings)) {
+    return []
+  }
+  return readFileSync(claudeSettings, 'utf8')
+    .split('\n')
+    .filter((line) => line.includes('agent-hooks'))
+    .map((line) => line.trim())
+}
+
+function diffLines(before, after) {
+  return before === after ? [] : [`before:\n${before}`, `after:\n${after}`]
+}
+
+async function downloadOfficialInstaller() {
+  const base = `https://github.com/${UPSTREAM.repo}/releases/latest/download`
+  const manifest = parseManifest(await (await fetch(`${base}/latest.yml`)).text())
+  const response = await fetch(`${base}/${manifest.path}`)
+  if (!response.ok) {
+    throw new Error(`downloading ${base}/${manifest.path}: HTTP ${response.status}`)
+  }
+  const path = join(work, manifest.path)
+  writeFileSync(path, Buffer.from(await response.arrayBuffer()))
+  console.log(`Downloaded official Orca ${manifest.version}`)
+  return path
+}
+
+function install(setup, productName) {
+  const result = run(setup, ['/S'], { timeout: 600_000 })
+  if (result.status !== 0) {
+    throw new Error(`${setup} /S exited ${result.status}:\n${result.stderr}`)
+  }
+  const entry = uninstallEntry(productName)
+  if (!entry) {
+    throw new Error(`${setup} /S finished, but no uninstall entry named ${productName} exists`)
+  }
+  const dir = entry.InstallLocation.replace(/\\$/, '')
+  const exe = /^"?([^",]+\.exe)/i.exec(entry.DisplayIcon ?? '')?.[1] ?? join(dir, `${productName}.exe`)
+  console.log(`Installed ${productName} in ${dir}`)
+  return { dir, exe, entry }
+}
+
+async function uninstall({ entry }) {
+  const command = entry.QuietUninstallString || `${entry.UninstallString} /S`
+  run('cmd.exe', ['/d', '/s', '/c', command], { timeout: 600_000 })
+  // The NSIS uninstaller copies itself away and returns at once; wait for its uninstall entry to go.
+  for (let i = 0; i < 120 && uninstallEntry(entry.DisplayName); i += 1) {
+    await sleep(1000)
+  }
+}
+
+function uninstallEntry(productName) {
+  const result = powershell(
+    `Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | ` +
+      `Where-Object { $_.DisplayName -eq ${psString(productName)} -or $_.DisplayName -like ${psString(`${productName} *`)} } | ` +
+      `Select-Object -First 1 DisplayName, InstallLocation, DisplayIcon, UninstallString, QuietUninstallString | ConvertTo-Json`
+  )
+  return result.stdout.trim() ? JSON.parse(result.stdout) : null
+}
+
+function regDefault(key) {
+  const result = run('reg', ['query', key, '/ve'])
+  return result.status === 0 ? /REG_\w+\s+(.*)$/m.exec(result.stdout)?.[1]?.trim() ?? '' : null
+}
+
+function orcaRegistry() {
+  const result = powershell(
+    `$keys = Get-ChildItem 'HKCU:\\Software\\Classes' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -eq ${psString(UPSTREAM.packageName)} -or $_.PSChildName -like ${psString(`${UPSTREAM.productName}.*`)} } | ForEach-Object { $_.PSChildName }; ` +
+      `$keys += 'Applications\\' + ${psString(`${UPSTREAM.productName}.exe`)}; ` +
+      `foreach ($key in ($keys | Sort-Object)) { "[$key]"; reg query "HKCU\\Software\\Classes\\$key" /s 2>$null }`
+  )
+  return result.stdout.trim()
+}
+
+function processIdsUnder(dir) {
+  const result = powershell(
+    `Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith(${psString(dir)}, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $_.ProcessId }`
+  )
+  return result.stdout.split(/\s+/).filter(Boolean).map(Number)
+}
+
+function runDetached(exe) {
+  return spawn(exe, [], { env: { ...process.env, ORCA_BACKGROUND_LAUNCH: '1' }, stdio: 'ignore' })
+}
