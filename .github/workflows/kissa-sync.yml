@@ -1,0 +1,110 @@
+name: Kissa sync
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kissa-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
+      statuses: write
+    steps:
+      - name: Require the sync token
+        env:
+          KISSA_SYNC_TOKEN: ${{ secrets.KISSA_SYNC_TOKEN }}
+        run: |
+          if [ -z "$KISSA_SYNC_TOKEN" ]; then
+            echo "::error::Actions secret KISSA_SYNC_TOKEN is empty. See kissa/scripts/setup/README.md."
+            exit 1
+          fi
+
+      # GITHUB_TOKEN cannot push a merge that changes files under .github/workflows; the token can.
+      - name: Check out main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          token: ${{ secrets.KISSA_SYNC_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+
+      - name: Merge the newest Orca release's merge point
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name litterbear520
+          git config user.email 206018917+litterbear520@users.noreply.github.com
+          node kissa/scripts/merge-point.mjs
+
+      - name: Check that Kissa's hook points survived the merge
+        if: steps.merge.outputs.state == 'merged'
+        run: node kissa/rebrand/rebrand.mjs check
+
+      - name: Run Kissa's own tests
+        if: steps.merge.outputs.state == 'merged'
+        run: node --test 'kissa/**/*.test.mjs'
+
+      - name: Push main
+        id: push
+        if: steps.merge.outputs.state == 'merged'
+        run: git push origin HEAD:refs/heads/main
+
+      - name: Start the Kissa build
+        if: steps.merge.outputs.state == 'merged'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ vars.KISSA_SYNC_PUBLISHES == 'true' }}
+        run: gh workflow run kissa-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f "publish=$PUBLISH"
+
+      - name: Keep upstream workflows off
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ steps.merge.outputs.state }}
+          SHA: ${{ steps.merge.outputs.sha }}
+        run: |
+          bash kissa/scripts/workflow-guard.sh disable
+          if [ "$STATE" = merged ]; then
+            bash kissa/scripts/workflow-guard.sh cancel-runs "$SHA"
+          fi
+
+      # This run's own check sits on the commit it started from, not on the commit it pushed.
+      - name: Mark the pushed commit as failed
+        if: failure() && steps.push.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.merge.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=failure -f context=kissa-sync \
+            -f description='Kissa sync failed after pushing this commit' -f target_url="$RUN_URL"
+
+      - name: Summary
+        if: always() && steps.merge.outputs.state != ''
+        env:
+          STATE: ${{ steps.merge.outputs.state }}
+          VERSION: ${{ steps.merge.outputs.version }}
+          MERGE_POINT: ${{ steps.merge.outputs.mergePoint }}
+          SHA: ${{ steps.merge.outputs.sha }}
+        run: |
+          if [ "$STATE" = merged ]; then
+            echo "Merged upstream Orca v$VERSION ($MERGE_POINT) as $SHA and started kissa-release." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$STATE" = up-to-date ]; then
+            echo "Upstream Orca v$VERSION ($MERGE_POINT) is already merged. Nothing to do." >> "$GITHUB_STEP_SUMMARY"
+          fi
