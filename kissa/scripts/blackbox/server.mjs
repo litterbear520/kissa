@@ -78,20 +78,14 @@ try {
     )
   }
 
-  const kissaHome = join(home.root, IDENTITY.homeDirName)
-  const kissaXdg = join(home.env.XDG_DATA_HOME, IDENTITY.orcadXdgDirName)
-  checks.ok(
-    'server data goes to Kissa folders',
-    existsSync(kissaHome) || existsSync(kissaXdg),
-    `${kissaHome} or ${kissaXdg}`,
-    `home: ${entries(home.root)?.join(', ')}; XDG data: ${entries(home.env.XDG_DATA_HOME)?.join(', ')}`
-  )
-  checks.ok(
-    `server leaves $XDG_DATA_HOME/${UPSTREAM.productName} alone`,
-    !existsSync(join(home.env.XDG_DATA_HOME, UPSTREAM.productName)),
-    'missing',
-    entries(home.env.XDG_DATA_HOME)?.join(', ')
-  )
+  const dataDirs = [home.root, ...['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME'].map((name) => home.env[name])]
+  const named = (names) =>
+    dataDirs.flatMap((dir) => (entries(dir) ?? []).filter((entry) => names.includes(entry)).map((entry) => join(dir, entry)))
+  const kissaDirs = named([IDENTITY.homeDirName, IDENTITY.orcadXdgDirName, IDENTITY.packageName])
+  const orcaDirs = named([UPSTREAM.productName, UPSTREAM.packageName])
+  console.log(`Server data folders: ${kissaDirs.join(', ') || 'none'}`)
+  checks.ok('server data goes to Kissa folders', kissaDirs.length > 0, `a ${IDENTITY.productName} folder in ${dataDirs.join(', ')}`, 'none')
+  checks.ok(`server creates no ${UPSTREAM.productName} data folder`, orcaDirs.length === 0, 'none', orcaDirs.join(', '))
   checkOrcaHomeUntouched(checks, home.root, UPSTREAM)
 } finally {
   killProcessesUnder(install)
