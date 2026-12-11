@@ -7,6 +7,11 @@ on:
         description: Publish a GitHub release after every platform passes
         type: boolean
         default: false
+      platforms:
+        description: Build and check only these platforms; publishing needs all
+        type: choice
+        options: [all, linux, windows, mac]
+        default: all
 
 permissions:
   contents: read
@@ -40,10 +45,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLISH: ${{ inputs.publish }}
+          PLATFORMS: ${{ inputs.platforms }}
           HAS_MAC_CERT: ${{ secrets.MAC_CERT_P12_BASE64 != '' && secrets.MAC_CERT_PASSWORD != '' }}
           HAS_SYNC_TOKEN: ${{ secrets.KISSA_SYNC_TOKEN != '' }}
         run: |
           set -euo pipefail
+          if [ "$PUBLISH" = true ] && [ "$PLATFORMS" != all ]; then
+            echo "::error::publish=true builds every platform; run it with platforms=all."
+            exit 1
+          fi
           if [ "$PUBLISH" = true ] && [ "$HAS_MAC_CERT" != true ]; then
             echo "::error::publish=true needs the MAC_CERT_P12_BASE64 and MAC_CERT_PASSWORD secrets. See kissa/scripts/setup/README.md."
             exit 1
@@ -71,6 +81,7 @@ jobs:
 
   linux:
     needs: prepare
+    if: inputs.platforms == 'all' || inputs.platforms == 'linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -173,6 +184,7 @@ jobs:
 
   linux-server:
     needs: prepare
+    if: inputs.platforms == 'all' || inputs.platforms == 'linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -228,6 +240,7 @@ jobs:
 
   windows:
     needs: prepare
+    if: inputs.platforms == 'all' || inputs.platforms == 'windows'
     runs-on: windows-2022
     timeout-minutes: 120
     defaults:
@@ -326,6 +339,7 @@ jobs:
 
   mac:
     needs: prepare
+    if: inputs.platforms == 'all' || inputs.platforms == 'mac'
     runs-on: macos-15
     timeout-minutes: 150
     env:

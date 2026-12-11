@@ -65,7 +65,8 @@ gh secret set MAC_CERT_PASSWORD -R litterbear520/kissa < ~/kissa-mac-signing-bac
 
 ## 4. Build without publishing
 
-This builds and checks all three platforms and keeps the packages as run artifacts:
+This builds and checks all three platforms and keeps the packages as run artifacts. To check one
+platform only, add `-f platforms=linux`, `windows` or `mac`:
 
 ```sh
 gh workflow run kissa-release.yml -R litterbear520/kissa --ref main -f publish=false

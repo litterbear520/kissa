@@ -11,6 +11,7 @@ import {
   diffSnapshots,
   killProcessesUnder,
   launchUntil,
+  entries,
   powershell,
   psString,
   readKeyValues,
@@ -25,21 +26,28 @@ const appData = process.env.APPDATA
 const kissaSetup = join(dist, parseManifest(readFileSync(join(dist, 'latest.yml'), 'utf8')).path)
 
 const claudeSettings = join(process.env.USERPROFILE, '.claude', 'settings.json')
-mkdirSync(join(process.env.USERPROFILE, '.claude'), { recursive: true })
-writeFileSync(claudeSettings, '{}\n')
+// The form official Orca writes for Claude on Windows; the runner has no Claude, so Orca writes none itself.
+const ORCA_CLAUDE_HOOK =
+  "$scriptPath = Join-Path $env:USERPROFILE '.orca\\agent-hooks\\claude-hook.cmd'; if (Test-Path -LiteralPath $scriptPath -PathType Leaf) { & $scriptPath; exit $LASTEXITCODE }; [Console]::In.ReadToEnd() | Out-Null; Write-Output '{}'; exit 0"
+// Foreground launches: a background launch never registers its URL scheme.
+const FOREGROUND = { ORCA_BACKGROUND_LAUNCH: '' }
 
 const orcaSetup = await downloadOfficialInstaller()
 const orca = install(orcaSetup, UPSTREAM.productName)
 const orcaExeKissaChecks = join(process.env.LOCALAPPDATA, 'Programs', UPSTREAM.productName, `${UPSTREAM.productName}.exe`)
 checks.equal("official Orca sits where Kissa's uninstaller looks for it", orcaExeKissaChecks.toLowerCase(), orca.exe.toLowerCase())
 const orcaData = join(appData, UPSTREAM.packageName)
-const orcaLaunch = await launchUntil({ command: orca.exe, readyPaths: [orcaData], logDir: work })
+const orcaLaunch = await launchUntil({ command: orca.exe, env: FOREGROUND, readyPaths: [orcaData], logDir: work })
 killProcessesUnder(orca.dir)
 if (!orcaLaunch.ready) {
   throw new Error(`official Orca never created ${orcaData}; exit ${JSON.stringify(orcaLaunch.exited)}\n${orcaLaunch.log}`)
 }
+mkdirSync(dirname(claudeSettings), { recursive: true })
+writeFileSync(
+  claudeSettings,
+  `${JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: ORCA_CLAUDE_HOOK, shell: 'powershell', timeout: 10 }] }] } }, null, 2)}\n`
+)
 const orcaHookEntries = sharedHookEntries()
-checks.ok('official Orca wrote agent hook entries to check against', orcaHookEntries.length > 0, 'entries that run ~/.orca/agent-hooks', `none in ${claudeSettings}`)
 const before = {
   data: snapshotTree(orcaData),
   install: snapshotTree(orca.dir),
@@ -48,7 +56,7 @@ const before = {
 
 const kissa = install(kissaSetup, IDENTITY.productName)
 const kissaData = join(appData, IDENTITY.packageName)
-const kissaLaunch = await launchUntil({ command: kissa.exe, readyPaths: [kissaData], logDir: work })
+const kissaLaunch = await launchUntil({ command: kissa.exe, env: FOREGROUND, readyPaths: [kissaData], logDir: work })
 killProcessesUnder(kissa.dir)
 checks.ok(`launch creates %APPDATA%\\${IDENTITY.packageName}`, kissaLaunch.ready === kissaData, kissaData, `nothing; exit ${JSON.stringify(kissaLaunch.exited)}\n${kissaLaunch.log}`)
 for (const name of [`${IDENTITY.cliCommand}.exe`, `${IDENTITY.cliCommand}.cmd`]) {
@@ -134,12 +142,19 @@ function install(setup, productName) {
   return { dir, exe, entry }
 }
 
-async function uninstall({ entry }) {
+async function uninstall({ dir, exe, entry }) {
   const command = entry.QuietUninstallString || `${entry.UninstallString} /S`
-  run('cmd.exe', ['/d', '/s', '/c', command], { timeout: 600_000 })
-  // The NSIS uninstaller copies itself away and returns at once; wait for its uninstall entry to go.
-  for (let i = 0; i < 120 && uninstallEntry(entry.DisplayName); i += 1) {
+  const result = run('cmd.exe', ['/d', '/s', '/c', command], { timeout: 600_000 })
+  console.log(`Ran ${command}: exit ${result.status}`)
+  // The NSIS uninstaller copies itself away and returns at once; wait for its entry and the app to go.
+  for (let i = 0; i < 180 && (uninstallEntry(entry.DisplayName) || existsSync(exe)); i += 1) {
     await sleep(1000)
+  }
+  if (existsSync(exe)) {
+    console.log(`Still there after uninstall: entry ${JSON.stringify(uninstallEntry(entry.DisplayName))}`)
+    console.log(`  files: ${(entries(dir) ?? []).join(', ')}`)
+    console.log(`  processes under ${dir}: ${processIdsUnder(dir).join(', ') || 'none'}`)
+    console.log(powershell(`Get-CimInstance Win32_Process | Where-Object { $_.Name -like '*nstall*' -or $_.Name -like 'Un_*' -or $_.Name -like 'Kissa*' } | ForEach-Object { "$($_.ProcessId) $($_.Name) $($_.CommandLine)" }`).stdout.trim())
   }
 }
 
