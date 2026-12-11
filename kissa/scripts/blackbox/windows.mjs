@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { IDENTITY, UPSTREAM } from '../../identity.mjs'
 import { parseManifest } from '../update-manifest.mjs'
@@ -124,8 +124,12 @@ function install(setup, productName) {
   if (!entry) {
     throw new Error(`${setup} /S finished, but no uninstall entry named ${productName} exists`)
   }
-  const dir = entry.InstallLocation.replace(/\\$/, '')
-  const exe = /^"?([^",]+\.exe)/i.exec(entry.DisplayIcon ?? '')?.[1] ?? join(dir, `${productName}.exe`)
+  const icon = exePath(entry.DisplayIcon)
+  const dir = entry.InstallLocation?.replace(/\\$/, '') || dirname(icon ?? exePath(entry.UninstallString) ?? '')
+  if (!dir || dir === '.') {
+    throw new Error(`the uninstall entry of ${productName} names no install folder: ${JSON.stringify(entry)}`)
+  }
+  const exe = icon ?? join(dir, `${productName}.exe`)
   console.log(`Installed ${productName} in ${dir}`)
   return { dir, exe, entry }
 }
@@ -137,6 +141,10 @@ async function uninstall({ entry }) {
   for (let i = 0; i < 120 && uninstallEntry(entry.DisplayName); i += 1) {
     await sleep(1000)
   }
+}
+
+function exePath(value) {
+  return /^"?([^",]+\.exe)/i.exec(value ?? '')?.[1]
 }
 
 function uninstallEntry(productName) {
