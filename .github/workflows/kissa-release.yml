@@ -15,8 +15,8 @@ on:
       mac_runner:
         description: Runner for the mac job; macos-15-intel cross-builds the arm64 app
         type: choice
-        options: [macos-15, macos-26, macos-15-intel]
-        default: macos-15
+        options: [macos-15-intel, macos-15, macos-26]
+        default: macos-15-intel
 
 permissions:
   contents: read
@@ -345,7 +345,7 @@ jobs:
   mac:
     needs: prepare
     if: inputs.platforms == 'all' || inputs.platforms == 'mac'
-    runs-on: ${{ inputs.mac_runner || 'macos-15' }}
+    runs-on: ${{ inputs.mac_runner || 'macos-15-intel' }}
     timeout-minutes: 150
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
