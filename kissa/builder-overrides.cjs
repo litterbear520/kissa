@@ -70,4 +70,19 @@ function kissaBuilderConfig(upstream) {
   }
 }
 
-module.exports = { kissaBuilderConfig }
+// The packaged terminal host is booted once as a check, which a cross build cannot do: an Intel
+// runner cannot run the arm64 slice. Kissa builds arm64 on Intel because no free arm64 runner is
+// available, so the check stays required only when the slice matches this host.
+function skipBootChecksForCrossBuilds(modules) {
+  const sameArch = (options) => options.arch === undefined || options.arch === process.arch
+  const daemon = modules.daemonEntry
+  const bootTerminalHost = daemon.verifyPackagedMacTerminalHostBoots
+  daemon.verifyPackagedMacTerminalHostBoots = (appPath, options = {}) =>
+    bootTerminalHost(appPath, { ...options, required: options.required && sameArch(options) })
+  const rust = modules.rustTerminalHost
+  const bootRustHost = rust.verifyPackagedRustTerminalHostBoots
+  rust.verifyPackagedRustTerminalHostBoots = (resourcesDir, options = {}) =>
+    bootRustHost(resourcesDir, { ...options, required: options.required && sameArch(options) })
+}
+
+module.exports = { kissaBuilderConfig, skipBootChecksForCrossBuilds }

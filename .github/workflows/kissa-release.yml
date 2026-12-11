@@ -13,7 +13,7 @@ on:
         options: [all, linux, windows, mac]
         default: all
       mac_runner:
-        description: Free macOS arm64 runner label for the mac job
+        description: Runner for the mac job; macos-15-intel cross-builds the arm64 app
         type: choice
         options: [macos-15, macos-26, macos-15-intel]
         default: macos-15
@@ -421,9 +421,13 @@ jobs:
           timeout_minutes: 20
           max_attempts: 3
           retry_wait_seconds: 30
-          command: pnpm install --frozen-lockfile
+          command: pnpm install --frozen-lockfile --cpu=current,arm64
 
       - uses: ./.github/actions/install-mobile-dependencies
+
+      # An Intel runner builds the arm64 slice; upstream's native build adds this target only on demand.
+      - name: Add Rust's arm64 macOS target
+        run: rustup target add aarch64-apple-darwin
 
       # codesign rejects duplicate entitlements that plutil accepts.
       - name: Verify macOS entitlements

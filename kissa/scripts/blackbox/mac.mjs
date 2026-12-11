@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir, userInfo } from 'node:os'
 import { join, resolve } from 'node:path'
 import { IDENTITY, UPSTREAM } from '../../identity.mjs'
@@ -54,35 +54,48 @@ const update = readKeyValues(join(contents, 'Resources', 'app-update.yml'))
 checks.equal('app-update.yml owner', IDENTITY.releaseRepo.owner, update.owner)
 checks.equal('app-update.yml repo', IDENTITY.releaseRepo.repo, update.repo)
 
-const cli = join(contents, 'Resources', 'bin', IDENTITY.cliCommand)
-const cliVersion = run(cli, ['--version'])
-checks.equal(`Resources/bin/${IDENTITY.cliCommand} --version`, version, cliVersion.stdout.trim() || cliVersion.stderr.trim())
+const builtArch = 'arm64'
+for (const binary of [join(contents, 'MacOS', plist.CFBundleExecutable), join(contents, 'Resources', 'bin', 'orca-terminal-host')]) {
+  const archs = run('lipo', ['-archs', binary])
+  checks.equal(`${binary.slice(contents.length + 1)} architecture`, builtArch, archs.stdout.trim() || archs.stderr.trim())
+}
 
-// macOS may resolve the home folder from the user record rather than the environment, so the launch
-// is judged in both the temporary home and the runner's own one.
-const home = makeTempHome()
-const homes = [home.root, userInfo().homedir || homedir()]
-const support = (base, name) => join(base, 'Library', 'Application Support', name)
-const launch = await launchUntil({
-  command: join(contents, 'MacOS', plist.CFBundleExecutable),
-  env: home.env,
-  readyPaths: homes.map((base) => support(base, IDENTITY.packageName)),
-  logDir: home.root
-})
-checks.ok(
-  'launch creates Application Support/kissa',
-  launch.ready !== null,
-  homes.map((base) => support(base, IDENTITY.packageName)).join(' or '),
-  `nothing; exit ${JSON.stringify(launch.exited)}\n${launch.log}`
-)
-for (const base of homes) {
+if (process.arch === builtArch) {
+  const cli = join(contents, 'Resources', 'bin', IDENTITY.cliCommand)
+  const cliVersion = run(cli, ['--version'])
+  checks.equal(`Resources/bin/${IDENTITY.cliCommand} --version`, version, cliVersion.stdout.trim() || cliVersion.stderr.trim())
+
+  // macOS may resolve the home folder from the user record rather than the environment, so the launch
+  // is judged in both the temporary home and the runner's own one.
+  const home = makeTempHome()
+  const homes = [home.root, userInfo().homedir || homedir()]
+  const support = (base, name) => join(base, 'Library', 'Application Support', name)
+  const launch = await launchUntil({
+    command: join(contents, 'MacOS', plist.CFBundleExecutable),
+    env: home.env,
+    readyPaths: homes.map((base) => support(base, IDENTITY.packageName)),
+    logDir: home.root
+  })
   checks.ok(
-    `launch leaves Application Support/${UPSTREAM.packageName} alone (${base})`,
-    !existsSync(support(base, UPSTREAM.packageName)),
-    'missing',
-    'exists'
+    'launch creates Application Support/kissa',
+    launch.ready !== null,
+    homes.map((base) => support(base, IDENTITY.packageName)).join(' or '),
+    `nothing; exit ${JSON.stringify(launch.exited)}\n${launch.log}`
   )
-  checkOrcaHomeUntouched(checks, base, UPSTREAM)
+  for (const base of homes) {
+    checks.ok(
+      `launch leaves Application Support/${UPSTREAM.packageName} alone (${base})`,
+      !existsSync(support(base, UPSTREAM.packageName)),
+      'missing',
+      'exists'
+    )
+    checkOrcaHomeUntouched(checks, base, UPSTREAM)
+  }
+} else {
+  // An Intel runner cannot run the arm64 app; the launch is checked by hand on an Apple-silicon Mac.
+  const stamped = JSON.parse(readFileSync(join(contents, 'Resources', 'app.asar.unpacked', 'out', 'package.json'), 'utf8'))
+  checks.equal('packaged CLI version', version, stamped.version)
+  console.log(`SKIP CLI run and app launch: this ${process.arch} host cannot run the ${builtArch} app`)
 }
 
 checks.finish('macOS app')
