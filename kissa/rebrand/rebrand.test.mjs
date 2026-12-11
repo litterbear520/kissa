@@ -45,6 +45,22 @@ test('check fails and names the rule when upstream moves its target text', () =>
   assert.match(result.stdout, /^app-name .* ok$/m)
 })
 
+test('multi-line rules also match a Windows checkout with CRLF line endings', () => {
+  const nsis = 'config/nsis/orca-installer-hooks.nsh'
+  const ids = ['nsis-no-kill-orca-daemon', 'nsis-keep-hooks-for-official-orca']
+  const root = copyIntoScratch('crlf', [nsis])
+  writeFileSync(join(root, nsis), readFileSync(join(root, nsis), 'utf8').replaceAll('\n', '\r\n'))
+
+  const check = run(['check', '--root', root, '--only', ids.join(',')])
+  assert.equal(check.status, 0, check.stdout)
+  const applied = run(['apply', '--root', root, '--only', ids.join(',')])
+  assert.equal(applied.status, 0, applied.stdout)
+  const text = readFileSync(join(root, nsis), 'utf8')
+  assert.doesNotMatch(text, /orca-terminal-daemon\.exe/)
+  assert.match(text, /\$\{orIf\} \$\{FileExists\} "\$PROGRAMFILES64\\Orca\\Orca\.exe"\r\n/)
+  assert.doesNotMatch(text, /[^\r]\n/)
+})
+
 test('apply on a scratch copy leaves no forbidden token behind', () => {
   const ids = ['updater-release-repos', 'updater-release-urls', 'home-dir-local-state', 'default-serve-port']
   const root = copyIntoScratch('apply', RULES.filter((rule) => ids.includes(rule.id)).flatMap((rule) => rule.files))

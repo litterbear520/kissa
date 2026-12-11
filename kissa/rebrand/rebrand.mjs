@@ -94,6 +94,13 @@ function replaceAll(text, { find, replace }) {
   return text.replace(find, typeof replace === 'function' ? replace : () => replace)
 }
 
+// A Windows checkout turns LF into CRLF in files .gitattributes does not pin, such as the NSIS scripts.
+function forLineEndings(rule, text) {
+  if (typeof rule.find !== 'string' || !rule.find.includes('\n') || !text.includes('\r\n')) return rule
+  const crlf = (value) => (typeof value === 'string' ? value.replaceAll('\n', '\r\n') : value)
+  return { ...rule, find: crlf(rule.find), replace: crlf(rule.replace) }
+}
+
 const lineOf = (text, index) => text.slice(0, index).split('\n').length
 const meets = (expect, found) => ('exact' in expect ? found === expect.exact : found >= expect.min)
 const describe = (expect) => ('exact' in expect ? `${expect.exact}` : `>=${expect.min}`)
@@ -112,11 +119,12 @@ export function runRules(root, rules = RULES) {
     }
     let text = original
     for (const i of ruleIndexes) {
-      const matches = findMatches(text, rules[i].find)
+      const rule = forLineEndings(rules[i], text)
+      const matches = findMatches(text, rule.find)
       if (matches.length === 0) continue
       results[i].found += matches.length
       for (const index of matches) results[i].sites.push(`${file}:${lineOf(text, index)}`)
-      text = replaceAll(text, rules[i])
+      text = replaceAll(text, rule)
     }
     if (text !== original) rewritten.set(file, text)
   }

@@ -404,6 +404,15 @@ export const RULES = [
     onConflict: 'Helper codesign arguments moved; Kissa signs with --timestamp=none and no runtime option.'
   },
   {
+    id: 'static-appimage-name',
+    why: 'The AppImage check after packaging accepts only the artifact names it knows; Kissa names its AppImage kissa-linux.',
+    files: ['config/scripts/desktop-distribution/appimage/static-appimage-package-contract.cjs'],
+    find: /'orca-linux((?:-arm64)?\.AppImage)'/g,
+    replace: (_, rest) => `'${IDENTITY.packageName}-linux${rest}'`,
+    expect: { exact: 2 },
+    onConflict: 'Upstream changed how it checks the AppImage name; make it accept kissa-linux.AppImage.'
+  },
+  {
     id: 'nsis-keep-hooks-for-official-orca',
     why: 'Kissa and official Orca write identical entries for the shared ~/.orca/agent-hooks scripts, and the uninstaller only sees installs with Kissa\'s own app id. Uninstalling Kissa must keep the entries while official Orca is installed.',
     files: ['config/nsis/orca-installer-hooks.nsh'],
