@@ -124,7 +124,7 @@ test('the builder config carries Passero identity over upstream fields', () => {
   assert.equal(config.appId, 'com.litterbear520.passero')
   assert.equal(config.productName, 'Passero')
   assert.deepEqual(config.protocols, [{ name: 'Passero', schemes: ['passero'] }])
-  assert.deepEqual(config.extraMetadata, { name: 'passero' })
+  assert.deepEqual(config.extraMetadata, { name: 'passero', desktopName: 'passero.desktop' })
   assert.deepEqual(
     { owner: config.publish.owner, repo: config.publish.repo, provider: config.publish.provider },
     { owner: 'litterbear520', repo: 'passero', provider: 'github' }

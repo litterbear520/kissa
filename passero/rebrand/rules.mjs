@@ -438,6 +438,15 @@ export const RULES = [
     onConflict: 'Upstream changed how it checks the AppImage name; make it accept passero-linux.AppImage.'
   },
   {
+    id: 'windows-install-lock-dir',
+    why: 'The installer and the app share an install lock; official Orca watches its own, so Passero keeps its lock under %LOCALAPPDATA%\\Passero.',
+    files: ['config/nsis/orca-process-check.nsh', 'src/shared/remote-runtime/serve-supervisor/serve-bundle-coordination.ts'],
+    find: /\$LOCALAPPDATA\\Orca\b|join\(localAppDataRoot, 'Orca', 'install\.lock'\)/g,
+    replace: (match) => match.replace('Orca', IDENTITY.productName),
+    expect: { exact: 6 },
+    onConflict: 'The install lock moved; the installer and the app must both use %LOCALAPPDATA%\\Passero\\install.lock.'
+  },
+  {
     id: 'nsis-keep-hooks-for-official-orca',
     why: 'Passero and official Orca write identical entries for the shared ~/.orca/agent-hooks scripts, and the uninstaller only sees installs with Passero\'s own app id. Uninstalling Passero must keep the entries while official Orca is installed.',
     files: ['config/nsis/orca-installer-hooks.nsh'],
