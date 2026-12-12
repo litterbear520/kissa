@@ -61,9 +61,10 @@ for (const binary of [join(contents, 'MacOS', plist.CFBundleExecutable), join(co
 }
 
 if (process.arch === builtArch) {
-  const cli = join(contents, 'Resources', 'bin', IDENTITY.cliCommand)
+  // The bundled launcher keeps upstream's name; the installed global command (/usr/local/bin/kissa) links to it.
+  const cli = join(contents, 'Resources', 'bin', UPSTREAM.packageName)
   const cliVersion = run(cli, ['--version'])
-  checks.equal(`Resources/bin/${IDENTITY.cliCommand} --version`, version, cliVersion.stdout.trim() || cliVersion.stderr.trim())
+  checks.equal(`Resources/bin/${UPSTREAM.packageName} --version`, version, cliVersion.stdout.trim() || cliVersion.stderr.trim())
 
   // macOS may resolve the home folder from the user record rather than the environment, so the launch
   // is judged in both the temporary home and the runner's own one.
