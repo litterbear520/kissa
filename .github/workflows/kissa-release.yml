@@ -519,6 +519,13 @@ jobs:
           path: release-assets
           merge-multiple: true
 
+      # The app's remote-server updater reads orca-server-linux-<arch>.tar.gz and this list from the release.
+      - name: Write the server checksum list
+        working-directory: release-assets
+        run: |
+          cat orca-server-linux-*.tar.gz.sha256 > orca-server-sha256sums.txt
+          sha256sum -c orca-server-sha256sums.txt
+
       - name: Check the update manifests against the files
         run: |
           ls -l release-assets
