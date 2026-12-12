@@ -71,7 +71,6 @@ for (const binary of [join(contents, 'MacOS', plist.CFBundleExecutable), join(co
 }
 
 if (process.arch === builtArch) {
-  // The bundled launcher keeps upstream's name; the installed global command (/usr/local/bin/passero) links to it.
   const cli = join(contents, 'Resources', 'bin', UPSTREAM.packageName)
   const cliVersion = run(cli, ['--version'])
   checks.equal(`Resources/bin/${UPSTREAM.packageName} --version`, version, cliVersion.stdout.trim() || cliVersion.stderr.trim())

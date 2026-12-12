@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Copies the brand kit's finished icon files into the icon folder: `node passero/scripts/import-icons.mjs <kit dir>`.
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

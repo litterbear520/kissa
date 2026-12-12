@@ -68,7 +68,6 @@ function recordUpstream(cwd, version, mergePoint) {
   git(cwd, ['add', UPSTREAM_JSON])
 }
 
-// [skip ci]: the push must not start upstream's push-triggered workflows; passero-release is started by hand.
 export function mergeUpstream(cwd, { version, mergePoint }) {
   const short = git(cwd, ['rev-parse', '--short', mergePoint])
   if (gitSucceeds(cwd, ['merge-base', '--is-ancestor', mergePoint, 'HEAD'])) {

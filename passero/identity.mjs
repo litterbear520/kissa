@@ -23,8 +23,6 @@ export const IDENTITY = Object.freeze({
   versionSuffix: 'passero'
 })
 
-// Names that keep the product's first name on purpose: the Mac certificate and its backup files are
-// made once, and renaming the repository's secret or variable means making it again.
 export const KEPT_OLD_NAMES = Object.freeze(['Kissa Self-Signed', 'kissa-mac-signing', 'KISSA_SYNC_TOKEN', 'KISSA_SYNC_PUBLISHES'])
 
 export const UPSTREAM = Object.freeze({

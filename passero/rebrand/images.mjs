@@ -1,17 +1,11 @@
-// The rebrand runs before `pnpm install`, so these helpers use Node's own zlib and no image package.
 import { createHash } from 'node:crypto'
 import { inflateSync } from 'node:zlib'
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 const CHANNELS = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }
 
-/** Text files hash with LF endings, so a Windows checkout with CRLF matches the upstream hash. */
-export function sha256(buffer, path = '') {
-  const bytes = /\.svg$/i.test(path) ? Buffer.from(buffer.toString('utf8').replaceAll('\r\n', '\n')) : buffer
-  return createHash('sha256').update(bytes).digest('hex')
-}
+export const sha256 = (buffer) => createHash('sha256').update(buffer).digest('hex')
 
-/** Decodes a non-interlaced 8- or 16-bit PNG (grey, RGB, palette, grey+alpha, RGBA) to 8-bit RGBA. */
 export function decodePng(buffer) {
   if (!buffer.subarray(0, 8).equals(PNG_SIGNATURE)) throw new Error('not a PNG file')
   let header = null
@@ -105,10 +99,9 @@ export const ICNS_TYPES = [
   ['ic14', 512]
 ]
 
-/** An .icns made of finished PNG files: `png(size)` returns the file for that pixel size. */
-export function encodeIcns(png) {
+export function encodeIcns(pngOfSize) {
   const entries = ICNS_TYPES.map(([type, size]) => {
-    const bytes = png(size)
+    const bytes = pngOfSize(size)
     const head = Buffer.alloc(8)
     head.write(type, 0, 'latin1')
     head.writeUInt32BE(bytes.length + 8, 4)
@@ -120,7 +113,6 @@ export function encodeIcns(png) {
   return Buffer.concat([head, ...entries])
 }
 
-/** The entries of an .icns file, as [type, bytes]. */
 export function icnsEntries(icns) {
   const entries = []
   for (let at = 8; at < icns.length; at += icns.readUInt32BE(at + 4)) {
@@ -129,7 +121,6 @@ export function icnsEntries(icns) {
   return entries
 }
 
-/** The largest difference in any one channel between two decoded images; Infinity when their sizes differ. */
 export function maxChannelDiff(a, b) {
   if (a.width !== b.width || a.height !== b.height) return Infinity
   let max = 0
@@ -151,13 +142,9 @@ export function svgBox(svg) {
   throw new Error('mark.svg needs a viewBox or a width and height')
 }
 
-/**
- * Upstream's logo.svg is a white mark the app inverts on light themes. The mark keeps its vector
- * shapes; a filter paints whatever it draws white, whatever colour the source uses.
- */
+// Upstream's logo.svg is a white mark the app inverts on light themes.
 export function whiteMarkSvg(svg) {
   const { width, height } = svgBox(svg)
-  // Upstream's file is 202.67 px tall; places that do not size the logo show it at that height.
   const scale = UPSTREAM_LOGO_HEIGHT / height
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${+(width * scale).toFixed(3)}" height="${UPSTREAM_LOGO_HEIGHT}" viewBox="0 0 ${width} ${height}">` +

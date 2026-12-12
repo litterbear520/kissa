@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decodePng, sha256 } from './images.mjs'
-import { FILES, ICON_DIR, ICON_SOURCES, LEFTOVERS, RULES } from './rules.mjs'
+import { ICON_DIR, ICON_FILES, ICON_SOURCES, LEFTOVERS, RULES } from './rules.mjs'
 
 const SKIPPED_DIRS = new Set(['.git', 'node_modules', 'out', 'dist', '.build', 'target', '.worktrees'])
 
@@ -133,7 +133,6 @@ export function runRules(root, rules = RULES) {
   return { results, rewritten }
 }
 
-/** What is wrong with the icon files, as sentences; empty when every one is there at its size. */
 export function iconSourceProblems(root) {
   const problems = []
   for (const { kit, size } of ICON_SOURCES) {
@@ -153,16 +152,15 @@ export function iconSourceProblems(root) {
   return problems
 }
 
-/** Each replaced file must still be upstream's own, so a changed upstream icon gets looked at. */
-export function runFiles(root, files = FILES) {
+export function runFiles(root, files = ICON_FILES) {
   return files.map((entry) => {
     const path = join(root, entry.target)
-    const found = existsSync(path) ? sha256(readFileSync(path), entry.target) : null
-    return { entry, found, ok: found === entry.upstream }
+    const found = existsSync(path) ? sha256(readFileSync(path)) : null
+    return { entry, found, ok: found === entry.upstreamSha256 }
   })
 }
 
-export function writeIconFiles(root, files = FILES) {
+export function writeIconFiles(root, files = ICON_FILES) {
   const icon = (name) => readFileSync(join(root, ICON_DIR, name))
   for (const entry of files) writeFileSync(join(root, entry.target), entry.make(icon))
 }
@@ -215,7 +213,7 @@ function printFiles(results, sourceProblems) {
     console.log(`file ${entry.target.padEnd(width)}  ${state}`)
   }
   if (results.some((r) => !r.ok)) {
-    console.log('    fix: look at the new upstream file, then set its upstream sha256 in passero/rebrand/rules.mjs FILES')
+    console.log('    fix: look at the new upstream file, then set its upstreamSha256 in passero/rebrand/rules.mjs ICON_FILES')
   }
   for (const problem of sourceProblems) console.log(`icons: FAIL ${problem}`)
 }

@@ -485,8 +485,6 @@ export const RULES = [
   }
 ]
 
-// The finished icon files from the brand kit (super-agent docs/html/passero-brand-1212), copied into
-// ICON_DIR under their own names by passero/scripts/import-icons.mjs. `size` is a PNG's pixel size.
 export const ICON_DIR = 'passero/icons'
 export const appIconName = (size) => `passero-${size}.png`
 export const ICON_SOURCES = [
@@ -497,28 +495,25 @@ export const ICON_SOURCES = [
   { kit: 'icons/passero.svg' }
 ]
 
-// Whole files the build replaces with the kit's files. `upstream` is the file's sha256 at the merge
-// point: check fails when upstream changes the file. The kit's app icon already has the macOS shape.
 const png = (size) => (icon) => icon(appIconName(size))
-export const FILES = [
-  { target: 'resources/build/icon.png', upstream: '33aafb29dafe2b7bee3ca71d002f1821bbe920ae45a5643c27fb9dded37c12e6', make: png(1024) },
-  { target: 'resources/build/icon.icns', upstream: '28539efb901bac42b497fcfe25759d4928ec836ed2c0bb56014601d27c0e3b16', make: (icon) => encodeIcns((size) => icon(appIconName(size))) },
-  { target: 'resources/build/icon.ico', upstream: 'efb92be160d51e6f66cc172f98f4e53068e5fbeb5aef8d7f148c8fda7b6fd397', make: (icon) => icon('passero.ico') },
-  { target: 'resources/icon.png', upstream: '6fe3a556d695b5a27b70b0f8cda0ca4767390f013895c41d365a32fa4704c4cf', make: png(256) },
-  { target: 'resources/icon-dev.png', upstream: '194c225152bf7ed76549b571900d5592ca9398c5169e44c13e9ae0b934988d02', make: png(256) },
-  { target: 'resources/icon-dev-mac.png', upstream: '3d2cd9f319487f27ee8bd145fe582eceb1de7ca76bb1c9d6c9e2ff3be850ae0f', make: png(256) },
-  { target: 'resources/app-icons/orca-watercolor.png', upstream: '43af0935a18c32e372bd0b22406a4f61b7b2e809c3c6d2062bec87b7e6b474ed', make: png(1024) },
-  { target: 'resources/app-icons/orca-watercolor-mac.png', upstream: '2fa6eecaeef0c9657195821d78a11c1f4b2ef24104a1b4ba1d1129f4b73d120f', make: png(1024) },
-  { target: 'resources/app-icons/orca-blue.png', upstream: '7e9d10147477115ee06812a5f358e5551bba2df8f09f45fe7227d084ede3626a', make: png(1024) },
-  { target: 'resources/tray/orca-menu-barTemplate.png', upstream: '4a1ac757c8b273b68029aa5e6183956aa3d955cb3b45e5abf06ac57591bb35fb', make: (icon) => icon('passero-menu-barTemplate.png') },
-  { target: 'resources/tray/orca-menu-barTemplate@2x.png', upstream: '99081237d3bf0a4ac288aa50aa77d085bdcc65791a5c4078db1d5ddc0a99baa9', make: (icon) => icon('passero-menu-barTemplate@2x.png') },
-  { target: 'resources/logo.svg', upstream: '6545255de6cca93679d3419629d0fadae68432475549068e8779811c4aa21f89', make: (icon) => whiteMarkSvg(icon('passero.svg').toString('utf8')) }
+export const ICON_FILES = [
+  { target: 'resources/build/icon.png', upstreamSha256: '33aafb29dafe2b7bee3ca71d002f1821bbe920ae45a5643c27fb9dded37c12e6', make: png(1024) },
+  { target: 'resources/build/icon.icns', upstreamSha256: '28539efb901bac42b497fcfe25759d4928ec836ed2c0bb56014601d27c0e3b16', make: (icon) => encodeIcns((size) => icon(appIconName(size))) },
+  { target: 'resources/build/icon.ico', upstreamSha256: 'efb92be160d51e6f66cc172f98f4e53068e5fbeb5aef8d7f148c8fda7b6fd397', make: (icon) => icon('passero.ico') },
+  { target: 'resources/icon.png', upstreamSha256: '6fe3a556d695b5a27b70b0f8cda0ca4767390f013895c41d365a32fa4704c4cf', make: png(256) },
+  { target: 'resources/icon-dev.png', upstreamSha256: '194c225152bf7ed76549b571900d5592ca9398c5169e44c13e9ae0b934988d02', make: png(256) },
+  { target: 'resources/icon-dev-mac.png', upstreamSha256: '3d2cd9f319487f27ee8bd145fe582eceb1de7ca76bb1c9d6c9e2ff3be850ae0f', make: png(256) },
+  { target: 'resources/app-icons/orca-watercolor.png', upstreamSha256: '43af0935a18c32e372bd0b22406a4f61b7b2e809c3c6d2062bec87b7e6b474ed', make: png(1024) },
+  { target: 'resources/app-icons/orca-watercolor-mac.png', upstreamSha256: '2fa6eecaeef0c9657195821d78a11c1f4b2ef24104a1b4ba1d1129f4b73d120f', make: png(1024) },
+  { target: 'resources/app-icons/orca-blue.png', upstreamSha256: '7e9d10147477115ee06812a5f358e5551bba2df8f09f45fe7227d084ede3626a', make: png(1024) },
+  { target: 'resources/tray/orca-menu-barTemplate.png', upstreamSha256: '4a1ac757c8b273b68029aa5e6183956aa3d955cb3b45e5abf06ac57591bb35fb', make: (icon) => icon('passero-menu-barTemplate.png') },
+  { target: 'resources/tray/orca-menu-barTemplate@2x.png', upstreamSha256: '99081237d3bf0a4ac288aa50aa77d085bdcc65791a5c4078db1d5ddc0a99baa9', make: (icon) => icon('passero-menu-barTemplate@2x.png') },
+  { target: 'resources/logo.svg', upstreamSha256: '6545255de6cca93679d3419629d0fadae68432475549068e8779811c4aa21f89', make: (icon) => whiteMarkSvg(icon('passero.svg').toString('utf8')) }
 ]
 
-// Orca icon files the rules stop using rather than replace; the package checks look for them too.
 export const RETIRED_FILES = [
-  { target: 'src/renderer/src/assets/app-icons/orca-watercolor-preview.webp', upstream: 'b77f233995f862919e30115c08c4042c7f92fb0cff82e8dbce2010d8a558f3d8' },
-  { target: 'src/renderer/src/assets/app-icons/orca-blue-preview.webp', upstream: 'b5b47b6ca91097acd92478cb955aacdf998c64976cbdc5e4c9a6d063a1bbfe35' }
+  { target: 'src/renderer/src/assets/app-icons/orca-watercolor-preview.webp', upstreamSha256: 'b77f233995f862919e30115c08c4042c7f92fb0cff82e8dbce2010d8a558f3d8' },
+  { target: 'src/renderer/src/assets/app-icons/orca-blue-preview.webp', upstreamSha256: 'b5b47b6ca91097acd92478cb955aacdf998c64976cbdc5e4c9a6d063a1bbfe35' }
 ]
 
 const SOURCE = ['src/**', 'native/**', 'config/**', 'resources/**', ...NOT_TESTS]

@@ -45,11 +45,11 @@ test('asar files are read with their bytes', () => {
   assert.deepEqual([...asarFiles(file)].map(([path, bytes]) => [path, bytes.toString()]), [['a/b.txt', 'bee'], ['c.svg', '<svg/>']])
 })
 
-test('an Orca icon on disk or inside app.asar fails the package check, also with CRLF', () => {
+test('an Orca icon on disk or inside app.asar fails the package check', () => {
   const pkg = join(scratch, 'orca-icons')
   mkdirSync(join(pkg, 'resources'), { recursive: true })
   copyFileSync(join(REPO, 'resources/icon.png'), join(pkg, 'resources/icon.png'))
-  const logo = Buffer.from(readFileSync(join(REPO, 'resources/logo.svg'), 'utf8').replaceAll('\n', '\r\n'))
+  const logo = readFileSync(join(REPO, 'resources/logo.svg'))
   writeFileSync(join(pkg, 'resources/app.asar'), asar({ 'out/renderer/assets/logo-1a2b.svg': logo }))
   const checks = recorder()
 

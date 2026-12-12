@@ -4,13 +4,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
-import { decodePng, encodeIcns, ICNS_TYPES, icnsEntries, maxChannelDiff, sha256, svgBox, whiteMarkSvg } from './images.mjs'
+import { decodePng, encodeIcns, ICNS_TYPES, icnsEntries, maxChannelDiff, svgBox, whiteMarkSvg } from './images.mjs'
 import { appIconName, ICON_DIR } from './rules.mjs'
 
 const kit = (name) => readFileSync(join(fileURLToPath(new URL('../../', import.meta.url)), ICON_DIR, name))
 
-// An 8-bit palette PNG with a transparent index, written by hand: palette files are common output of
-// image optimisers.
 function palettePng() {
   const chunk = (type, data) => {
     const head = Buffer.alloc(8)
@@ -68,9 +66,4 @@ test('svg size comes from viewBox, else width and height', () => {
   assert.deepEqual(svgBox('<svg width="40px" height="20">'), { width: 40, height: 20 })
   assert.deepEqual(svgBox("<svg viewBox='0,0,8,4' width='1'>"), { width: 8, height: 4 })
   assert.throws(() => svgBox('<svg>'), /viewBox/)
-})
-
-test('svg hashes ignore CRLF line endings, binary files do not', () => {
-  assert.equal(sha256(Buffer.from('a\r\nb'), 'x.svg'), sha256(Buffer.from('a\nb'), 'x.svg'))
-  assert.notEqual(sha256(Buffer.from('a\r\nb'), 'x.png'), sha256(Buffer.from('a\nb'), 'x.png'))
 })

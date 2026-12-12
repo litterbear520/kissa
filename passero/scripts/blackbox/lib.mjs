@@ -5,7 +5,7 @@ import { extname, join, relative } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { decodePng, ICNS_TYPES, icnsEntries, maxChannelDiff, sha256 } from '../../rebrand/images.mjs'
-import { appIconName, FILES, ICON_DIR, RETIRED_FILES } from '../../rebrand/rules.mjs'
+import { appIconName, ICON_DIR, ICON_FILES, RETIRED_FILES } from '../../rebrand/rules.mjs'
 
 export class Checks {
   #failures = 0
@@ -230,7 +230,6 @@ export function checkOrcaHomeUntouched(checks, home, UPSTREAM) {
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.icns', '.ico', '.svg', '.webp'])
 
-/** Every file inside an asar archive, as [path, bytes]. */
 export function* asarFiles(file) {
   const archive = readFileSync(file)
   const headerSize = archive.readUInt32LE(4)
@@ -248,7 +247,6 @@ export function* asarFiles(file) {
   yield* walk(header, '')
 }
 
-/** Every image in the package, app.asar included, as [path, bytes]. */
 export function* packageImages(dir) {
   const isImage = (name) => IMAGE_EXTENSIONS.has(extname(name).toLowerCase())
   const walk = function* (current) {
@@ -263,14 +261,13 @@ export function* packageImages(dir) {
   yield* walk(dir)
 }
 
-/** Fails when any image in the package is byte for byte one of Orca's icons. */
 export function checkNoOrcaIcons(checks, dir) {
-  const orca = new Map([...FILES, ...RETIRED_FILES].map((entry) => [entry.upstream, entry.target]))
+  const orca = new Map([...ICON_FILES, ...RETIRED_FILES].map((entry) => [entry.upstreamSha256, entry.target]))
   const hits = []
   let seen = 0
   for (const [path, bytes] of packageImages(dir)) {
     seen++
-    const match = orca.get(sha256(bytes, path))
+    const match = orca.get(sha256(bytes))
     if (match) hits.push(`${path} is Orca's ${match}`)
   }
   checks.ok(`no Orca icon among the package's ${seen} images`, seen > 0 && hits.length === 0, 'none', hits.join('\n  ') || 'no images found')
@@ -279,11 +276,9 @@ export function checkNoOrcaIcons(checks, dir) {
 const REPO = fileURLToPath(new URL('../../../', import.meta.url))
 export const iconFile = (name) => readFileSync(join(REPO, ICON_DIR, name))
 
-// The kit's pixels may differ this much per channel after a tool re-encodes a PNG.
 const MAX_CHANNEL_DIFF = 2
 const pngSize = (bytes) => (bytes.length > 24 ? [bytes.readUInt32BE(16), bytes.readUInt32BE(20)] : [0, 0])
 
-/** Passes when some PNG in the package has the pixels of the kit's PNG `name`. */
 export function checkCarriesIcon(checks, dir, name) {
   const want = decodePng(iconFile(name))
   let best = { diff: Infinity, path: 'no PNG of its size' }
@@ -301,7 +296,6 @@ export function checkCarriesIcon(checks, dir, name) {
   )
 }
 
-/** Each size in the app's .icns has the pixels of the kit's app icon PNG of that size. */
 export function checkIcnsIsKit(checks, icns) {
   const sizes = new Map(ICNS_TYPES)
   const found = []
@@ -326,7 +320,6 @@ export function checkIcnsIsKit(checks, icns) {
   )
 }
 
-/** The largest PNG frame of an .ico, which the Windows build embeds in the executable unchanged. */
 export function largestIcoFrame(ico) {
   let best = null
   for (let i = 0; i < ico.readUInt16LE(4); i++) {

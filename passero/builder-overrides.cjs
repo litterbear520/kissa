@@ -70,9 +70,6 @@ function passeroBuilderConfig(upstream) {
   }
 }
 
-// The packaged terminal host is booted once as a check, which a cross build cannot do: an Intel
-// runner cannot run the arm64 slice. Passero builds arm64 on Intel because no free arm64 runner is
-// available, so the check stays required only when the slice matches this host.
 function skipBootChecksForCrossBuilds(modules) {
   const sameArch = (options) => options.arch === undefined || options.arch === process.arch
   const daemon = modules.daemonEntry

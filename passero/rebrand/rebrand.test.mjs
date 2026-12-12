@@ -8,7 +8,7 @@ import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { icnsEntries } from './images.mjs'
 import { iconSourceProblems, runFiles, writeIconFiles } from './rebrand.mjs'
-import { appIconName, FILES, ICON_DIR, ICON_SOURCES, RULES } from './rules.mjs'
+import { appIconName, ICON_DIR, ICON_FILES, ICON_SOURCES, RULES } from './rules.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const CLI = join(REPO, 'passero', 'rebrand', 'rebrand.mjs')
@@ -158,7 +158,7 @@ test('icon sources: the committed kit files are all there at their sizes; missin
 })
 
 test('writing icon files puts the kit\'s own files in place of every upstream icon', () => {
-  const root = copyIntoScratch('write-icons', [...FILES.map((entry) => entry.target), ...iconNames.map((name) => `${ICON_DIR}/${name}`)])
+  const root = copyIntoScratch('write-icons', [...ICON_FILES.map((entry) => entry.target), ...iconNames.map((name) => `${ICON_DIR}/${name}`)])
 
   writeIconFiles(root)
 
