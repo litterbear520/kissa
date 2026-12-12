@@ -101,6 +101,8 @@ test('the icns check passes the kit icns and fails Orca\'s', () => {
   const checks = recorder()
   checkIcnsIsKit(checks, encodeIcns((size) => iconFile(appIconName(size))))
   checkIcnsIsKit(checks, readFileSync(join(REPO, 'resources/build/icon.icns')))
+  checkIcnsIsKit(checks, encodeIcns((size) => iconFile(appIconName(size === 1024 ? 512 : size))))
   assert.equal(checks.results[0].condition, true, checks.results[0].found)
   assert.equal(checks.results[1].condition, false)
+  assert.equal(checks.results[2].condition, false, 'a 512 frame where the 1024 one belongs')
 })

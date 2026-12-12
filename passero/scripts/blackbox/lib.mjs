@@ -289,7 +289,7 @@ export function checkCarriesIcon(checks, dir, name) {
     if (diff < best.diff) best = { diff, path }
   }
   checks.ok(
-    `package carries ${ICON_DIR}/${name}`,
+    `package carries ${ICON_DIR}/${name}${best.diff <= MAX_CHANNEL_DIFF ? ` as ${best.path}` : ''}`,
     best.diff <= MAX_CHANNEL_DIFF,
     `a PNG within ${MAX_CHANNEL_DIFF} of it in every channel`,
     best.diff === Infinity ? best.path : `closest is ${best.path}, off by ${best.diff}`
@@ -314,7 +314,7 @@ export function checkIcnsIsKit(checks, icns) {
   }
   checks.ok(
     `icon.icns holds the kit's app icon at all ${sizes.size} sizes`,
-    off.length === 0 && found.length === sizes.size,
+    off.length === 0 && found.length === sizes.size && new Set(found).size === sizes.size,
     `${[...sizes.keys()].join(' ')}, each within ${MAX_CHANNEL_DIFF}`,
     [...off, `entries: ${found.join(' ')}`].join('; ')
   )

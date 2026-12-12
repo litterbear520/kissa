@@ -482,6 +482,57 @@ export const RULES = [
     replace: "import { cn } from '../../../lib/class-names'\nimport passeroLogoUrl from '../../../../../../resources/logo.svg'\n",
     expect: { exact: 1 },
     onConflict: 'The mobile page imports changed; add the logo import next to another import.'
+  },
+  {
+    id: 'product-name-labels',
+    why: 'The About, Hide, Quit and Open menu items, the tray tooltip, the title bar name and the share card say Passero in every language.',
+    files: ['src/renderer/src/i18n/locales/*.json'],
+    find: /"(?:about|hide|quit|openOrca|activityWaiting|5096cbbc86|0eb31e79ee)": "[^"\n]*?\bOrca\b(?: IDE)?/g,
+    replace: (match) => match.replace(/\bOrca\b(?: IDE)?/, IDENTITY.productName),
+    expect: { exact: 88 },
+    onConflict: 'A translated product label moved or changed its key; point this rule at the new key.'
+  },
+  {
+    id: 'product-name-label-fallbacks',
+    why: 'The window title, the page title and the English fallbacks of product-name-labels say Passero.',
+    files: [
+      'src/main/window/createMainWindow.ts',
+      'src/renderer/index.html',
+      'src/main/menu/register-app-menu.ts',
+      'src/main/tray/system-tray.ts',
+      'src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx',
+      'src/renderer/src/components/stats/ShareUsageCard.tsx'
+    ],
+    find: /'(?:About |Hide |Open )?Orca(?: - activity waiting| IDE)?'|<title>Orca<\/title>/g,
+    replace: (match) => match.replace(/Orca(?: IDE)?/, IDENTITY.productName),
+    expect: { exact: 11 },
+    onConflict: 'A product label fallback moved; make the new one say Passero.'
+  },
+  {
+    id: 'packaged-cli-command-default',
+    why: 'On macOS and Windows the installed command is passero; help, recovery and example commands must not send people to Orca.',
+    files: [
+      'src/cli/orchestration/recovery/runtime-compatibility.ts',
+      'src/cli/orchestration/recovery/orchestration-recovery-command.ts',
+      'native/windows-cli-launcher/src/main.rs'
+    ],
+    find: new RegExp(
+      `platform === 'linux' \\? '${IDENTITY.linuxExecutable}' : 'orca'|platform !== 'linux'\\) \\{\\s*return 'orca'|\\} else \\{\\s*"orca"`,
+      'g'
+    ),
+    replace: (match) => match.replace(/(['"])orca\1$/, `$1${IDENTITY.cliCommand}$1`),
+    expect: { exact: 4 },
+    onConflict: 'Upstream changed how the CLI names itself off Linux; make the packaged default passero.'
+  },
+  {
+    id: 'single-built-in-app-icon',
+    why: 'Every built-in app icon is the Passero icon, so Settings offers one built-in choice, not three identical ones.',
+    files: ['src/renderer/src/components/settings/appearance/AppIconSelector.tsx'],
+    find: 'const BUILT_IN_APP_ICON_IDS: readonly AppIconId[] = APP_ICON_OPTIONS.map((option) => option.id)',
+    replace:
+      'const BUILT_IN_APP_ICON_IDS: readonly AppIconId[] = APP_ICON_OPTIONS.map((option) => option.id).filter((id) => id === DEFAULT_APP_ICON_ID)',
+    expect: { exact: 1 },
+    onConflict: 'The icon selector lists its built-in icons differently; offer only DEFAULT_APP_ICON_ID.'
   }
 ]
 

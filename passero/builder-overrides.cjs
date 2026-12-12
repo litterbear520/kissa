@@ -15,6 +15,7 @@ function passeroBuilderConfig(upstream) {
   const { publisherName: _unsignedWindows, ...signtoolOptions } = upstream.win.signtoolOptions ?? {}
   return {
     ...upstream,
+    files: [...upstream.files, '!passero{,/**/*}'],
     appId: IDENTITY.appId,
     productName: IDENTITY.productName,
     protocols: [{ name: IDENTITY.productName, schemes: [IDENTITY.protocol] }],

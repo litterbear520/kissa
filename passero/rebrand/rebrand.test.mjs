@@ -92,6 +92,7 @@ test('apply writes nothing when a count is off', () => {
 test('the builder config carries Passero identity over upstream fields', () => {
   const { passeroBuilderConfig } = createRequire(import.meta.url)('../builder-overrides.cjs')
   const upstream = {
+    files: ['!docs{,/**/*}'],
     appId: 'com.stablyai.orca',
     productName: 'Orca',
     protocols: [{ name: 'Orca', schemes: ['orca'] }],
@@ -137,6 +138,7 @@ test('the builder config carries Passero identity over upstream fields', () => {
   assert.deepEqual(config.mac.target, [{ target: 'dmg', arch: ['arm64'] }])
   assert.equal(config.mac.notarize, false)
   assert.equal(config.linux.extraResources[0].to, 'bin/passero')
+  assert.ok(config.files.includes('!passero{,/**/*}'), 'build inputs under passero/ stay out of the package')
   assert.equal(config.deb.artifactName, 'passero_${version}_${arch}.${ext}')
 })
 
