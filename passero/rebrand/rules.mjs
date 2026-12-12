@@ -8,6 +8,33 @@ const NOT_TESTS = ['!**/*.test.*', '!**/*fixture*', '!**/__fixtures__/**', '!**/
 const quote = (value) => `'${value}'`
 const { mergePoint } = JSON.parse(readFileSync(new URL('../upstream.json', import.meta.url), 'utf8'))
 
+const SELF_NAME_HASHED_KEYS = {
+  titlebarAppName: '5096cbbc86',
+  shareCardTitle: '0eb31e79ee',
+  onboardingHeader: 'a249f81538',
+  onboardingWelcome: '1b5e182e9f',
+  onboardingDialogName: '277ba45540',
+  onboardingNotifyHint: 'ff92d15436',
+  resourceGroupName: '288a4dd177',
+  resourceGroupExpand: 'e419d27083',
+  resourceGroupCollapse: '53dd5560ae',
+  updateDownloading: '248ee5d8ef',
+  updateReady: '9d13213a56',
+  crashReportAppName: '835037edc9'
+}
+const SELF_NAME_KEYS = [
+  'about',
+  'hide',
+  'quit',
+  'openOrca',
+  'activityWaiting',
+  'preparingSummary',
+  'privateBytes',
+  'uiErrorTitle',
+  'closedTitle',
+  ...Object.values(SELF_NAME_HASHED_KEYS)
+]
+
 export const RULES = [
   {
     id: 'app-id',
@@ -482,9 +509,9 @@ export const RULES = [
   },
   {
     id: 'product-name-labels',
-    why: 'Labels and sentences that name the app itself (menus, tray, title bar, onboarding, updates, resource usage, crash report, share card) say Passero in every language.',
+    why: 'Translations that name the app itself say Passero in every language.',
     files: ['src/renderer/src/i18n/locales/*.json'],
-    find: /"(?:about|hide|quit|openOrca|activityWaiting|5096cbbc86|0eb31e79ee|a249f81538|288a4dd177|835037edc9|1b5e182e9f|277ba45540|ff92d15436|248ee5d8ef|9d13213a56|preparingSummary|e419d27083|53dd5560ae|privateBytes|uiErrorTitle|closedTitle)": "[^"\n]*?\bOrca\b(?: IDE)?|"orca": "Orca"/g,
+    find: new RegExp(`"(?:${SELF_NAME_KEYS.join('|')})": "[^"\\n]*?\\bOrca\\b(?: IDE)?|"orca": "Orca"`, 'g'),
     replace: (match) => match.replace(/\bOrca\b(?: IDE)?/, IDENTITY.productName),
     expect: { exact: 264 },
     onConflict: 'A translated product label moved or changed its key; point this rule at the new key.'
