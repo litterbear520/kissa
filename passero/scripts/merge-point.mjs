@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { UPSTREAM } from '../identity.mjs'
 
-export const UPSTREAM_JSON = join('kissa', 'upstream.json')
+export const UPSTREAM_JSON = join('passero', 'upstream.json')
 const UPSTREAM_REMOTE = 'upstream'
 const UPSTREAM_MAIN = `refs/remotes/${UPSTREAM_REMOTE}/main`
 
@@ -68,7 +68,7 @@ function recordUpstream(cwd, version, mergePoint) {
   git(cwd, ['add', UPSTREAM_JSON])
 }
 
-// [skip ci]: the push must not start upstream's push-triggered workflows; kissa-release is started by hand.
+// [skip ci]: the push must not start upstream's push-triggered workflows; passero-release is started by hand.
 export function mergeUpstream(cwd, { version, mergePoint }) {
   const short = git(cwd, ['rev-parse', '--short', mergePoint])
   if (gitSucceeds(cwd, ['merge-base', '--is-ancestor', mergePoint, 'HEAD'])) {
@@ -99,14 +99,14 @@ export function mergeUpstream(cwd, { version, mergePoint }) {
 
 function conflictReport({ version, short, conflicts }) {
   return [
-    `KISSA-SYNC-CONFLICT v${version}`,
+    `PASSERO-SYNC-CONFLICT v${version}`,
     '',
     `Merging upstream Orca v${version} (${short}) into main stopped on conflicts in:`,
     '',
     ...conflicts.map((file) => `- \`${file}\``),
     '',
     'Nothing was pushed. Merge it by hand on a branch, run the guard and the tests, then push main.',
-    'Leave kissa/upstream.json alone: the next sync records this version in it and starts kissa-release.',
+    'Leave passero/upstream.json alone: the next sync records this version in it and starts passero-release.',
     ''
   ].join('\n')
 }
@@ -138,7 +138,7 @@ function main(args) {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, report)
     }
     console.log(report)
-    console.log(`::error::KISSA-SYNC-CONFLICT v${result.version}: ${result.conflicts.join(', ')}`)
+    console.log(`::error::PASSERO-SYNC-CONFLICT v${result.version}: ${result.conflicts.join(', ')}`)
     return 1
   }
   if (result.state === 'up-to-date') {

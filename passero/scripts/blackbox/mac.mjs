@@ -43,7 +43,7 @@ checks.ok(
   schemes.join(', ')
 )
 
-if (process.env.KISSA_MAC_SIGNED === '1') {
+if (process.env.PASSERO_MAC_SIGNED === '1') {
   const details = run('codesign', ['-dv', '--verbose=4', app])
   const authority = /^Authority=(.*)$/m.exec(details.stderr)?.[1]
   checks.equal('codesign authority', IDENTITY.macSigningIdentity, authority)
@@ -51,7 +51,7 @@ if (process.env.KISSA_MAC_SIGNED === '1') {
   checks.ok('codesign --verify --deep --strict', verify.status === 0, 'exit 0', `exit ${verify.status}: ${verify.stderr.slice(-2000)}`)
   console.log(run('codesign', ['-d', '-r-', app]).stdout.trim())
 } else {
-  console.log('SKIP signature checks: this build is unsigned (KISSA_MAC_SIGNED is not 1)')
+  console.log('SKIP signature checks: this build is unsigned (PASSERO_MAC_SIGNED is not 1)')
 }
 
 const update = readKeyValues(join(contents, 'Resources', 'app-update.yml'))
@@ -71,7 +71,7 @@ for (const binary of [join(contents, 'MacOS', plist.CFBundleExecutable), join(co
 }
 
 if (process.arch === builtArch) {
-  // The bundled launcher keeps upstream's name; the installed global command (/usr/local/bin/kissa) links to it.
+  // The bundled launcher keeps upstream's name; the installed global command (/usr/local/bin/passero) links to it.
   const cli = join(contents, 'Resources', 'bin', UPSTREAM.packageName)
   const cliVersion = run(cli, ['--version'])
   checks.equal(`Resources/bin/${UPSTREAM.packageName} --version`, version, cliVersion.stdout.trim() || cliVersion.stderr.trim())
@@ -88,7 +88,7 @@ if (process.arch === builtArch) {
     logDir: home.root
   })
   checks.ok(
-    'launch creates Application Support/kissa',
+    'launch creates Application Support/passero',
     launch.ready !== null,
     homes.map((base) => support(base, IDENTITY.packageName)).join(' or '),
     `nothing; exit ${JSON.stringify(launch.exited)}\n${launch.log}`

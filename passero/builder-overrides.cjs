@@ -10,15 +10,15 @@ const renameBin = (resource) =>
 const renameArtifact = (name) => name.replace(/^orca(?:-ide)?/, IDENTITY.packageName)
 const ARM64_ONLY = ['arm64']
 
-function kissaBuilderConfig(upstream) {
-  // Unsigned Windows builds: no publisher check, or the updater rejects every Kissa update.
+function passeroBuilderConfig(upstream) {
+  // Unsigned Windows builds: no publisher check, or the updater rejects every Passero update.
   const { publisherName: _unsignedWindows, ...signtoolOptions } = upstream.win.signtoolOptions ?? {}
   return {
     ...upstream,
     appId: IDENTITY.appId,
     productName: IDENTITY.productName,
     protocols: [{ name: IDENTITY.productName, schemes: [IDENTITY.protocol] }],
-    // Only `name`: Electron prefers productName for the data folder, which must stay lowercase `kissa`
+    // Only `name`: Electron prefers productName for the data folder, which must stay lowercase `passero`
     // to match the folder name the CLI and the data-dir-name-copies rule rebuild.
     extraMetadata: { ...upstream.extraMetadata, name: IDENTITY.packageName },
     win: {
@@ -71,7 +71,7 @@ function kissaBuilderConfig(upstream) {
 }
 
 // The packaged terminal host is booted once as a check, which a cross build cannot do: an Intel
-// runner cannot run the arm64 slice. Kissa builds arm64 on Intel because no free arm64 runner is
+// runner cannot run the arm64 slice. Passero builds arm64 on Intel because no free arm64 runner is
 // available, so the check stays required only when the slice matches this host.
 function skipBootChecksForCrossBuilds(modules) {
   const sameArch = (options) => options.arch === undefined || options.arch === process.arch
@@ -85,4 +85,4 @@ function skipBootChecksForCrossBuilds(modules) {
     bootRustHost(resourcesDir, { ...options, required: options.required && sameArch(options) })
 }
 
-module.exports = { kissaBuilderConfig, skipBootChecksForCrossBuilds }
+module.exports = { passeroBuilderConfig, skipBootChecksForCrossBuilds }

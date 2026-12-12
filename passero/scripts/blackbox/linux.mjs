@@ -21,7 +21,7 @@ import {
 const checks = new Checks()
 const version = expectedVersion()
 const appImage = onlyFile(resolve(process.argv[2] ?? 'dist'), /\.AppImage$/)
-const work = mkdtempSync(join(tmpdir(), 'kissa-appimage-'))
+const work = mkdtempSync(join(tmpdir(), 'passero-appimage-'))
 chmodSync(appImage, 0o755)
 const extract = run(appImage, ['--appimage-extract'], { cwd: work, timeout: 300_000 })
 if (extract.status !== 0) {
@@ -47,7 +47,7 @@ checks.equal('.desktop Name', IDENTITY.productName, desktop.Name)
 checks.ok('.desktop Exec does not start Orca', desktop.Exec && !/orca/i.test(desktop.Exec), 'an Exec line without "orca"', desktop.Exec)
 const mimeTypes = (desktop.MimeType ?? '').split(';').filter(Boolean)
 checks.ok(
-  '.desktop MimeType handles the Kissa scheme only',
+  '.desktop MimeType handles the Passero scheme only',
   mimeTypes.includes(`x-scheme-handler/${IDENTITY.protocol}`) && !mimeTypes.includes(`x-scheme-handler/${UPSTREAM.packageName}`),
   `x-scheme-handler/${IDENTITY.protocol} and no x-scheme-handler/${UPSTREAM.packageName}`,
   desktop.MimeType
@@ -75,17 +75,17 @@ const cliHelp = run(cli, ['--help'])
 checks.ok(`resources/bin/${IDENTITY.cliCommand} --help`, cliHelp.status === 0, 'exit 0', `exit ${cliHelp.status}: ${cliHelp.stderr.slice(-400)}`)
 
 const home = makeTempHome()
-const kissaData = join(home.env.XDG_CONFIG_HOME, IDENTITY.packageName)
+const passeroData = join(home.env.XDG_CONFIG_HOME, IDENTITY.packageName)
 const launch = await launchUntil({
   command: executable,
   // Ubuntu 24.04 blocks the unprivileged namespaces Chromium's sandbox needs; the AppImage's own
   // desktop entry starts the app the same way.
   args: ['--no-sandbox'],
   env: home.env,
-  readyPaths: [kissaData],
+  readyPaths: [passeroData],
   logDir: home.root
 })
-checks.ok('launch creates ~/.config/kissa', launch.ready === kissaData, kissaData, `${launch.ready ?? 'nothing'}; exit ${JSON.stringify(launch.exited)}\n${launch.log}`)
+checks.ok('launch creates ~/.config/passero', launch.ready === passeroData, passeroData, `${launch.ready ?? 'nothing'}; exit ${JSON.stringify(launch.exited)}\n${launch.log}`)
 checks.ok(
   `launch leaves ~/.config/${UPSTREAM.packageName} alone`,
   !existsSync(join(home.env.XDG_CONFIG_HOME, UPSTREAM.packageName)),

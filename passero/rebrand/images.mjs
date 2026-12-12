@@ -161,8 +161,8 @@ export function whiteMarkSvg(svg) {
   const scale = UPSTREAM_LOGO_HEIGHT / height
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${+(width * scale).toFixed(3)}" height="${UPSTREAM_LOGO_HEIGHT}" viewBox="0 0 ${width} ${height}">` +
-    '<filter id="kissa-white"><feFlood flood-color="#fff"/><feComposite in2="SourceAlpha" operator="in"/></filter>' +
-    `<image width="${width}" height="${height}" filter="url(#kissa-white)" ` +
+    '<filter id="passero-white"><feFlood flood-color="#fff"/><feComposite in2="SourceAlpha" operator="in"/></filter>' +
+    `<image width="${width}" height="${height}" filter="url(#passero-white)" ` +
     `href="data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}"/></svg>\n`
   )
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# An installed Kissa only accepts an update signed by the certificate it was signed with.
+# An installed Passero only accepts an update signed by the certificate it was signed with.
 set -euo pipefail
 set +x
 
@@ -9,12 +9,12 @@ name="$(node "$here/../print-identity.mjs" macSigningIdentity)"
 repo="$(node "$here/../print-identity.mjs" releaseRepo.owner)/$(node "$here/../print-identity.mjs" releaseRepo.repo)"
 
 if [ -e "$backup/kissa-mac-signing.p12" ]; then
-  echo "$backup already holds a Kissa certificate. Kissa's certificate must never change; stopping." >&2
+  echo "$backup already holds a Passero certificate. Passero's certificate must never change; stopping." >&2
   exit 1
 fi
 if gh secret list -R "$repo" | awk '$1 == "MAC_CERT_P12_BASE64" { found = 1 } END { exit !found }'; then
-  echo "$repo already has MAC_CERT_P12_BASE64. Kissa's certificate must never change; stopping." >&2
-  echo "Restore it from your backup instead (see kissa/scripts/setup/README.md)." >&2
+  echo "$repo already has MAC_CERT_P12_BASE64. Passero's certificate must never change; stopping." >&2
+  echo "Restore it from your backup instead (see passero/scripts/setup/README.md)." >&2
   exit 1
 fi
 
@@ -42,7 +42,7 @@ mv "$backup/password" "$backup/kissa-mac-signing.password"
 mv "$backup/cert.pem" "$backup/kissa-mac-signing.cert.pem"
 chmod 600 "$backup"/kissa-mac-signing.*
 openssl pkcs12 -in "$backup/kissa-mac-signing.p12" -passin "file:$backup/kissa-mac-signing.password" -noout
-echo "Backup written to $backup. If an upload below fails, finish it with the restore commands in kissa/scripts/setup/README.md."
+echo "Backup written to $backup. If an upload below fails, finish it with the restore commands in passero/scripts/setup/README.md."
 
 openssl base64 -A -in "$backup/kissa-mac-signing.p12" | gh secret set MAC_CERT_P12_BASE64 -R "$repo"
 gh secret set MAC_CERT_PASSWORD -R "$repo" < "$backup/kissa-mac-signing.password"

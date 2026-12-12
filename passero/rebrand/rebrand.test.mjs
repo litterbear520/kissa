@@ -11,8 +11,8 @@ import { iconSourceProblems, runFiles, writeIconFiles } from './rebrand.mjs'
 import { appIconName, FILES, ICON_DIR, ICON_SOURCES, RULES } from './rules.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const CLI = join(REPO, 'kissa', 'rebrand', 'rebrand.mjs')
-const scratch = mkdtempSync(join(tmpdir(), 'kissa-rebrand-'))
+const CLI = join(REPO, 'passero', 'rebrand', 'rebrand.mjs')
+const scratch = mkdtempSync(join(tmpdir(), 'passero-rebrand-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
 
 const run = (args) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' })
@@ -73,8 +73,8 @@ test('apply on a scratch copy leaves no forbidden token behind', () => {
   assert.equal(applied.status, 0, applied.stdout)
   assert.equal(run(['leftovers', '--root', root]).status, 0)
   const read = (file) => readFileSync(join(root, file), 'utf8')
-  assert.match(read('src/shared/updater/release-channel.ts'), /MAIN_RELEASE_REPO = 'litterbear520\/kissa'/)
-  assert.match(read('src/main/keybindings/keybinding-file.ts'), /join\(homePath, '\.kissa', 'keybindings\.json'\)/)
+  assert.match(read('src/shared/updater/release-channel.ts'), /MAIN_RELEASE_REPO = 'litterbear520\/passero'/)
+  assert.match(read('src/main/keybindings/keybinding-file.ts'), /join\(homePath, '\.passero', 'keybindings\.json'\)/)
 })
 
 test('apply writes nothing when a count is off', () => {
@@ -89,8 +89,8 @@ test('apply writes nothing when a count is off', () => {
   assert.equal(readFileSync(join(root, file), 'utf8'), before)
 })
 
-test('the builder config carries Kissa identity over upstream fields', () => {
-  const { kissaBuilderConfig } = createRequire(import.meta.url)('../builder-overrides.cjs')
+test('the builder config carries Passero identity over upstream fields', () => {
+  const { passeroBuilderConfig } = createRequire(import.meta.url)('../builder-overrides.cjs')
   const upstream = {
     appId: 'com.stablyai.orca',
     productName: 'Orca',
@@ -118,26 +118,26 @@ test('the builder config carries Kissa identity over upstream fields', () => {
     publish: { provider: 'github', owner: 'stablyai', repo: 'orca', releaseType: 'draft' }
   }
 
-  const config = kissaBuilderConfig(upstream)
+  const config = passeroBuilderConfig(upstream)
 
-  assert.equal(config.appId, 'com.litterbear520.kissa')
-  assert.equal(config.productName, 'Kissa')
-  assert.deepEqual(config.protocols, [{ name: 'Kissa', schemes: ['kissa'] }])
-  assert.deepEqual(config.extraMetadata, { name: 'kissa' })
+  assert.equal(config.appId, 'com.litterbear520.passero')
+  assert.equal(config.productName, 'Passero')
+  assert.deepEqual(config.protocols, [{ name: 'Passero', schemes: ['passero'] }])
+  assert.deepEqual(config.extraMetadata, { name: 'passero' })
   assert.deepEqual(
     { owner: config.publish.owner, repo: config.publish.repo, provider: config.publish.provider },
-    { owner: 'litterbear520', repo: 'kissa', provider: 'github' }
+    { owner: 'litterbear520', repo: 'passero', provider: 'github' }
   )
   assert.deepEqual(
     config.win.extraResources.map((r) => r.to),
-    ['bin/kissa.cmd', 'bin/kissa.exe', 'bin/orca-agent-hook.exe']
+    ['bin/passero.cmd', 'bin/passero.exe', 'bin/orca-agent-hook.exe']
   )
   assert.equal('publisherName' in config.win.signtoolOptions, false)
   assert.equal(config.win.verifyUpdateCodeSignature, false)
   assert.deepEqual(config.mac.target, [{ target: 'dmg', arch: ['arm64'] }])
   assert.equal(config.mac.notarize, false)
-  assert.equal(config.linux.extraResources[0].to, 'bin/kissa')
-  assert.equal(config.deb.artifactName, 'kissa_${version}_${arch}.${ext}')
+  assert.equal(config.linux.extraResources[0].to, 'bin/passero')
+  assert.equal(config.deb.artifactName, 'passero_${version}_${arch}.${ext}')
 })
 
 const iconNames = ICON_SOURCES.map(({ kit }) => basename(kit))
@@ -151,7 +151,7 @@ test('icon sources: the committed kit files are all there at their sizes; missin
   const empty = join(scratch, 'no-icons')
   mkdirSync(empty, { recursive: true })
   assert.equal(iconSourceProblems(empty).length, ICON_SOURCES.length)
-  assert.match(iconSourceProblems(empty)[0], /passero-16\.png is missing; run node kissa\/scripts\/import-icons\.mjs/)
+  assert.match(iconSourceProblems(empty)[0], /passero-16\.png is missing; run node passero\/scripts\/import-icons\.mjs/)
   const wrong = copyIntoScratch('wrong-size', iconNames.map((name) => `${ICON_DIR}/${name}`))
   copyFileSync(join(REPO, ICON_DIR, appIconName(32)), join(wrong, ICON_DIR, appIconName(16)))
   assert.deepEqual(iconSourceProblems(wrong), [`${ICON_DIR}/passero-16.png is 32x32, not 16x16`])

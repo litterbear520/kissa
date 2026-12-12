@@ -139,7 +139,7 @@ export function iconSourceProblems(root) {
   for (const { kit, size } of ICON_SOURCES) {
     const file = `${ICON_DIR}/${basename(kit)}`
     if (!existsSync(join(root, file))) {
-      problems.push(`${file} is missing; run node kissa/scripts/import-icons.mjs <brand kit>`)
+      problems.push(`${file} is missing; run node passero/scripts/import-icons.mjs <brand kit>`)
       continue
     }
     if (size === undefined) continue
@@ -215,7 +215,7 @@ function printFiles(results, sourceProblems) {
     console.log(`file ${entry.target.padEnd(width)}  ${state}`)
   }
   if (results.some((r) => !r.ok)) {
-    console.log('    fix: look at the new upstream file, then set its upstream sha256 in kissa/rebrand/rules.mjs FILES')
+    console.log('    fix: look at the new upstream file, then set its upstream sha256 in passero/rebrand/rules.mjs FILES')
   }
   for (const problem of sourceProblems) console.log(`icons: FAIL ${problem}`)
 }

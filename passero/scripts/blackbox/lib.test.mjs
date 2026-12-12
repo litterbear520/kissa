@@ -9,7 +9,7 @@ import { appIconName } from '../../rebrand/rules.mjs'
 import { asarFiles, checkCarriesIcon, checkIcnsIsKit, checkNoOrcaIcons, iconFile, largestIcoFrame } from './lib.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
-const scratch = mkdtempSync(join(tmpdir(), 'kissa-blackbox-'))
+const scratch = mkdtempSync(join(tmpdir(), 'passero-blackbox-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
 
 function recorder() {

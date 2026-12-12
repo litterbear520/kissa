@@ -66,9 +66,9 @@ export function readKeyValues(file) {
 }
 
 export function expectedVersion() {
-  const version = process.env.KISSA_VERSION
+  const version = process.env.PASSERO_VERSION
   if (!version) {
-    throw new Error('Set KISSA_VERSION to the version this build was given')
+    throw new Error('Set PASSERO_VERSION to the version this build was given')
   }
   return version
 }
@@ -76,7 +76,7 @@ export function expectedVersion() {
 // Windows is left alone: Electron reads %APPDATA% from the shell's known folders, not the
 // environment, so the Windows check runs on the runner's own (fresh) profile instead.
 export function makeTempHome() {
-  const root = mkdtempSync(join(tmpdir(), 'kissa-home-'))
+  const root = mkdtempSync(join(tmpdir(), 'passero-home-'))
   const env = { HOME: root }
   if (process.platform === 'linux') {
     Object.assign(env, {

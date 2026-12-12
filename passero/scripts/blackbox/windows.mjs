@@ -26,9 +26,9 @@ import {
 
 const checks = new Checks()
 const dist = resolve(process.argv[2] ?? 'dist')
-const work = mkdtempSync(join(tmpdir(), 'kissa-windows-'))
+const work = mkdtempSync(join(tmpdir(), 'passero-windows-'))
 const appData = process.env.APPDATA
-const kissaSetup = join(dist, parseManifest(readFileSync(join(dist, 'latest.yml'), 'utf8')).path)
+const passeroSetup = join(dist, parseManifest(readFileSync(join(dist, 'latest.yml'), 'utf8')).path)
 
 const claudeSettings = join(process.env.USERPROFILE, '.claude', 'settings.json')
 // The form official Orca writes for Claude on Windows; the runner has no Claude, so Orca writes none itself.
@@ -39,8 +39,8 @@ const FOREGROUND = { ORCA_BACKGROUND_LAUNCH: '' }
 
 const orcaSetup = await downloadOfficialInstaller()
 const orca = install(orcaSetup, UPSTREAM.productName)
-const orcaExeKissaChecks = join(process.env.LOCALAPPDATA, 'Programs', UPSTREAM.productName, `${UPSTREAM.productName}.exe`)
-checks.equal("official Orca sits where Kissa's uninstaller looks for it", orcaExeKissaChecks.toLowerCase(), orca.exe.toLowerCase())
+const orcaExePasseroChecks = join(process.env.LOCALAPPDATA, 'Programs', UPSTREAM.productName, `${UPSTREAM.productName}.exe`)
+checks.equal("official Orca sits where Passero's uninstaller looks for it", orcaExePasseroChecks.toLowerCase(), orca.exe.toLowerCase())
 const orcaData = join(appData, UPSTREAM.packageName)
 const orcaLaunch = await launchUntil({ command: orca.exe, env: FOREGROUND, readyPaths: [orcaData], logDir: work })
 killProcessesUnder(orca.dir)
@@ -59,42 +59,42 @@ const before = {
   registry: orcaRegistry()
 }
 
-const kissa = install(kissaSetup, IDENTITY.productName)
-const kissaData = join(appData, IDENTITY.packageName)
-const kissaLaunch = await launchUntil({ command: kissa.exe, env: FOREGROUND, readyPaths: [kissaData], logDir: work })
-killProcessesUnder(kissa.dir)
-checks.ok(`launch creates %APPDATA%\\${IDENTITY.packageName}`, kissaLaunch.ready === kissaData, kissaData, `nothing; exit ${JSON.stringify(kissaLaunch.exited)}\n${kissaLaunch.log}`)
+const passero = install(passeroSetup, IDENTITY.productName)
+const passeroData = join(appData, IDENTITY.packageName)
+const passeroLaunch = await launchUntil({ command: passero.exe, env: FOREGROUND, readyPaths: [passeroData], logDir: work })
+killProcessesUnder(passero.dir)
+checks.ok(`launch creates %APPDATA%\\${IDENTITY.packageName}`, passeroLaunch.ready === passeroData, passeroData, `nothing; exit ${JSON.stringify(passeroLaunch.exited)}\n${passeroLaunch.log}`)
 for (const name of [`${IDENTITY.cliCommand}.exe`, `${IDENTITY.cliCommand}.cmd`]) {
-  checks.ok(`resources\\bin\\${name}`, existsSync(join(kissa.dir, 'resources', 'bin', name)), join(kissa.dir, 'resources', 'bin', name), 'missing')
+  checks.ok(`resources\\bin\\${name}`, existsSync(join(passero.dir, 'resources', 'bin', name)), join(passero.dir, 'resources', 'bin', name), 'missing')
 }
-const update = readKeyValues(join(kissa.dir, 'resources', 'app-update.yml'))
+const update = readKeyValues(join(passero.dir, 'resources', 'app-update.yml'))
 checks.equal('app-update.yml owner', IDENTITY.releaseRepo.owner, update.owner)
 checks.equal('app-update.yml repo', IDENTITY.releaseRepo.repo, update.repo)
 const handler = regDefault(`HKCU\\Software\\Classes\\${IDENTITY.protocol}\\shell\\open\\command`)
 checks.ok(
-  `${IDENTITY.protocol}:// handler starts Kissa`,
-  handler !== null && handler.toLowerCase().includes(kissa.exe.toLowerCase()),
-  `a command that runs ${kissa.exe}`,
+  `${IDENTITY.protocol}:// handler starts Passero`,
+  handler !== null && handler.toLowerCase().includes(passero.exe.toLowerCase()),
+  `a command that runs ${passero.exe}`,
   handler ?? 'no handler'
 )
-checkNoOrcaIcons(checks, kissa.dir)
-checkCarriesIcon(checks, kissa.dir, appIconName(256))
-checks.ok(`${IDENTITY.productName}.exe carries the kit's icon`, readFileSync(kissa.exe).includes(largestIcoFrame(iconFile('passero.ico'))), 'the 256 px frame of passero.ico', 'not found')
-compare('Orca data folder unchanged after Kissa ran', diffSnapshots(before.data, snapshotTree(orcaData)))
-compare('Orca registry classes unchanged after Kissa ran', diffLines(before.registry, orcaRegistry()))
+checkNoOrcaIcons(checks, passero.dir)
+checkCarriesIcon(checks, passero.dir, appIconName(256))
+checks.ok(`${IDENTITY.productName}.exe carries the kit's icon`, readFileSync(passero.exe).includes(largestIcoFrame(iconFile('passero.ico'))), 'the 256 px frame of passero.ico', 'not found')
+compare('Orca data folder unchanged after Passero ran', diffSnapshots(before.data, snapshotTree(orcaData)))
+compare('Orca registry classes unchanged after Passero ran', diffLines(before.registry, orcaRegistry()))
 
 const orcaAgain = runDetached(orca.exe)
 await sleep(20_000)
 const orcaPids = processIdsUnder(orca.dir)
 checks.ok('official Orca runs again', orcaPids.length > 0, 'Orca processes', 'none')
-await uninstall(kissa)
+await uninstall(passero)
 const survivors = processIdsUnder(orca.dir)
 const killed = orcaPids.filter((pid) => !survivors.includes(pid))
-checks.ok('uninstalling Kissa leaves Orca processes running', killed.length === 0, 'every Orca process still running', `stopped: ${killed.join(', ')}`)
-compare('Orca install folder unchanged after Kissa came and went', diffSnapshots(before.install, snapshotTree(orca.dir)))
-compare('Orca registry classes unchanged after Kissa was uninstalled', diffLines(before.registry, orcaRegistry()))
-checks.ok('Kissa is gone after uninstall', !existsSync(kissa.exe), `${kissa.exe} removed`, 'still there')
-compare('Orca agent hook entries kept after Kissa was uninstalled', diffLines(orcaHookEntries.join('\n'), sharedHookEntries().join('\n')))
+checks.ok('uninstalling Passero leaves Orca processes running', killed.length === 0, 'every Orca process still running', `stopped: ${killed.join(', ')}`)
+compare('Orca install folder unchanged after Passero came and went', diffSnapshots(before.install, snapshotTree(orca.dir)))
+compare('Orca registry classes unchanged after Passero was uninstalled', diffLines(before.registry, orcaRegistry()))
+checks.ok('Passero is gone after uninstall', !existsSync(passero.exe), `${passero.exe} removed`, 'still there')
+compare('Orca agent hook entries kept after Passero was uninstalled', diffLines(orcaHookEntries.join('\n'), sharedHookEntries().join('\n')))
 orcaAgain.kill()
 killProcessesUnder(orca.dir)
 
@@ -164,7 +164,7 @@ async function uninstall({ dir, exe, entry }) {
     console.log(`Still there after uninstall: entry ${JSON.stringify(uninstallEntry(entry.DisplayName))}`)
     console.log(`  files: ${(entries(dir) ?? []).join(', ')}`)
     console.log(`  processes under ${dir}: ${processIdsUnder(dir).join(', ') || 'none'}`)
-    console.log(powershell(`Get-CimInstance Win32_Process | Where-Object { $_.Name -like '*nstall*' -or $_.Name -like 'Un_*' -or $_.Name -like 'Kissa*' } | ForEach-Object { "$($_.ProcessId) $($_.Name) $($_.CommandLine)" }`).stdout.trim())
+    console.log(powershell(`Get-CimInstance Win32_Process | Where-Object { $_.Name -like '*nstall*' -or $_.Name -like 'Un_*' -or $_.Name -like 'Passero*' } | ForEach-Object { "$($_.ProcessId) $($_.Name) $($_.CommandLine)" }`).stdout.trim())
   }
 }
 

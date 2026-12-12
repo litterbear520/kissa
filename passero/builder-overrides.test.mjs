@@ -12,7 +12,7 @@ const rustTerminalHost = require(`${checks}/verify-packaged-rust-terminal-host.c
 const daemonEntry = require(`${checks}/verify-packaged-daemon-entry.cjs`)
 skipBootChecksForCrossBuilds({ daemonEntry, rustTerminalHost })
 
-const scratch = mkdtempSync(join(tmpdir(), 'kissa-boot-checks-'))
+const scratch = mkdtempSync(join(tmpdir(), 'passero-boot-checks-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
 const crossArch = process.arch === 'arm64' ? 'x64' : 'arm64'
 

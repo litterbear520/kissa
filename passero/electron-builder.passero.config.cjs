@@ -1,4 +1,4 @@
-const { kissaBuilderConfig, skipBootChecksForCrossBuilds } = require('./builder-overrides.cjs')
+const { passeroBuilderConfig, skipBootChecksForCrossBuilds } = require('./builder-overrides.cjs')
 
 const checks = '../config/scripts/desktop-distribution/runtime-verification'
 skipBootChecksForCrossBuilds({
@@ -6,4 +6,4 @@ skipBootChecksForCrossBuilds({
   rustTerminalHost: require(`${checks}/verify-packaged-rust-terminal-host.cjs`)
 })
 
-module.exports = kissaBuilderConfig(require('../config/electron-builder.config.cjs'))
+module.exports = passeroBuilderConfig(require('../config/electron-builder.config.cjs'))

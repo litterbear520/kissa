@@ -1,4 +1,4 @@
-name: Kissa release
+name: Passero release
 
 on:
   workflow_dispatch:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kissa-release-${{ github.ref }}
+  group: passero-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -60,24 +60,24 @@ jobs:
             exit 1
           fi
           if [ "$PUBLISH" = true ] && [ "$HAS_MAC_CERT" != true ]; then
-            echo "::error::publish=true needs the MAC_CERT_P12_BASE64 and MAC_CERT_PASSWORD secrets. See kissa/scripts/setup/README.md."
+            echo "::error::publish=true needs the MAC_CERT_P12_BASE64 and MAC_CERT_PASSWORD secrets. See passero/scripts/setup/README.md."
             exit 1
           fi
           if [ "$PUBLISH" = true ] && [ "$HAS_SYNC_TOKEN" != true ]; then
-            echo "::error::publish=true needs the KISSA_SYNC_TOKEN secret to create the release tag. See kissa/scripts/setup/README.md."
+            echo "::error::publish=true needs the KISSA_SYNC_TOKEN secret to create the release tag. See passero/scripts/setup/README.md."
             exit 1
           fi
-          version="$(node kissa/scripts/version.mjs next --remote origin --repo "$GITHUB_REPOSITORY")"
-          upstream_version="$(node -p "require('./kissa/upstream.json').version")"
+          version="$(node passero/scripts/version.mjs next --remote origin --repo "$GITHUB_REPOSITORY")"
+          upstream_version="$(node -p "require('./passero/upstream.json').version")"
           {
             echo "version=$version"
             echo "sha=$GITHUB_SHA"
             echo "upstream_version=$upstream_version"
-            echo "merge_point=$(node -p "require('./kissa/upstream.json').mergePoint")"
+            echo "merge_point=$(node -p "require('./passero/upstream.json').mergePoint")"
             echo "mac_signed=$HAS_MAC_CERT"
           } >> "$GITHUB_OUTPUT"
           {
-            echo "### Kissa $version"
+            echo "### Passero $version"
             echo "Commit $GITHUB_SHA, upstream Orca v$upstream_version. Publish: $PUBLISH."
             if [ "$HAS_MAC_CERT" != true ]; then
               echo "macOS is built **unsigned**: the MAC_CERT_P12_BASE64 and MAC_CERT_PASSWORD secrets are not set."
@@ -92,7 +92,7 @@ jobs:
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
       NODE_OPTIONS: --max-old-space-size=4096
-      KISSA_VERSION: ${{ needs.prepare.outputs.version }}
+      PASSERO_VERSION: ${{ needs.prepare.outputs.version }}
       ORCA_BUILD_COMMIT: ${{ needs.prepare.outputs.sha }}
     steps:
       - name: Check out the commit
@@ -119,8 +119,8 @@ jobs:
             pnpm-lock.yaml
             mobile/pnpm-lock.yaml
 
-      - name: Apply the Kissa identity
-        run: node kissa/rebrand/rebrand.mjs apply
+      - name: Apply the Passero identity
+        run: node passero/rebrand/rebrand.mjs apply
 
       # pnpm's bundled node-gyp is not executable on Linux runners.
       - name: Use an external node-gyp
@@ -160,8 +160,8 @@ jobs:
           save-cache: 'true'
 
       # After the install steps, which refuse a package.json that differs from the commit.
-      - name: Write the Kissa version
-        run: npm pkg set "version=$KISSA_VERSION"
+      - name: Write the Passero version
+        run: npm pkg set "version=$PASSERO_VERSION"
 
       - name: Build
         run: pnpm build:release
@@ -171,17 +171,17 @@ jobs:
           ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
         run: |
           node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
-          pnpm exec electron-builder --config kissa/electron-builder.kissa.config.cjs --linux AppImage --x64 --publish never
+          pnpm exec electron-builder --config passero/electron-builder.passero.config.cjs --linux AppImage --x64 --publish never
 
       - name: Black-box check
-        run: xvfb-run --auto-servernum node kissa/scripts/blackbox/linux.mjs dist
+        run: xvfb-run --auto-servernum node passero/scripts/blackbox/linux.mjs dist
 
       - name: Collect release files
-        run: node kissa/scripts/update-manifest.mjs collect dist release-assets
+        run: node passero/scripts/update-manifest.mjs collect dist release-assets
 
       - uses: actions/upload-artifact@v7
         with:
-          name: kissa-linux
+          name: passero-linux
           path: release-assets/
           if-no-files-found: error
           compression-level: 0
@@ -194,7 +194,7 @@ jobs:
     timeout-minutes: 60
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
-      KISSA_VERSION: ${{ needs.prepare.outputs.version }}
+      PASSERO_VERSION: ${{ needs.prepare.outputs.version }}
       ORCA_BUILD_COMMIT: ${{ needs.prepare.outputs.sha }}
       TARGET: linux-x64-glibc
     steps:
@@ -209,13 +209,13 @@ jobs:
         with:
           node-version-file: package.json
 
-      - name: Apply the Kissa identity
-        run: node kissa/rebrand/rebrand.mjs apply
+      - name: Apply the Passero identity
+        run: node passero/rebrand/rebrand.mjs apply
 
       - uses: ./.github/actions/install-node-dependencies
 
-      - name: Write the Kissa version
-        run: npm pkg set "version=$KISSA_VERSION"
+      - name: Write the Passero version
+        run: npm pkg set "version=$PASSERO_VERSION"
 
       - uses: ./.github/actions/build-mobile-web-bundle
 
@@ -231,11 +231,11 @@ jobs:
           ls -l out/orca-server
 
       - name: Black-box check
-        run: node kissa/scripts/blackbox/server.mjs out/orca-server
+        run: node passero/scripts/blackbox/server.mjs out/orca-server
 
       - uses: actions/upload-artifact@v7
         with:
-          name: kissa-linux-server
+          name: passero-linux-server
           path: |
             out/orca-server/*.tar.gz
             out/orca-server/*.tar.gz.sha256
@@ -255,7 +255,7 @@ jobs:
       ORCA_BACKGROUND_LAUNCH: '1'
       JOBS: max
       NODE_OPTIONS: --max-old-space-size=4096
-      KISSA_VERSION: ${{ needs.prepare.outputs.version }}
+      PASSERO_VERSION: ${{ needs.prepare.outputs.version }}
       ORCA_BUILD_COMMIT: ${{ needs.prepare.outputs.sha }}
     steps:
       - name: Enable parallel checkout
@@ -285,8 +285,8 @@ jobs:
             pnpm-lock.yaml
             mobile/pnpm-lock.yaml
 
-      - name: Apply the Kissa identity
-        run: node kissa/rebrand/rebrand.mjs apply
+      - name: Apply the Passero identity
+        run: node passero/rebrand/rebrand.mjs apply
 
       - name: Resolve electron-builder download versions
         id: eb-versions
@@ -315,8 +315,8 @@ jobs:
 
       - uses: ./.github/actions/install-mobile-dependencies
 
-      - name: Write the Kissa version
-        run: npm pkg set "version=$KISSA_VERSION"
+      - name: Write the Passero version
+        run: npm pkg set "version=$PASSERO_VERSION"
 
       - name: Build
         run: pnpm build:release
@@ -326,17 +326,17 @@ jobs:
           ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
         run: |
           node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
-          pnpm exec electron-builder --config kissa/electron-builder.kissa.config.cjs --win --x64 --publish never
+          pnpm exec electron-builder --config passero/electron-builder.passero.config.cjs --win --x64 --publish never
 
       - name: Black-box check beside official Orca
-        run: node kissa/scripts/blackbox/windows.mjs dist
+        run: node passero/scripts/blackbox/windows.mjs dist
 
       - name: Collect release files
-        run: node kissa/scripts/update-manifest.mjs collect dist release-assets
+        run: node passero/scripts/update-manifest.mjs collect dist release-assets
 
       - uses: actions/upload-artifact@v7
         with:
-          name: kissa-windows
+          name: passero-windows
           path: release-assets/
           if-no-files-found: error
           compression-level: 0
@@ -350,9 +350,9 @@ jobs:
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
       NODE_OPTIONS: --max-old-space-size=4096
-      KISSA_VERSION: ${{ needs.prepare.outputs.version }}
+      PASSERO_VERSION: ${{ needs.prepare.outputs.version }}
       ORCA_BUILD_COMMIT: ${{ needs.prepare.outputs.sha }}
-      KISSA_MAC_SIGNED: ${{ needs.prepare.outputs.mac_signed == 'true' && '1' || '' }}
+      PASSERO_MAC_SIGNED: ${{ needs.prepare.outputs.mac_signed == 'true' && '1' || '' }}
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - name: Check out the commit
@@ -412,8 +412,8 @@ jobs:
       - name: Prune stale Electron downloads
         run: node config/scripts/electron-installation/prune-electron-download-cache.mjs
 
-      - name: Apply the Kissa identity
-        run: node kissa/rebrand/rebrand.mjs apply
+      - name: Apply the Passero identity
+        run: node passero/rebrand/rebrand.mjs apply
 
       - name: Install dependencies
         uses: nick-fields/retry@v4
@@ -446,8 +446,8 @@ jobs:
             native/socket-owner-macos/.build/release
           key: macos-native-helpers-v3-${{ hashFiles('native/*-macos/**', 'config/scripts/native-build/macos/**', 'config/scripts/native-build/posix/build-provider-exec.mjs', 'resources/build/entitlements.computer-use.mac.plist', 'resources/build/icon.icns') }}
 
-      - name: Write the Kissa version
-        run: npm pkg set "version=$KISSA_VERSION"
+      - name: Write the Passero version
+        run: npm pkg set "version=$PASSERO_VERSION"
 
       - name: Build
         env:
@@ -455,20 +455,20 @@ jobs:
         run: pnpm run build:release
 
       - name: Import the signing certificate
-        if: env.KISSA_MAC_SIGNED == '1'
+        if: env.PASSERO_MAC_SIGNED == '1'
         env:
           MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
           MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
-        run: bash kissa/scripts/mac-signing.sh import
+        run: bash passero/scripts/mac-signing.sh import
 
       - name: Package
         env:
           ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
-          ORCA_MAC_RELEASE: ${{ env.KISSA_MAC_SIGNED }}
+          ORCA_MAC_RELEASE: ${{ env.PASSERO_MAC_SIGNED }}
         run: |
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-arm64
           node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
-          pnpm exec electron-builder --config kissa/electron-builder.kissa.config.cjs --mac dmg zip --arm64 --publish never
+          pnpm exec electron-builder --config passero/electron-builder.passero.config.cjs --mac dmg zip --arm64 --publish never
 
       # electron-builder cannot write the minimum macOS into latest-mac.yml; older Macs would install a
       # build that cannot start.
@@ -476,18 +476,18 @@ jobs:
         run: node config/scripts/desktop-distribution/macos/gate-mac-update-manifests.mjs dist
 
       - name: Black-box check
-        run: node kissa/scripts/blackbox/mac.mjs dist
+        run: node passero/scripts/blackbox/mac.mjs dist
 
       - name: Remove the signing keychain
-        if: always() && env.KISSA_MAC_SIGNED == '1'
-        run: bash kissa/scripts/mac-signing.sh remove
+        if: always() && env.PASSERO_MAC_SIGNED == '1'
+        run: bash passero/scripts/mac-signing.sh remove
 
       - name: Collect release files
-        run: node kissa/scripts/update-manifest.mjs collect dist release-assets
+        run: node passero/scripts/update-manifest.mjs collect dist release-assets
 
       - uses: actions/upload-artifact@v7
         with:
-          name: kissa-mac
+          name: passero-mac
           path: release-assets/
           if-no-files-found: error
           compression-level: 0
@@ -515,7 +515,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: kissa-*
+          pattern: passero-*
           path: release-assets
           merge-multiple: true
 
@@ -529,7 +529,7 @@ jobs:
       - name: Check the update manifests against the files
         run: |
           ls -l release-assets
-          node kissa/scripts/update-manifest.mjs verify release-assets --require "$MANIFESTS"
+          node passero/scripts/update-manifest.mjs verify release-assets --require "$MANIFESTS"
 
       # The tag is made with the sync token: GITHUB_TOKEN may not create a tag on a commit whose
       # workflow files differ from main's.
@@ -538,13 +538,13 @@ jobs:
           GH_TOKEN: ${{ secrets.KISSA_SYNC_TOKEN }}
         run: |
           set -euo pipefail
-          product="$(node kissa/scripts/print-identity.mjs productName)"
+          product="$(node passero/scripts/print-identity.mjs productName)"
           {
             echo "$product $VERSION builds on Orca v$UPSTREAM_VERSION, merged at upstream commit $MERGE_POINT."
             echo
-            echo "Kissa commit: $SHA"
+            echo "Passero commit: $SHA"
             echo
-            echo "macOS: the app is signed with Kissa's own certificate, not an Apple one. After the first install, run"
+            echo "macOS: the app is signed with Passero's own certificate, not an Apple one. After the first install, run"
             echo "\`xattr -dr com.apple.quarantine /Applications/$product.app\` once; later updates install by themselves."
           } > "$RUNNER_TEMP/notes.md"
           # A re-run of this job finds the draft its first attempt left; a published release stops it.
@@ -558,7 +558,7 @@ jobs:
       - name: Check the uploaded files
         env:
           GH_TOKEN: ${{ secrets.KISSA_SYNC_TOKEN }}
-        run: node kissa/scripts/update-manifest.mjs verify release-assets --require "$MANIFESTS" --release "v$VERSION" --repo "$GITHUB_REPOSITORY"
+        run: node passero/scripts/update-manifest.mjs verify release-assets --require "$MANIFESTS" --release "v$VERSION" --repo "$GITHUB_REPOSITORY"
 
       - name: Publish as the latest release
         env:

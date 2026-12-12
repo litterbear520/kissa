@@ -7,7 +7,7 @@ import { IDENTITY } from '../identity.mjs'
 
 export function nextVersion(upstreamVersion, existingNames) {
   if (!/^\d+\.\d+\.\d+$/.test(upstreamVersion)) {
-    throw new Error(`kissa/upstream.json version "${upstreamVersion}" is not X.Y.Z`)
+    throw new Error(`passero/upstream.json version "${upstreamVersion}" is not X.Y.Z`)
   }
   const ours = new RegExp(`^v${upstreamVersion.replaceAll('.', '\\.')}-${IDENTITY.versionSuffix}\\.(\\d+)$`)
   const highest = existingNames.reduce((max, name) => {
@@ -18,7 +18,7 @@ export function nextVersion(upstreamVersion, existingNames) {
 }
 
 export function readUpstreamVersion(cwd) {
-  return JSON.parse(readFileSync(join(cwd, 'kissa', 'upstream.json'), 'utf8')).version
+  return JSON.parse(readFileSync(join(cwd, 'passero', 'upstream.json'), 'utf8')).version
 }
 
 export function remoteTagNames(cwd, remote) {

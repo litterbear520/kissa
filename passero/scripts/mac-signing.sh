@@ -7,8 +7,8 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 name="$(node "$here/print-identity.mjs" macSigningIdentity)"
-dir="${RUNNER_TEMP:?}/kissa-signing"
-keychain="$dir/kissa-signing.keychain-db"
+dir="${RUNNER_TEMP:?}/passero-signing"
+keychain="$dir/passero-signing.keychain-db"
 
 import_identity() {
   : "${MAC_CERT_P12_BASE64:?MAC_CERT_P12_BASE64 is empty}"

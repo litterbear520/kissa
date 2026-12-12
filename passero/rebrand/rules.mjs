@@ -45,7 +45,7 @@ export const RULES = [
   },
   {
     id: 'home-dir-local-state',
-    why: 'Credentials, bots, keybindings and orcad data move from ~/.orca to ~/.kissa; each app encrypts them with its own key.',
+    why: 'Credentials, bots, keybindings and orcad data move from ~/.orca to ~/.passero; each app encrypts them with its own key.',
     files: [
       'src/main/lark/lark-credential-store.ts',
       'src/main/linear/accounts/linear-credential-paths.ts',
@@ -75,7 +75,7 @@ export const RULES = [
   },
   {
     id: 'data-dir-name-copies',
-    why: 'Code outside Electron (CLI, Codex hooks, serve, bots) rebuilds the data folder name, which follows package name kissa.',
+    why: 'Code outside Electron (CLI, Codex hooks, serve, bots) rebuilds the data folder name, which follows package name passero.',
     files: [
       'src/cli/runtime/profile/metadata.ts',
       'src/main/codex/configuration/homes/codex-home-paths.ts',
@@ -116,7 +116,7 @@ export const RULES = [
   },
   {
     id: 'cli-command-paths',
-    why: 'The global kissa command on macOS and Windows, its macOS fallback path and the bundled Windows launcher name.',
+    why: 'The global passero command on macOS and Windows, its macOS fallback path and the bundled Windows launcher name.',
     files: [
       'src/main/cli/installation/cli-install-constants.ts',
       'src/main/cli/installation/cli-install-location.ts',
@@ -126,11 +126,11 @@ export const RULES = [
     find: /'\/usr\/local\/bin\/orca'|'bin', 'orca'\)\n {4}this\.privilegedRunner|LINUX_CLI_COMMAND_NAME : 'orca'|'bin', 'orca\.exe'\)|return 'orca\.cmd'/g,
     replace: (match) => match.replace(/orca(?=['.])/, IDENTITY.cliCommand),
     expect: { exact: 5 },
-    onConflict: 'A CLI install path moved; Kissa must never install or register the bare orca command.'
+    onConflict: 'A CLI install path moved; Passero must never install or register the bare orca command.'
   },
   {
     id: 'linux-bare-dispatcher',
-    why: 'Headless serve writes a bare-name dispatcher; Kissa writes ~/.local/bin/kissa so it never replaces Orca\'s.',
+    why: 'Headless serve writes a bare-name dispatcher; Passero writes ~/.local/bin/passero so it never replaces Orca\'s.',
     files: ['src/main/cli/launchers/linux-bare-orca-dispatcher.ts'],
     find: "'.local', 'bin', 'orca')",
     replace: `'.local', 'bin', ${quote(IDENTITY.cliCommand)})`,
@@ -148,7 +148,7 @@ export const RULES = [
   },
   {
     id: 'linux-install-dirs',
-    why: 'deb/rpm scripts and the CLI inspector only touch /opt/Kissa, never Orca\'s install folders.',
+    why: 'deb/rpm scripts and the CLI inspector only touch /opt/Passero, never Orca\'s install folders.',
     files: [
       'resources/linux/packaging/after-install.sh',
       'resources/linux/packaging/after-remove.sh',
@@ -159,16 +159,16 @@ export const RULES = [
     replace: (match) =>
       match === '/opt/Orca' ? `/opt/${IDENTITY.productName}` : `/opt/${IDENTITY.packageName}`,
     expect: { exact: 9 },
-    onConflict: 'An install folder list changed; Kissa\'s package scripts must not touch /opt/Orca or /opt/orca.'
+    onConflict: 'An install folder list changed; Passero\'s package scripts must not touch /opt/Orca or /opt/orca.'
   },
   {
     id: 'macos-cli-shim-app-binary',
-    why: 'The bundled macOS CLI shim starts the app binary Contents/MacOS/Kissa.',
+    why: 'The bundled macOS CLI shim starts the app binary Contents/MacOS/Passero.',
     files: ['resources/darwin/bin/orca'],
     find: 'ELECTRON="$CONTENTS/MacOS/Orca"',
     replace: `ELECTRON="$CONTENTS/MacOS/${IDENTITY.productName}"`,
     expect: { exact: 1 },
-    onConflict: 'The shim changed how it finds the app binary; point it at MacOS/Kissa.'
+    onConflict: 'The shim changed how it finds the app binary; point it at MacOS/Passero.'
   },
   {
     id: 'macos-desktop-app-path',
@@ -177,29 +177,29 @@ export const RULES = [
     find: "'/Applications/Orca.app/Contents/MacOS/Orca'",
     replace: `'/Applications/${IDENTITY.productName}.app/Contents/MacOS/${IDENTITY.productName}'`,
     expect: { exact: 1 },
-    onConflict: 'The desktop app path moved; point it at Kissa.app.'
+    onConflict: 'The desktop app path moved; point it at Passero.app.'
   },
   {
     id: 'windows-cmd-shim',
-    why: 'resources\\bin\\kissa.cmd forwards to kissa.exe.',
+    why: 'resources\\bin\\passero.cmd forwards to passero.exe.',
     files: ['resources/win32/bin/orca.cmd'],
     find: '%SCRIPT_DIR%orca.exe',
     replace: `%SCRIPT_DIR%${IDENTITY.cliCommand}.exe`,
     expect: { exact: 1 },
-    onConflict: 'The cmd shim changed how it finds the launcher; point it at kissa.exe.'
+    onConflict: 'The cmd shim changed how it finds the launcher; point it at passero.exe.'
   },
   {
     id: 'windows-cli-launcher-app-exe',
-    why: 'The Rust CLI launcher finds the app as Kissa.exe next to resources.',
+    why: 'The Rust CLI launcher finds the app as Passero.exe next to resources.',
     files: ['native/windows-cli-launcher/src/main.rs'],
     find: 'Orca.exe',
     replace: `${IDENTITY.windowsExecutable}.exe`,
     expect: { exact: 4 },
-    onConflict: 'The launcher changed how it finds the app exe; it must look for Kissa.exe.'
+    onConflict: 'The launcher changed how it finds the app exe; it must look for Passero.exe.'
   },
   {
     id: 'windows-cli-launcher-version-info',
-    why: 'Version resource of kissa.exe: product name, description and original file name.',
+    why: 'Version resource of passero.exe: product name, description and original file name.',
     files: ['native/windows-cli-launcher/build.rs'],
     find: /"Orca"|"Orca CLI Launcher"|"orca\.exe"/g,
     replace: (match) =>
@@ -207,11 +207,11 @@ export const RULES = [
         ? `"${IDENTITY.cliCommand}.exe"`
         : match.replace('Orca', IDENTITY.productName),
     expect: { exact: 3 },
-    onConflict: 'The launcher build script changed; keep the version resource naming Kissa.'
+    onConflict: 'The launcher build script changed; keep the version resource naming Passero.'
   },
   {
     id: 'protocol-registration',
-    why: 'Windows registers kissa:// at launch and must never take orca:// from Orca.',
+    why: 'Windows registers passero:// at launch and must never take orca:// from Orca.',
     files: ['src/main/startup/open-routing/orca-protocol-registration.ts'],
     find: "ProtocolClient('orca')",
     replace: `ProtocolClient(${quote(IDENTITY.protocol)})`,
@@ -220,34 +220,34 @@ export const RULES = [
   },
   {
     id: 'deep-link-launch-argv',
-    why: 'kissa:// links in launch arguments (Windows, Linux) are read as orca:// by every parser.',
+    why: 'passero:// links in launch arguments (Windows, Linux) are read as orca:// by every parser.',
     files: ['src/main/index.ts'],
     find: '  state.deepLinks.capture(process.argv)\n',
     replace: `  process.argv = process.argv.map((arg) => arg.replace(/^${IDENTITY.protocol}:/i, 'orca:'))\n  state.deepLinks.capture(process.argv)\n`,
     expect: { exact: 1 },
-    onConflict: 'Launch argument capture moved; rewrite kissa: to orca: before any parser sees argv.'
+    onConflict: 'Launch argument capture moved; rewrite passero: to orca: before any parser sees argv.'
   },
   {
     id: 'deep-link-second-instance',
-    why: 'kissa:// links that reach a running app through second-instance are read as orca://.',
+    why: 'passero:// links that reach a running app through second-instance are read as orca://.',
     files: ['src/main/startup/profile-startup/single-instance-lock.ts'],
     find: "app.on('second-instance', (_event, argv) => onSecondInstance(argv))",
     replace: `app.on('second-instance', (_event, argv) =>\n    onSecondInstance(argv.map((arg) => arg.replace(/^${IDENTITY.protocol}:/i, 'orca:')))\n  )`,
     expect: { exact: 1 },
-    onConflict: 'The second-instance handler moved; rewrite kissa: to orca: before it routes argv.'
+    onConflict: 'The second-instance handler moved; rewrite passero: to orca: before it routes argv.'
   },
   {
     id: 'deep-link-open-url',
-    why: 'kissa:// links that macOS delivers through open-url are read as orca://.',
+    why: 'passero:// links that macOS delivers through open-url are read as orca://.',
     files: ['src/main/index.ts'],
     find: "app.on('open-url', (event, url) => {\n",
     replace: `app.on('open-url', (event, rawUrl) => {\n    const url = rawUrl.replace(/^${IDENTITY.protocol}:/i, 'orca:')\n`,
     expect: { exact: 1 },
-    onConflict: 'The open-url handler moved; rewrite kissa: to orca: before it routes the URL.'
+    onConflict: 'The open-url handler moved; rewrite passero: to orca: before it routes the URL.'
   },
   {
     id: 'managed-policy-paths',
-    why: 'Admin policy lives at /etc/kissa and HKLM\\SOFTWARE\\Policies\\litterbear520\\Kissa, apart from Orca\'s.',
+    why: 'Admin policy lives at /etc/passero and HKLM\\SOFTWARE\\Policies\\litterbear520\\Passero, apart from Orca\'s.',
     files: [
       'src/main/orca-profiles/managed-policy/managed-policy-paths.ts',
       'src/main/orca-profiles/managed-policy/managed-policy-reader.ts'
@@ -265,7 +265,7 @@ export const RULES = [
   },
   {
     id: 'default-serve-port',
-    why: 'Default runtime port, so Kissa and Orca can serve side by side.',
+    why: 'Default runtime port, so Passero and Orca can serve side by side.',
     files: ['src/main/runtime/rpc/server/runtime-rpc-pairing-types.ts'],
     find: `export const DEFAULT_WS_PORT = ${UPSTREAM.defaultServePort}`,
     replace: `export const DEFAULT_WS_PORT = ${IDENTITY.defaultServePort}`,
@@ -274,17 +274,17 @@ export const RULES = [
   },
   {
     id: 'serve-service-names',
-    why: 'systemd unit kissa-serve.service and the launchd log folder; the launchd label follows app-id.',
+    why: 'systemd unit passero-serve.service and the launchd log folder; the launchd label follows app-id.',
     files: ['src/cli/runtime/serve/supervision/serve-service-unit.ts'],
     find: /orca-serve(?=[-.])|'Logs', 'Orca'/g,
     replace: (match) =>
       match === 'orca-serve' ? `${IDENTITY.packageName}-serve` : `'Logs', ${quote(IDENTITY.productName)}`,
     expect: { exact: 3 },
-    onConflict: 'Serve service naming moved; Kissa\'s units must not reuse orca-serve names.'
+    onConflict: 'Serve service naming moved; Passero\'s units must not reuse orca-serve names.'
   },
   {
     id: 'windows-install-dir-layout',
-    why: 'Windows updates pin the install folder only when it holds the app exe and uninstaller, named Kissa.exe here.',
+    why: 'Windows updates pin the install folder only when it holds the app exe and uninstaller, named Passero.exe here.',
     files: ['src/main/updater/lifecycle/windows-update-install-directory.ts'],
     find: /'Uninstall Orca\.exe'|'orca\.exe',/g,
     replace: (match) =>
@@ -292,11 +292,11 @@ export const RULES = [
         ? `'Uninstall ${IDENTITY.productName}.exe'`
         : `'${IDENTITY.windowsExecutable.toLowerCase()}.exe',`,
     expect: { exact: 2 },
-    onConflict: 'The install-folder layout check moved; it must name Kissa.exe and its uninstaller.'
+    onConflict: 'The install-folder layout check moved; it must name Passero.exe and its uninstaller.'
   },
   {
     id: 'nsis-open-with-progids',
-    why: 'Windows "Open with" registrations get Kissa ProgIDs.',
+    why: 'Windows "Open with" registrations get Passero ProgIDs.',
     files: ['config/nsis/orca-installer-hooks.nsh'],
     find: /"Orca\.(Markdown|Tabular)"/g,
     replace: (_match, kind) => `"${IDENTITY.productName}.${kind}"`,
@@ -305,25 +305,25 @@ export const RULES = [
   },
   {
     id: 'nsis-no-kill-orca-daemon',
-    why: 'Kissa\'s uninstaller must not taskkill orca-terminal-daemon.exe, a legacy name only Orca runs.',
+    why: 'Passero\'s uninstaller must not taskkill orca-terminal-daemon.exe, a legacy name only Orca runs.',
     files: ['config/nsis/orca-installer-hooks.nsh'],
     find: '    nsExec::Exec \'taskkill /F /IM "orca-terminal-daemon.exe" $2\'\n    Pop $0\n',
     replace: '',
     expect: { exact: 1 },
-    onConflict: 'Uninstall process cleanup changed; Kissa must only kill processes it owns.'
+    onConflict: 'Uninstall process cleanup changed; Passero must only kill processes it owns.'
   },
   {
     id: 'nsis-daemon-host-dir',
-    why: 'The uninstaller deletes Kissa\'s daemon-host mirrors, never %LOCALAPPDATA%\\Orca.',
+    why: 'The uninstaller deletes Passero\'s daemon-host mirrors, never %LOCALAPPDATA%\\Orca.',
     files: ['config/nsis/orca-installer-hooks.nsh'],
     find: '$LOCALAPPDATA\\Orca\\daemon-host',
     replace: `$LOCALAPPDATA\\${IDENTITY.productName}\\daemon-host`,
     expect: { exact: 2 },
-    onConflict: 'Daemon-host cleanup moved; it must delete only the Kissa folder.'
+    onConflict: 'Daemon-host cleanup moved; it must delete only the Passero folder.'
   },
   {
     id: 'updater-release-repos',
-    why: 'Stable, hourly and adhoc channels, and everything derived from them (orcad releases), read Kissa\'s repo.',
+    why: 'Stable, hourly and adhoc channels, and everything derived from them (orcad releases), read Passero\'s repo.',
     files: ['src/shared/updater/release-channel.ts'],
     find: /'stablyai\/orca(?:-hourly|-adhoc)?'/g,
     replace: quote(RELEASE_REPO),
@@ -345,22 +345,22 @@ export const RULES = [
     onConflict: 'An updater URL moved; every one must point at IDENTITY.releaseRepo.'
   },
   {
-    id: 'updater-kissa-suffix-is-stable',
-    why: 'A -kissa.N version counts as a stable release, so an up-to-date client finds a ready stable release.',
+    id: 'updater-passero-suffix-is-stable',
+    why: 'A -passero.N version counts as a stable release, so an up-to-date client finds a ready stable release.',
     files: ['src/shared/app-lifecycle/identity/app-version.ts'],
     find: 'return parsed !== null && parsed.prerelease.length > 0\n',
     replace: `return parsed !== null && parsed.prerelease.length > 0 && parsed.prerelease[0] !== '${IDENTITY.versionSuffix}'\n`,
     expect: { exact: 1 },
-    onConflict: 'Prerelease detection moved; a version whose first prerelease part is kissa must count as stable.'
+    onConflict: 'Prerelease detection moved; a version whose first prerelease part is passero must count as stable.'
   },
   {
-    id: 'updater-kissa-suffix-channel',
-    why: 'A -kissa.N version is on the stable channel, not rc.',
+    id: 'updater-passero-suffix-channel',
+    why: 'A -passero.N version is on the stable channel, not rc.',
     files: ['src/shared/updater/release-channel.ts'],
     find: "return normalized.includes('-') ? 'rc' : 'stable'",
     replace: `return normalized.includes('-') && !normalized.includes('-${IDENTITY.versionSuffix}.') ? 'rc' : 'stable'`,
     expect: { exact: 1 },
-    onConflict: 'Channel detection moved; a -kissa.N version must map to stable.'
+    onConflict: 'Channel detection moved; a -passero.N version must map to stable.'
   },
   {
     id: 'updater-no-orca-nudges',
@@ -375,13 +375,13 @@ export const RULES = [
     onConflict: 'The nudge or changelog fetch moved; it must return null before any request.'
   },
   {
-    id: 'builder-chmod-kissa-launcher',
-    why: 'afterPack makes the Linux launcher bin/kissa executable.',
+    id: 'builder-chmod-passero-launcher',
+    why: 'afterPack makes the Linux launcher bin/passero executable.',
     files: ['config/electron-builder.config.cjs'],
     find: "for (const launcherName of ['orca', 'orca-ide'])",
     replace: `for (const launcherName of ['orca', 'orca-ide', ${quote(IDENTITY.cliCommand)}])`,
     expect: { exact: 1 },
-    onConflict: 'Launcher chmod moved; it must include bin/kissa.'
+    onConflict: 'Launcher chmod moved; it must include bin/passero.'
   },
   {
     id: 'mac-self-signed-no-team-id',
@@ -390,7 +390,7 @@ export const RULES = [
     find: 'expectedTeamId: isMacRelease ? ORCA_MAC_TEAM_ID : null',
     replace: 'expectedTeamId: null',
     expect: { exact: 1 },
-    onConflict: 'The Team ID check moved; Kissa\'s self-signed mac build must skip it.'
+    onConflict: 'The Team ID check moved; Passero\'s self-signed mac build must skip it.'
   },
   {
     id: 'mac-self-signed-codesign-args',
@@ -402,20 +402,20 @@ export const RULES = [
     find: /'--options',\s*'runtime',\s*'--timestamp'/g,
     replace: "'--timestamp=none'",
     expect: { exact: 3 },
-    onConflict: 'Helper codesign arguments moved; Kissa signs with --timestamp=none and no runtime option.'
+    onConflict: 'Helper codesign arguments moved; Passero signs with --timestamp=none and no runtime option.'
   },
   {
     id: 'static-appimage-name',
-    why: 'The AppImage check after packaging accepts only the artifact names it knows; Kissa names its AppImage kissa-linux.',
+    why: 'The AppImage check after packaging accepts only the artifact names it knows; Passero names its AppImage passero-linux.',
     files: ['config/scripts/desktop-distribution/appimage/static-appimage-package-contract.cjs'],
     find: /'orca-linux((?:-arm64)?\.AppImage)'/g,
     replace: (_, rest) => `'${IDENTITY.packageName}-linux${rest}'`,
     expect: { exact: 2 },
-    onConflict: 'Upstream changed how it checks the AppImage name; make it accept kissa-linux.AppImage.'
+    onConflict: 'Upstream changed how it checks the AppImage name; make it accept passero-linux.AppImage.'
   },
   {
     id: 'nsis-keep-hooks-for-official-orca',
-    why: 'Kissa and official Orca write identical entries for the shared ~/.orca/agent-hooks scripts, and the uninstaller only sees installs with Kissa\'s own app id. Uninstalling Kissa must keep the entries while official Orca is installed.',
+    why: 'Passero and official Orca write identical entries for the shared ~/.orca/agent-hooks scripts, and the uninstaller only sees installs with Passero\'s own app id. Uninstalling Passero must keep the entries while official Orca is installed.',
     files: ['config/nsis/orca-installer-hooks.nsh'],
     find: `    \${if} $1 == "none"
       nsExec::Exec '"$INSTDIR\\\${APP_EXECUTABLE_FILENAME}" --orca-uninstall-remove-agent-hooks'`,
@@ -429,16 +429,16 @@ export const RULES = [
   },
   {
     id: 'skills-source-commit',
-    why: 'Official skill installs fetch stablyai/orca at the build commit. Kissa\'s commits are not in that repository, so the build pins to the upstream merge point its bundled skills came from.',
+    why: 'Official skill installs fetch stablyai/orca at the build commit. Passero\'s commits are not in that repository, so the build pins to the upstream merge point its bundled skills came from.',
     files: ['config/scripts/build-identity/build-source-commit.mjs'],
     find: "execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()",
     replace: quote(mergePoint),
     expect: { exact: 1 },
-    onConflict: 'Upstream changed how it reads the build commit; make the new code return kissa/upstream.json mergePoint.'
+    onConflict: 'Upstream changed how it reads the build commit; make the new code return passero/upstream.json mergePoint.'
   },
   {
     id: 'app-icon-previews',
-    why: 'Settings shows upstream watercolor and blue Orca previews; every built-in choice is the Kissa icon now.',
+    why: 'Settings shows upstream watercolor and blue Orca previews; every built-in choice is the Passero icon now.',
     files: ['src/renderer/src/components/settings/appearance/app-icon-urls.ts'],
     find: /'\.\.\/\.\.\/\.\.\/assets\/app-icons\/orca-(?:watercolor|blue)-preview\.webp\?url'/g,
     replace: "'../../../../../../resources/icon.png?url'",
@@ -447,47 +447,47 @@ export const RULES = [
   },
   {
     id: 'share-card-logo',
-    why: 'The usage share card draws the Orca mark inline; it shows the Kissa mark (resources/logo.svg) instead.',
+    why: 'The usage share card draws the Orca mark inline; it shows the Passero mark (resources/logo.svg) instead.',
     files: ['src/renderer/src/components/stats/share-card-utils.tsx'],
     find: /<g style=\{\{ display: 'inline' \}\} transform="translate\(-6\.6666669,-70\.666669\)">[\s\S]*?<\/g>/g,
-    replace: '<image href={kissaLogoUrl} width="318.60232" height="202.66667" />',
+    replace: '<image href={passeroLogoUrl} width="318.60232" height="202.66667" />',
     expect: { exact: 1 },
-    onConflict: 'The inline Orca mark on the share card moved; replace its drawing with the Kissa logo image.'
+    onConflict: 'The inline Orca mark on the share card moved; replace its drawing with the Passero logo image.'
   },
   {
     id: 'share-card-logo-import',
-    why: 'Imports the Kissa logo for share-card-logo.',
+    why: 'Imports the Passero logo for share-card-logo.',
     files: ['src/renderer/src/components/stats/share-card-utils.tsx'],
     find: "import { GitHubIcon } from '@/components/icons/GitHubIcon'\n",
-    replace: "import { GitHubIcon } from '@/components/icons/GitHubIcon'\nimport kissaLogoUrl from '../../../../../resources/logo.svg'\n",
+    replace: "import { GitHubIcon } from '@/components/icons/GitHubIcon'\nimport passeroLogoUrl from '../../../../../resources/logo.svg'\n",
     expect: { exact: 1 },
     onConflict: 'The share card imports changed; add the logo import next to another import.'
   },
   {
     id: 'mobile-page-logo',
-    why: 'The mobile page draws the Orca mark inline in currentColor; a luminance mask keeps the colour with the Kissa mark.',
+    why: 'The mobile page draws the Orca mark inline in currentColor; a luminance mask keeps the colour with the Passero mark.',
     files: ['src/renderer/src/components/mobile/slides/HomeSlide.tsx'],
     find: /<g transform="translate\(-6\.6666669,-70\.666669\)">[\s\S]*?<\/g>/g,
     replace:
-      '<mask id="kissa-mobile-logo"><image href={kissaLogoUrl} width="318.60232" height="202.66667" /></mask>\n' +
-      '      <rect width="318.60232" height="202.66667" mask="url(#kissa-mobile-logo)" />',
+      '<mask id="passero-mobile-logo"><image href={passeroLogoUrl} width="318.60232" height="202.66667" /></mask>\n' +
+      '      <rect width="318.60232" height="202.66667" mask="url(#passero-mobile-logo)" />',
     expect: { exact: 1 },
-    onConflict: 'The inline Orca mark on the mobile page moved; replace its drawing with the masked Kissa logo.'
+    onConflict: 'The inline Orca mark on the mobile page moved; replace its drawing with the masked Passero logo.'
   },
   {
     id: 'mobile-page-logo-import',
-    why: 'Imports the Kissa logo for mobile-page-logo.',
+    why: 'Imports the Passero logo for mobile-page-logo.',
     files: ['src/renderer/src/components/mobile/slides/HomeSlide.tsx'],
     find: "import { cn } from '../../../lib/class-names'\n",
-    replace: "import { cn } from '../../../lib/class-names'\nimport kissaLogoUrl from '../../../../../../resources/logo.svg'\n",
+    replace: "import { cn } from '../../../lib/class-names'\nimport passeroLogoUrl from '../../../../../../resources/logo.svg'\n",
     expect: { exact: 1 },
     onConflict: 'The mobile page imports changed; add the logo import next to another import.'
   }
 ]
 
 // The finished icon files from the brand kit (super-agent docs/html/passero-brand-1212), copied into
-// ICON_DIR under their own names by kissa/scripts/import-icons.mjs. `size` is a PNG's pixel size.
-export const ICON_DIR = 'kissa/icons'
+// ICON_DIR under their own names by passero/scripts/import-icons.mjs. `size` is a PNG's pixel size.
+export const ICON_DIR = 'passero/icons'
 export const appIconName = (size) => `passero-${size}.png`
 export const ICON_SOURCES = [
   ...[16, 32, 64, 128, 256, 512, 1024].map((size) => ({ kit: `app/png/${appIconName(size)}`, size })),
@@ -536,11 +536,11 @@ export const LEFTOVERS = [
     allow: [
       {
         file: 'src/main/uninstall/orca-install-identity.ts',
-        reason: 'Kissa\'s uninstall must still see official Orca so it keeps the shared agent hooks.'
+        reason: 'Passero\'s uninstall must still see official Orca so it keeps the shared agent hooks.'
       },
       {
         file: 'config/electron-builder.config.cjs',
-        reason: 'appId is overridden by kissa/electron-builder.kissa.config.cjs.'
+        reason: 'appId is overridden by passero/electron-builder.passero.config.cjs.'
       }
     ]
   },
@@ -596,7 +596,7 @@ export const LEFTOVERS = [
   },
   {
     id: 'telemetry-write-key',
-    files: ['kissa/**', '.github/workflows/kissa-*', '!kissa/rebrand/**'],
+    files: ['passero/**', '.github/workflows/passero-*', '!passero/rebrand/**'],
     pattern: /ORCA_POSTHOG_WRITE_KEY\s*[:=]/,
     allow: []
   }
