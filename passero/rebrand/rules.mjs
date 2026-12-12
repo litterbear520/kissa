@@ -195,13 +195,14 @@ export const RULES = [
     onConflict: 'The shim changed how it finds the app binary; point it at MacOS/Passero.'
   },
   {
-    id: 'macos-desktop-app-path',
-    why: 'orcad looks for the desktop app binary to drive a browser.',
+    id: 'desktop-app-binary-paths',
+    why: 'orcad drives a browser with the installed desktop app; on macOS and Windows it must find Passero, not Orca.',
     files: ['src/main/orcad/browser-providers/orcad-browser-provider.ts'],
-    find: "'/Applications/Orca.app/Contents/MacOS/Orca'",
-    replace: `'/Applications/${IDENTITY.productName}.app/Contents/MacOS/${IDENTITY.productName}'`,
-    expect: { exact: 1 },
-    onConflict: 'The desktop app path moved; point it at Passero.app.'
+    find: /'\/Applications\/Orca\.app\/Contents\/MacOS\/Orca'|'Applications', 'Orca\.app', 'Contents', 'MacOS', 'Orca'|'Programs', 'Orca', 'Orca\.exe'|ProgramFiles, 'Orca', 'Orca\.exe'/g,
+    replace: (match) =>
+      match.replace('Orca.exe', `${IDENTITY.windowsExecutable}.exe`).replaceAll('Orca', IDENTITY.productName),
+    expect: { exact: 4 },
+    onConflict: 'The desktop app paths moved; every macOS and Windows candidate must point at Passero.'
   },
   {
     id: 'windows-cmd-shim',
@@ -441,9 +442,9 @@ export const RULES = [
     id: 'windows-install-lock-dir',
     why: 'The installer and the app share an install lock; official Orca watches its own, so Passero keeps its lock under %LOCALAPPDATA%\\Passero.',
     files: ['config/nsis/orca-process-check.nsh', 'src/shared/remote-runtime/serve-supervisor/serve-bundle-coordination.ts'],
-    find: /\$LOCALAPPDATA\\Orca\b|join\(localAppDataRoot, 'Orca', 'install\.lock'\)/g,
+    find: /"\$LOCALAPPDATA\\Orca\b|join\(localAppDataRoot, 'Orca', 'install\.lock'\)/g,
     replace: (match) => match.replace('Orca', IDENTITY.productName),
-    expect: { exact: 6 },
+    expect: { exact: 5 },
     onConflict: 'The install lock moved; the installer and the app must both use %LOCALAPPDATA%\\Passero\\install.lock.'
   },
   {

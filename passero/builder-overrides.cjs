@@ -19,8 +19,8 @@ function passeroBuilderConfig(upstream) {
     appId: IDENTITY.appId,
     productName: IDENTITY.productName,
     protocols: [{ name: IDENTITY.productName, schemes: [IDENTITY.protocol] }],
-    // Only `name`: Electron prefers productName for the data folder, which must stay lowercase `passero`
-    // to match the folder name the CLI and the data-dir-name-copies rule rebuild.
+    // No productName: Electron would name the data folder after it, and the folder must stay lowercase `passero`
+    // to match the name the CLI and the data-dir-name-copies rule rebuild.
     extraMetadata: { ...upstream.extraMetadata, name: IDENTITY.packageName, desktopName: `${IDENTITY.linuxExecutable}.desktop` },
     win: {
       ...upstream.win,
