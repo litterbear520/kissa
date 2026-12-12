@@ -485,11 +485,11 @@ export const RULES = [
   },
   {
     id: 'product-name-labels',
-    why: 'Labels that name the app itself (menus, tray, title bar, onboarding, status bar, crash report, share card) say Passero in every language.',
+    why: 'Labels and sentences that name the app itself (menus, tray, title bar, onboarding, updates, resource usage, crash report, share card) say Passero in every language.',
     files: ['src/renderer/src/i18n/locales/*.json'],
-    find: /"(?:about|hide|quit|openOrca|activityWaiting|5096cbbc86|0eb31e79ee|a249f81538|288a4dd177|5d94e8ddcc|835037edc9)": "[^"\n]*?\bOrca\b(?: IDE)?|"orca": "Orca"/g,
+    find: /"(?:about|hide|quit|openOrca|activityWaiting|5096cbbc86|0eb31e79ee|a249f81538|288a4dd177|835037edc9|1b5e182e9f|277ba45540|ff92d15436|248ee5d8ef|9d13213a56|preparingSummary|e419d27083|53dd5560ae|privateBytes|uiErrorTitle|closedTitle)": "[^"\n]*?\bOrca\b(?: IDE)?|"orca": "Orca"/g,
     replace: (match) => match.replace(/\bOrca\b(?: IDE)?/, IDENTITY.productName),
-    expect: { exact: 144 },
+    expect: { exact: 254 },
     onConflict: 'A translated product label moved or changed its key; point this rule at the new key.'
   },
   {
@@ -503,15 +503,17 @@ export const RULES = [
       'src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx',
       'src/renderer/src/components/stats/ShareUsageCard.tsx',
       'src/renderer/src/components/onboarding/OnboardingFlow.tsx',
+      'src/renderer/src/components/onboarding/onboarding-step-copy.ts',
       'src/renderer/src/components/crash-report/CrashReportDialogSurface.tsx',
-      'src/renderer/src/components/mobile/slides/HomeSlide.tsx',
+      'src/renderer/src/components/crash-report/crash-report-dialog-copy.ts',
       'src/renderer/src/components/status-bar/attention/attention-update-notices.tsx',
       'src/renderer/src/components/status-bar/resources/popover/resource-owner-labels.ts',
-      'src/renderer/src/components/status-bar/resources/popover/resource-usage-metrics.tsx'
+      'src/renderer/src/components/status-bar/resources/popover/resource-usage-metrics.tsx',
+      'src/renderer/src/components/status-bar/resources/popover/resource-usage-popover-summary.tsx'
     ],
-    find: /'(?:About |Hide |Open )?Orca(?: - activity waiting| IDE)?'|<title>Orca<\/title>/g,
+    find: /'(?:About |Hide |Open |Expand |Collapse |Welcome to )?Orca(?: - activity waiting| IDE| onboarding| will notify you when agents are done or need help\.| v\{\{value0\}\} (?:downloading… \{\{value1\}\}%|ready to install)| hit a recoverable UI error| closed unexpectedly)?'|'(?:Checking running Orca instances before restarting\.|Committed by Orca, browser, agents and terminals)'|<title>Orca<\/title>/g,
     replace: (match) => match.replace(/Orca(?: IDE)?/, IDENTITY.productName),
-    expect: { exact: 17 },
+    expect: { exact: 27 },
     onConflict: 'A product label fallback moved; make the new one say Passero.'
   },
   {
