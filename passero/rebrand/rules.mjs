@@ -485,11 +485,11 @@ export const RULES = [
   },
   {
     id: 'product-name-labels',
-    why: 'The About, Hide, Quit and Open menu items, the tray tooltip, the title bar name and the share card say Passero in every language.',
+    why: 'Labels that name the app itself (menus, tray, title bar, onboarding, status bar, crash report, share card) say Passero in every language.',
     files: ['src/renderer/src/i18n/locales/*.json'],
-    find: /"(?:about|hide|quit|openOrca|activityWaiting|5096cbbc86|0eb31e79ee)": "[^"\n]*?\bOrca\b(?: IDE)?/g,
+    find: /"(?:about|hide|quit|openOrca|activityWaiting|5096cbbc86|0eb31e79ee|a249f81538|288a4dd177|5d94e8ddcc|835037edc9)": "[^"\n]*?\bOrca\b(?: IDE)?|"orca": "Orca"/g,
     replace: (match) => match.replace(/\bOrca\b(?: IDE)?/, IDENTITY.productName),
-    expect: { exact: 88 },
+    expect: { exact: 144 },
     onConflict: 'A translated product label moved or changed its key; point this rule at the new key.'
   },
   {
@@ -501,11 +501,17 @@ export const RULES = [
       'src/main/menu/register-app-menu.ts',
       'src/main/tray/system-tray.ts',
       'src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx',
-      'src/renderer/src/components/stats/ShareUsageCard.tsx'
+      'src/renderer/src/components/stats/ShareUsageCard.tsx',
+      'src/renderer/src/components/onboarding/OnboardingFlow.tsx',
+      'src/renderer/src/components/crash-report/CrashReportDialogSurface.tsx',
+      'src/renderer/src/components/mobile/slides/HomeSlide.tsx',
+      'src/renderer/src/components/status-bar/attention/attention-update-notices.tsx',
+      'src/renderer/src/components/status-bar/resources/popover/resource-owner-labels.ts',
+      'src/renderer/src/components/status-bar/resources/popover/resource-usage-metrics.tsx'
     ],
     find: /'(?:About |Hide |Open )?Orca(?: - activity waiting| IDE)?'|<title>Orca<\/title>/g,
     replace: (match) => match.replace(/Orca(?: IDE)?/, IDENTITY.productName),
-    expect: { exact: 11 },
+    expect: { exact: 17 },
     onConflict: 'A product label fallback moved; make the new one say Passero.'
   },
   {
