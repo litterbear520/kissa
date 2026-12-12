@@ -47,7 +47,6 @@ export const RULES = [
     id: 'home-dir-local-state',
     why: 'Credentials, bots, keybindings and orcad data move from ~/.orca to ~/.passero; each app encrypts them with its own key.',
     files: [
-      'src/main/lark/lark-credential-store.ts',
       'src/main/linear/accounts/linear-credential-paths.ts',
       'src/main/bitbucket/credential-store.ts',
       'src/main/orcad/host-runtime/orcad-app-paths.ts',
@@ -58,10 +57,8 @@ export const RULES = [
       'src/main/bots/bot-tool-credentials.ts',
       'src/main/google/google-credential-store.ts',
       'src/main/claude/theme-sync/claude-code-theme-ownership.ts',
-      'src/main/telegram/telegram-credential-store.ts',
-      'src/main/telegram/telegram-state-store.ts',
       'src/main/keybindings/keybinding-file.ts',
-      'src/main/bots/bot-home.ts',
+      'src/main/bots/profile-state-root.ts',
       'src/main/speech/openai-api-key-store.ts',
       'src/main/runtime/terminal/launch/claude-agent-teams-shim-env.ts',
       'src/main/daemon/admission/host-terminal-policy.ts',
@@ -69,7 +66,7 @@ export const RULES = [
     ],
     find: /(join\((?:homedir\(\)|home|homePath|paths\.home), )'\.orca'/g,
     replace: (_match, head) => `${head}${quote(IDENTITY.homeDirName)}`,
-    expect: { exact: 20 },
+    expect: { exact: 19 },
     onConflict:
       'A local state file moved; point the rule at its new path. Agent-hook paths stay on ~/.orca on purpose.'
   },
@@ -80,7 +77,7 @@ export const RULES = [
       'src/cli/runtime/profile/metadata.ts',
       'src/main/codex/configuration/homes/codex-home-paths.ts',
       'src/shared/remote-runtime/serve-supervisor/serve-bundle-coordination.ts',
-      'src/main/bots/bot-home.ts'
+      'src/main/bots/profile-state-root.ts'
     ],
     find: /((?:'Application Support'|appData|'Roaming'\)|'\.config'\)), )'orca'\)/g,
     replace: (_match, head) => `${head}${quote(IDENTITY.packageName)})`,
@@ -93,7 +90,7 @@ export const RULES = [
     files: [
       'src/main/observability/logs-directory.ts',
       'src/main/orcad/host-runtime/orcad-app-paths.ts',
-      'src/main/bots/bot-home.ts',
+      'src/main/bots/profile-state-root.ts',
       'src/main/daemon/executable-host/windows/daemon-host-relocation.ts'
     ],
     find: /((?:'Application Support'|APPDATA \?\? home|'\.config'|xdg|paths\.xdgDataHome), )'Orca'\)|LOCAL_HOST_ROOT_NAME = 'Orca'/g,
@@ -489,7 +486,7 @@ export const RULES = [
     files: ['src/renderer/src/i18n/locales/*.json'],
     find: /"(?:about|hide|quit|openOrca|activityWaiting|5096cbbc86|0eb31e79ee|a249f81538|288a4dd177|835037edc9|1b5e182e9f|277ba45540|ff92d15436|248ee5d8ef|9d13213a56|preparingSummary|e419d27083|53dd5560ae|privateBytes|uiErrorTitle|closedTitle)": "[^"\n]*?\bOrca\b(?: IDE)?|"orca": "Orca"/g,
     replace: (match) => match.replace(/\bOrca\b(?: IDE)?/, IDENTITY.productName),
-    expect: { exact: 254 },
+    expect: { exact: 264 },
     onConflict: 'A translated product label moved or changed its key; point this rule at the new key.'
   },
   {
@@ -500,6 +497,7 @@ export const RULES = [
       'src/renderer/index.html',
       'src/main/menu/register-app-menu.ts',
       'src/main/tray/system-tray.ts',
+      'src/main/tray/system-tray-menu.ts',
       'src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx',
       'src/renderer/src/components/stats/ShareUsageCard.tsx',
       'src/renderer/src/components/onboarding/OnboardingFlow.tsx',
