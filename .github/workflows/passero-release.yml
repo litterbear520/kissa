@@ -13,9 +13,9 @@ on:
         options: [all, linux, windows, mac]
         default: all
       mac_runner:
-        description: Runner for the mac job; macos-15-intel cross-builds the arm64 app
+        description: Runner for the mac job; macos-15-intel cross-builds the arm64 app, namespace-profile-mac is a paid Apple silicon Namespace runner that also launches it
         type: choice
-        options: [macos-15-intel, macos-15, macos-26]
+        options: [macos-15-intel, macos-15, macos-26, namespace-profile-mac]
         default: macos-15-intel
 
 permissions:
