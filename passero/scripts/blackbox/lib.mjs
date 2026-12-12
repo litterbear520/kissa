@@ -124,9 +124,10 @@ export async function launchUntil({ command, args = [], env, readyPaths, timeout
   if (ready && !exited) {
     await sleep(settleMs)
   }
+  const exitedOnItsOwn = exited
   await stopTree(child)
   const tail = readFileSync(log, 'utf8').split('\n').slice(-40).join('\n')
-  return { ready, exited, log: tail }
+  return { ready, exited: exitedOnItsOwn, log: tail }
 }
 
 async function stopTree(child) {

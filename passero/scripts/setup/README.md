@@ -77,6 +77,24 @@ run=$(gh workflow run passero-release.yml -R passero-ade/passero --ref main -f p
 test -n "$run" && gh run watch "$run" -R passero-ade/passero --exit-status
 ```
 
+### The mac runner
+
+The mac job runs on the Namespace runner profile `namespace-profile-mac` (macOS 15, 6 vCPU, Apple silicon), made in the
+`passero-ade` Namespace account, whose GitHub App is installed on this repository only. It builds the app natively and
+the package checks launch it. The daily sync passes no `mac_runner`, so it uses that default.
+
+If Namespace cannot take the job, for example when the trial ends without a payment method, the job waits in the
+queue for up to a day and the release waits with it. Cancel that run, then build the same commit on GitHub's Intel
+runner, which cross-builds and skips the launch:
+
+```sh
+gh run cancel <run> -R passero-ade/passero
+run=$(gh workflow run passero-release.yml -R passero-ade/passero --ref main -f publish=false -f mac_runner=macos-15-intel 2>&1 | grep -o 'actions/runs/[0-9]*' | cut -d/ -f3)
+test -n "$run" && gh run watch "$run" -R passero-ade/passero --exit-status
+```
+
+To move every build back, change the `mac_runner` default in `.github/workflows/passero-release.yml`.
+
 ## 5. Publish
 
 When a build is good, publish one release by hand:

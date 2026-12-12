@@ -85,7 +85,7 @@ const launch = await launchUntil({
   readyPaths: [passeroData],
   logDir: home.root
 })
-checks.ok('launch creates ~/.config/passero', launch.ready === passeroData, passeroData, `${launch.ready ?? 'nothing'}; exit ${JSON.stringify(launch.exited)}\n${launch.log}`)
+checks.ok('launch creates ~/.config/passero and keeps running', launch.ready === passeroData && launch.exited === null, `${passeroData}, still running`, `${launch.ready ?? 'nothing'}; exit ${JSON.stringify(launch.exited)}\n${launch.log}`)
 checks.ok(
   `launch leaves ~/.config/${UPSTREAM.packageName} alone`,
   !existsSync(join(home.env.XDG_CONFIG_HOME, UPSTREAM.packageName)),

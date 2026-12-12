@@ -70,6 +70,10 @@ for (const binary of [join(contents, 'MacOS', plist.CFBundleExecutable), join(co
   checks.equal(`${binary.slice(contents.length + 1)} architecture`, builtArch, archs.stdout.trim() || archs.stderr.trim())
 }
 
+if (process.env.RUNNER_ARCH === 'ARM64' && process.arch !== builtArch) {
+  checks.fail('Node runs natively on this Apple silicon runner', builtArch, process.arch)
+}
+
 if (process.arch === builtArch) {
   const cli = join(contents, 'Resources', 'bin', UPSTREAM.packageName)
   const cliVersion = run(cli, ['--version'])
@@ -87,10 +91,10 @@ if (process.arch === builtArch) {
     logDir: home.root
   })
   checks.ok(
-    'launch creates Application Support/passero',
-    launch.ready !== null,
-    homes.map((base) => support(base, IDENTITY.packageName)).join(' or '),
-    `nothing; exit ${JSON.stringify(launch.exited)}\n${launch.log}`
+    'launch creates Application Support/passero and keeps running',
+    launch.ready !== null && launch.exited === null,
+    `${homes.map((base) => support(base, IDENTITY.packageName)).join(' or ')}, still running`,
+    `${launch.ready ?? 'nothing'}; exit ${JSON.stringify(launch.exited)}\n${launch.log}`
   )
   for (const base of homes) {
     checks.ok(

@@ -6,7 +6,7 @@ import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { encodeIcns } from '../../rebrand/images.mjs'
 import { appIconName } from '../../rebrand/rules.mjs'
-import { asarFiles, checkCarriesIcon, checkIcnsIsKit, checkNoOrcaIcons, iconFile, largestIcoFrame } from './lib.mjs'
+import { asarFiles, checkCarriesIcon, checkIcnsIsKit, checkNoOrcaIcons, iconFile, largestIcoFrame, launchUntil } from './lib.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const scratch = mkdtempSync(join(tmpdir(), 'passero-blackbox-'))
@@ -106,3 +106,24 @@ test('the icns check passes the kit icns and fails Orca\'s', () => {
   assert.equal(checks.results[1].condition, false)
   assert.equal(checks.results[2].condition, false, 'a 512 frame where the 1024 one belongs')
 })
+
+async function fakeLaunch(name, afterReady) {
+  const dir = join(scratch, name)
+  mkdirSync(dir, { recursive: true })
+  const ready = join(dir, 'data')
+  const app = `require('node:fs').mkdirSync(${JSON.stringify(ready)}); ${afterReady}`
+  return launchUntil({ command: process.execPath, args: ['-e', app], readyPaths: [ready], settleMs: 2500, timeoutMs: 10_000, logDir: dir })
+}
+
+test('a launch that makes its data folder and then crashes reports its own exit', async () => {
+  const launch = await fakeLaunch('crashes', 'setTimeout(() => process.exit(42), 1000)')
+  assert.notEqual(launch.ready, null)
+  assert.equal(launch.exited?.code, 42)
+})
+
+test('a launch still running when the check stops it reports no exit of its own', async () => {
+  const launch = await fakeLaunch('keeps-running', 'setInterval(() => {}, 1000)')
+  assert.notEqual(launch.ready, null)
+  assert.equal(launch.exited, null)
+})
+
