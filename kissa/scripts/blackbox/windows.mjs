@@ -5,13 +5,18 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { IDENTITY, UPSTREAM } from '../../identity.mjs'
+import { appIconName } from '../../rebrand/rules.mjs'
 import { parseManifest } from '../update-manifest.mjs'
 import {
   Checks,
+  checkCarriesIcon,
+  checkNoOrcaIcons,
   diffSnapshots,
   killProcessesUnder,
+  largestIcoFrame,
   launchUntil,
   entries,
+  iconFile,
   powershell,
   psString,
   readKeyValues,
@@ -72,6 +77,9 @@ checks.ok(
   `a command that runs ${kissa.exe}`,
   handler ?? 'no handler'
 )
+checkNoOrcaIcons(checks, kissa.dir)
+checkCarriesIcon(checks, kissa.dir, appIconName(256))
+checks.ok(`${IDENTITY.productName}.exe carries the kit's icon`, readFileSync(kissa.exe).includes(largestIcoFrame(iconFile('passero.ico'))), 'the 256 px frame of passero.ico', 'not found')
 compare('Orca data folder unchanged after Kissa ran', diffSnapshots(before.data, snapshotTree(orcaData)))
 compare('Orca registry classes unchanged after Kissa ran', diffLines(before.registry, orcaRegistry()))
 

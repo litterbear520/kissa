@@ -3,10 +3,12 @@ import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { RULES } from './rules.mjs'
+import { icnsEntries } from './images.mjs'
+import { iconSourceProblems, runFiles, writeIconFiles } from './rebrand.mjs'
+import { appIconName, FILES, ICON_DIR, ICON_SOURCES, RULES } from './rules.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const CLI = join(REPO, 'kissa', 'rebrand', 'rebrand.mjs')
@@ -136,4 +138,40 @@ test('the builder config carries Kissa identity over upstream fields', () => {
   assert.equal(config.mac.notarize, false)
   assert.equal(config.linux.extraResources[0].to, 'bin/kissa')
   assert.equal(config.deb.artifactName, 'kissa_${version}_${arch}.${ext}')
+})
+
+const iconNames = ICON_SOURCES.map(({ kit }) => basename(kit))
+
+test('icon files: every target is still upstream\'s own file at the merge point', () => {
+  for (const result of runFiles(REPO)) assert.equal(result.ok, true, `${result.entry.target} changed upstream`)
+})
+
+test('icon sources: the committed kit files are all there at their sizes; missing or wrong ones are named', () => {
+  assert.deepEqual(iconSourceProblems(REPO), [])
+  const empty = join(scratch, 'no-icons')
+  mkdirSync(empty, { recursive: true })
+  assert.equal(iconSourceProblems(empty).length, ICON_SOURCES.length)
+  assert.match(iconSourceProblems(empty)[0], /passero-16\.png is missing; run node kissa\/scripts\/import-icons\.mjs/)
+  const wrong = copyIntoScratch('wrong-size', iconNames.map((name) => `${ICON_DIR}/${name}`))
+  copyFileSync(join(REPO, ICON_DIR, appIconName(32)), join(wrong, ICON_DIR, appIconName(16)))
+  assert.deepEqual(iconSourceProblems(wrong), [`${ICON_DIR}/passero-16.png is 32x32, not 16x16`])
+})
+
+test('writing icon files puts the kit\'s own files in place of every upstream icon', () => {
+  const root = copyIntoScratch('write-icons', [...FILES.map((entry) => entry.target), ...iconNames.map((name) => `${ICON_DIR}/${name}`)])
+
+  writeIconFiles(root)
+
+  for (const result of runFiles(root)) assert.equal(result.ok, false, `${result.entry.target} is still upstream's`)
+  const read = (file) => readFileSync(join(root, file))
+  const kit = (name) => readFileSync(join(REPO, ICON_DIR, name))
+  assert.deepEqual(read('resources/build/icon.png'), kit(appIconName(1024)))
+  assert.deepEqual(read('resources/app-icons/orca-watercolor-mac.png'), kit(appIconName(1024)))
+  assert.deepEqual(read('resources/icon.png'), kit(appIconName(256)))
+  assert.deepEqual(read('resources/build/icon.ico'), kit('passero.ico'))
+  assert.deepEqual(read('resources/tray/orca-menu-barTemplate.png'), kit('passero-menu-barTemplate.png'))
+  assert.deepEqual(read('resources/tray/orca-menu-barTemplate@2x.png'), kit('passero-menu-barTemplate@2x.png'))
+  const ic10 = icnsEntries(read('resources/build/icon.icns')).find(([type]) => type === 'ic10')[1]
+  assert.deepEqual(ic10, kit(appIconName(1024)))
+  assert.match(read('resources/logo.svg').toString(), /viewBox="0 0 24 24"/)
 })

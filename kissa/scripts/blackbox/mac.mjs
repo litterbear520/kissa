@@ -3,8 +3,12 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir, userInfo } from 'node:os'
 import { join, resolve } from 'node:path'
 import { IDENTITY, UPSTREAM } from '../../identity.mjs'
+import { appIconName } from '../../rebrand/rules.mjs'
 import {
   Checks,
+  checkCarriesIcon,
+  checkIcnsIsKit,
+  checkNoOrcaIcons,
   checkOrcaHomeUntouched,
   expectedVersion,
   launchUntil,
@@ -53,6 +57,12 @@ if (process.env.KISSA_MAC_SIGNED === '1') {
 const update = readKeyValues(join(contents, 'Resources', 'app-update.yml'))
 checks.equal('app-update.yml owner', IDENTITY.releaseRepo.owner, update.owner)
 checks.equal('app-update.yml repo', IDENTITY.releaseRepo.repo, update.repo)
+
+checkNoOrcaIcons(checks, app)
+const icns = join(contents, 'Resources', plist.CFBundleIconFile.endsWith('.icns') ? plist.CFBundleIconFile : `${plist.CFBundleIconFile}.icns`)
+if (existsSync(icns)) checkIcnsIsKit(checks, readFileSync(icns))
+else checks.fail('app icon', icns, 'missing')
+for (const name of [appIconName(1024), 'passero-menu-barTemplate.png', 'passero-menu-barTemplate@2x.png']) checkCarriesIcon(checks, app, name)
 
 const builtArch = 'arm64'
 for (const binary of [join(contents, 'MacOS', plist.CFBundleExecutable), join(contents, 'Resources', 'bin', 'orca-terminal-host')]) {

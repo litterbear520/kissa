@@ -3,8 +3,11 @@ import { accessSync, chmodSync, constants, existsSync, mkdtempSync, readFileSync
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { IDENTITY, UPSTREAM } from '../../identity.mjs'
+import { appIconName } from '../../rebrand/rules.mjs'
 import {
   Checks,
+  checkCarriesIcon,
+  checkNoOrcaIcons,
   checkOrcaHomeUntouched,
   entries,
   expectedVersion,
@@ -26,6 +29,8 @@ if (extract.status !== 0) {
 }
 const root = join(work, 'squashfs-root')
 console.log(`Checking ${appImage}`)
+checkNoOrcaIcons(checks, root)
+checkCarriesIcon(checks, root, appIconName(256))
 
 const desktopFiles = readdirSync(root).filter((name) => name.endsWith('.desktop'))
 checks.equal('desktop entry file', `${IDENTITY.linuxExecutable}.desktop`, desktopFiles.join(', '))

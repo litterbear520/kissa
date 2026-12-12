@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { LEFTOVERS, RULES } from './rules.mjs'
+import { decodePng, sha256 } from './images.mjs'
+import { FILES, ICON_DIR, ICON_SOURCES, LEFTOVERS, RULES } from './rules.mjs'
 
 const SKIPPED_DIRS = new Set(['.git', 'node_modules', 'out', 'dist', '.build', 'target', '.worktrees'])
 
@@ -132,6 +133,40 @@ export function runRules(root, rules = RULES) {
   return { results, rewritten }
 }
 
+/** What is wrong with the icon files, as sentences; empty when every one is there at its size. */
+export function iconSourceProblems(root) {
+  const problems = []
+  for (const { kit, size } of ICON_SOURCES) {
+    const file = `${ICON_DIR}/${basename(kit)}`
+    if (!existsSync(join(root, file))) {
+      problems.push(`${file} is missing; run node kissa/scripts/import-icons.mjs <brand kit>`)
+      continue
+    }
+    if (size === undefined) continue
+    try {
+      const { width, height } = decodePng(readFileSync(join(root, file)))
+      if (width !== size || height !== size) problems.push(`${file} is ${width}x${height}, not ${size}x${size}`)
+    } catch (error) {
+      problems.push(`${file}: ${error.message}`)
+    }
+  }
+  return problems
+}
+
+/** Each replaced file must still be upstream's own, so a changed upstream icon gets looked at. */
+export function runFiles(root, files = FILES) {
+  return files.map((entry) => {
+    const path = join(root, entry.target)
+    const found = existsSync(path) ? sha256(readFileSync(path), entry.target) : null
+    return { entry, found, ok: found === entry.upstream }
+  })
+}
+
+export function writeIconFiles(root, files = FILES) {
+  const icon = (name) => readFileSync(join(root, ICON_DIR, name))
+  for (const entry of files) writeFileSync(join(root, entry.target), entry.make(icon))
+}
+
 export function findLeftovers(root, leftovers = LEFTOVERS) {
   const selectors = leftovers.map((leftover) => fileSelector(leftover.files))
   const results = leftovers.map((leftover) => ({ leftover, hits: [], usedAllow: new Set() }))
@@ -173,6 +208,18 @@ function printRules(results, verbose) {
   }
 }
 
+function printFiles(results, sourceProblems) {
+  const width = Math.max(...results.map((r) => r.entry.target.length))
+  for (const { entry, found, ok } of results) {
+    const state = ok ? 'ok' : found === null ? 'FAIL (missing)' : 'FAIL (upstream changed it)'
+    console.log(`file ${entry.target.padEnd(width)}  ${state}`)
+  }
+  if (results.some((r) => !r.ok)) {
+    console.log('    fix: look at the new upstream file, then set its upstream sha256 in kissa/rebrand/rules.mjs FILES')
+  }
+  for (const problem of sourceProblems) console.log(`icons: FAIL ${problem}`)
+}
+
 function printLeftovers(results) {
   for (const { leftover, hits, unusedAllow, ok } of results) {
     console.log(`leftover ${leftover.id}: ${ok ? 'ok' : `FAIL (${hits.length})`}`)
@@ -200,13 +247,17 @@ function main(argv) {
     const rules = only ? RULES.filter((rule) => only.includes(rule.id)) : RULES
     const { results, rewritten } = runRules(root, rules)
     printRules(results, verbose)
-    if (results.some((r) => !r.ok)) {
-      if (command === 'apply') console.log('apply: nothing written, fix the failing rules first')
+    const files = only ? [] : runFiles(root)
+    const sourceProblems = only ? [] : iconSourceProblems(root)
+    if (!only) printFiles(files, sourceProblems)
+    if (results.some((r) => !r.ok) || files.some((r) => !r.ok) || sourceProblems.length > 0) {
+      if (command === 'apply') console.log('apply: nothing written, fix the failures first')
       return 1
     }
     if (command === 'check') return 0
     for (const [file, text] of rewritten) writeFileSync(join(root, file), text)
-    console.log(`apply: wrote ${rewritten.size} files`)
+    writeIconFiles(root, files.map((result) => result.entry))
+    console.log(`apply: wrote ${rewritten.size} files and ${files.length} icon files`)
   } else if (command !== 'leftovers') {
     console.error('usage: rebrand.mjs check|apply|leftovers [--root <dir>] [--only <ids>] [--verbose]')
     return 2

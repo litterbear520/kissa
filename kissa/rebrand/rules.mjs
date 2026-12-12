@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { IDENTITY, UPSTREAM } from '../identity.mjs'
+import { encodeIcns, whiteMarkSvg } from './images.mjs'
 
 const { owner, repo } = IDENTITY.releaseRepo
 const RELEASE_REPO = `${owner}/${repo}`
@@ -434,11 +435,100 @@ export const RULES = [
     replace: quote(mergePoint),
     expect: { exact: 1 },
     onConflict: 'Upstream changed how it reads the build commit; make the new code return kissa/upstream.json mergePoint.'
+  },
+  {
+    id: 'app-icon-previews',
+    why: 'Settings shows upstream watercolor and blue Orca previews; every built-in choice is the Kissa icon now.',
+    files: ['src/renderer/src/components/settings/appearance/app-icon-urls.ts'],
+    find: /'\.\.\/\.\.\/\.\.\/assets\/app-icons\/orca-(?:watercolor|blue)-preview\.webp\?url'/g,
+    replace: "'../../../../../../resources/icon.png?url'",
+    expect: { exact: 2 },
+    onConflict: 'The app icon previews moved; point every built-in preview at resources/icon.png.'
+  },
+  {
+    id: 'share-card-logo',
+    why: 'The usage share card draws the Orca mark inline; it shows the Kissa mark (resources/logo.svg) instead.',
+    files: ['src/renderer/src/components/stats/share-card-utils.tsx'],
+    find: /<g style=\{\{ display: 'inline' \}\} transform="translate\(-6\.6666669,-70\.666669\)">[\s\S]*?<\/g>/g,
+    replace: '<image href={kissaLogoUrl} width="318.60232" height="202.66667" />',
+    expect: { exact: 1 },
+    onConflict: 'The inline Orca mark on the share card moved; replace its drawing with the Kissa logo image.'
+  },
+  {
+    id: 'share-card-logo-import',
+    why: 'Imports the Kissa logo for share-card-logo.',
+    files: ['src/renderer/src/components/stats/share-card-utils.tsx'],
+    find: "import { GitHubIcon } from '@/components/icons/GitHubIcon'\n",
+    replace: "import { GitHubIcon } from '@/components/icons/GitHubIcon'\nimport kissaLogoUrl from '../../../../../resources/logo.svg'\n",
+    expect: { exact: 1 },
+    onConflict: 'The share card imports changed; add the logo import next to another import.'
+  },
+  {
+    id: 'mobile-page-logo',
+    why: 'The mobile page draws the Orca mark inline in currentColor; a luminance mask keeps the colour with the Kissa mark.',
+    files: ['src/renderer/src/components/mobile/slides/HomeSlide.tsx'],
+    find: /<g transform="translate\(-6\.6666669,-70\.666669\)">[\s\S]*?<\/g>/g,
+    replace:
+      '<mask id="kissa-mobile-logo"><image href={kissaLogoUrl} width="318.60232" height="202.66667" /></mask>\n' +
+      '      <rect width="318.60232" height="202.66667" mask="url(#kissa-mobile-logo)" />',
+    expect: { exact: 1 },
+    onConflict: 'The inline Orca mark on the mobile page moved; replace its drawing with the masked Kissa logo.'
+  },
+  {
+    id: 'mobile-page-logo-import',
+    why: 'Imports the Kissa logo for mobile-page-logo.',
+    files: ['src/renderer/src/components/mobile/slides/HomeSlide.tsx'],
+    find: "import { cn } from '../../../lib/class-names'\n",
+    replace: "import { cn } from '../../../lib/class-names'\nimport kissaLogoUrl from '../../../../../../resources/logo.svg'\n",
+    expect: { exact: 1 },
+    onConflict: 'The mobile page imports changed; add the logo import next to another import.'
   }
+]
+
+// The finished icon files from the brand kit (super-agent docs/html/passero-brand-1212), copied into
+// ICON_DIR under their own names by kissa/scripts/import-icons.mjs. `size` is a PNG's pixel size.
+export const ICON_DIR = 'kissa/icons'
+export const appIconName = (size) => `passero-${size}.png`
+export const ICON_SOURCES = [
+  ...[16, 32, 64, 128, 256, 512, 1024].map((size) => ({ kit: `app/png/${appIconName(size)}`, size })),
+  { kit: 'app/passero.ico' },
+  { kit: 'app/tray/passero-menu-barTemplate.png', size: 18 },
+  { kit: 'app/tray/passero-menu-barTemplate@2x.png', size: 36 },
+  { kit: 'icons/passero.svg' }
+]
+
+// Whole files the build replaces with the kit's files. `upstream` is the file's sha256 at the merge
+// point: check fails when upstream changes the file. The kit's app icon already has the macOS shape.
+const png = (size) => (icon) => icon(appIconName(size))
+export const FILES = [
+  { target: 'resources/build/icon.png', upstream: '33aafb29dafe2b7bee3ca71d002f1821bbe920ae45a5643c27fb9dded37c12e6', make: png(1024) },
+  { target: 'resources/build/icon.icns', upstream: '28539efb901bac42b497fcfe25759d4928ec836ed2c0bb56014601d27c0e3b16', make: (icon) => encodeIcns((size) => icon(appIconName(size))) },
+  { target: 'resources/build/icon.ico', upstream: 'efb92be160d51e6f66cc172f98f4e53068e5fbeb5aef8d7f148c8fda7b6fd397', make: (icon) => icon('passero.ico') },
+  { target: 'resources/icon.png', upstream: '6fe3a556d695b5a27b70b0f8cda0ca4767390f013895c41d365a32fa4704c4cf', make: png(256) },
+  { target: 'resources/icon-dev.png', upstream: '194c225152bf7ed76549b571900d5592ca9398c5169e44c13e9ae0b934988d02', make: png(256) },
+  { target: 'resources/icon-dev-mac.png', upstream: '3d2cd9f319487f27ee8bd145fe582eceb1de7ca76bb1c9d6c9e2ff3be850ae0f', make: png(256) },
+  { target: 'resources/app-icons/orca-watercolor.png', upstream: '43af0935a18c32e372bd0b22406a4f61b7b2e809c3c6d2062bec87b7e6b474ed', make: png(1024) },
+  { target: 'resources/app-icons/orca-watercolor-mac.png', upstream: '2fa6eecaeef0c9657195821d78a11c1f4b2ef24104a1b4ba1d1129f4b73d120f', make: png(1024) },
+  { target: 'resources/app-icons/orca-blue.png', upstream: '7e9d10147477115ee06812a5f358e5551bba2df8f09f45fe7227d084ede3626a', make: png(1024) },
+  { target: 'resources/tray/orca-menu-barTemplate.png', upstream: '4a1ac757c8b273b68029aa5e6183956aa3d955cb3b45e5abf06ac57591bb35fb', make: (icon) => icon('passero-menu-barTemplate.png') },
+  { target: 'resources/tray/orca-menu-barTemplate@2x.png', upstream: '99081237d3bf0a4ac288aa50aa77d085bdcc65791a5c4078db1d5ddc0a99baa9', make: (icon) => icon('passero-menu-barTemplate@2x.png') },
+  { target: 'resources/logo.svg', upstream: '6545255de6cca93679d3419629d0fadae68432475549068e8779811c4aa21f89', make: (icon) => whiteMarkSvg(icon('passero.svg').toString('utf8')) }
+]
+
+// Orca icon files the rules stop using rather than replace; the package checks look for them too.
+export const RETIRED_FILES = [
+  { target: 'src/renderer/src/assets/app-icons/orca-watercolor-preview.webp', upstream: 'b77f233995f862919e30115c08c4042c7f92fb0cff82e8dbce2010d8a558f3d8' },
+  { target: 'src/renderer/src/assets/app-icons/orca-blue-preview.webp', upstream: 'b5b47b6ca91097acd92478cb955aacdf998c64976cbdc5e4c9a6d063a1bbfe35' }
 ]
 
 const SOURCE = ['src/**', 'native/**', 'config/**', 'resources/**', ...NOT_TESTS]
 export const LEFTOVERS = [
+  {
+    id: 'orca-logo-drawing',
+    files: [...SOURCE, '!resources/icon-source/**'],
+    pattern: /m 177\.81311,248\.33334/,
+    allow: []
+  },
   {
     id: 'app-id',
     files: [...SOURCE, '!config/reliability-gates.jsonc'],

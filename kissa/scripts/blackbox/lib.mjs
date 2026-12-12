@@ -1,8 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, relative } from 'node:path'
+import { extname, join, relative } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+import { decodePng, ICNS_TYPES, icnsEntries, maxChannelDiff, sha256 } from '../../rebrand/images.mjs'
+import { appIconName, FILES, ICON_DIR, RETIRED_FILES } from '../../rebrand/rules.mjs'
 
 export class Checks {
   #failures = 0
@@ -223,4 +226,114 @@ export function checkOrcaHomeUntouched(checks, home, UPSTREAM) {
     'missing, or only agent-hooks',
     found === null ? 'missing' : found.join(', ')
   )
+}
+
+const IMAGE_EXTENSIONS = new Set(['.png', '.icns', '.ico', '.svg', '.webp'])
+
+/** Every file inside an asar archive, as [path, bytes]. */
+export function* asarFiles(file) {
+  const archive = readFileSync(file)
+  const headerSize = archive.readUInt32LE(4)
+  const header = JSON.parse(archive.toString('utf8', 16, 16 + archive.readUInt32LE(12)))
+  const walk = function* (node, prefix) {
+    for (const [name, entry] of Object.entries(node.files ?? {})) {
+      const path = prefix ? `${prefix}/${name}` : name
+      if (entry.files) yield* walk(entry, path)
+      else if (!entry.unpacked && !entry.link && entry.offset !== undefined) {
+        const start = 8 + headerSize + Number(entry.offset)
+        yield [path, archive.subarray(start, start + entry.size)]
+      }
+    }
+  }
+  yield* walk(header, '')
+}
+
+/** Every image in the package, app.asar included, as [path, bytes]. */
+export function* packageImages(dir) {
+  const isImage = (name) => IMAGE_EXTENSIONS.has(extname(name).toLowerCase())
+  const walk = function* (current) {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const path = join(current, entry.name)
+      if (entry.isDirectory()) yield* walk(path)
+      else if (entry.isFile() && entry.name.endsWith('.asar')) {
+        for (const [inner, bytes] of asarFiles(path)) if (isImage(inner)) yield [`${relative(dir, path)}/${inner}`, bytes]
+      } else if (entry.isFile() && isImage(entry.name)) yield [relative(dir, path), readFileSync(path)]
+    }
+  }
+  yield* walk(dir)
+}
+
+/** Fails when any image in the package is byte for byte one of Orca's icons. */
+export function checkNoOrcaIcons(checks, dir) {
+  const orca = new Map([...FILES, ...RETIRED_FILES].map((entry) => [entry.upstream, entry.target]))
+  const hits = []
+  let seen = 0
+  for (const [path, bytes] of packageImages(dir)) {
+    seen++
+    const match = orca.get(sha256(bytes, path))
+    if (match) hits.push(`${path} is Orca's ${match}`)
+  }
+  checks.ok(`no Orca icon among the package's ${seen} images`, seen > 0 && hits.length === 0, 'none', hits.join('\n  ') || 'no images found')
+}
+
+const REPO = fileURLToPath(new URL('../../../', import.meta.url))
+export const iconFile = (name) => readFileSync(join(REPO, ICON_DIR, name))
+
+// The kit's pixels may differ this much per channel after a tool re-encodes a PNG.
+const MAX_CHANNEL_DIFF = 2
+const pngSize = (bytes) => (bytes.length > 24 ? [bytes.readUInt32BE(16), bytes.readUInt32BE(20)] : [0, 0])
+
+/** Passes when some PNG in the package has the pixels of the kit's PNG `name`. */
+export function checkCarriesIcon(checks, dir, name) {
+  const want = decodePng(iconFile(name))
+  let best = { diff: Infinity, path: 'no PNG of its size' }
+  for (const [path, bytes] of packageImages(dir)) {
+    const [width, height] = pngSize(bytes)
+    if (extname(path).toLowerCase() !== '.png' || width !== want.width || height !== want.height) continue
+    const diff = maxChannelDiff(want, decodePng(bytes))
+    if (diff < best.diff) best = { diff, path }
+  }
+  checks.ok(
+    `package carries ${ICON_DIR}/${name}`,
+    best.diff <= MAX_CHANNEL_DIFF,
+    `a PNG within ${MAX_CHANNEL_DIFF} of it in every channel`,
+    best.diff === Infinity ? best.path : `closest is ${best.path}, off by ${best.diff}`
+  )
+}
+
+/** Each size in the app's .icns has the pixels of the kit's app icon PNG of that size. */
+export function checkIcnsIsKit(checks, icns) {
+  const sizes = new Map(ICNS_TYPES)
+  const found = []
+  const off = []
+  for (const [type, bytes] of icnsEntries(icns)) {
+    if (!sizes.has(type)) continue
+    found.push(type)
+    let diff
+    try {
+      diff = maxChannelDiff(decodePng(iconFile(appIconName(sizes.get(type)))), decodePng(bytes))
+    } catch (error) {
+      off.push(`${type} unreadable: ${error.message}`)
+      continue
+    }
+    if (diff > MAX_CHANNEL_DIFF) off.push(`${type} off by ${diff}`)
+  }
+  checks.ok(
+    `icon.icns holds the kit's app icon at all ${sizes.size} sizes`,
+    off.length === 0 && found.length === sizes.size,
+    `${[...sizes.keys()].join(' ')}, each within ${MAX_CHANNEL_DIFF}`,
+    [...off, `entries: ${found.join(' ')}`].join('; ')
+  )
+}
+
+/** The largest PNG frame of an .ico, which the Windows build embeds in the executable unchanged. */
+export function largestIcoFrame(ico) {
+  let best = null
+  for (let i = 0; i < ico.readUInt16LE(4); i++) {
+    const entry = 6 + i * 16
+    const frame = ico.subarray(ico.readUInt32LE(entry + 12), ico.readUInt32LE(entry + 12) + ico.readUInt32LE(entry + 8))
+    const size = decodePng(frame).width
+    if (!best || size > best.size) best = { size, frame }
+  }
+  return best.frame
 }
