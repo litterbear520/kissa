@@ -14,8 +14,9 @@ from a prompt or makes the value itself.
 ## 1. Turn on Actions
 
 A fork starts with its workflows off. Open https://github.com/passero-ade/passero/actions and click
-the button that enables workflows. Passero's own workflows turn the upstream ones off again on the first
-sync; to do that right away, run this once:
+the button that enables workflows. Every Passero build and sync turns off any workflow whose file name
+does not start with `passero-`, so name Passero's own workflows `passero-*.yml`. To do that right away,
+run this once:
 
 ```sh
 GITHUB_REPOSITORY=passero-ade/passero bash passero/scripts/workflow-guard.sh disable
@@ -68,9 +69,12 @@ gh secret set MAC_CERT_PASSWORD -R passero-ade/passero < ~/kissa-mac-signing-bac
 This builds and checks all three platforms and keeps the packages as run artifacts. To check one
 platform only, add `-f platforms=linux`, `windows` or `mac`:
 
+`gh workflow run` prints the address of the run it started; watch that run, not the newest one in the list,
+which can be another build:
+
 ```sh
-gh workflow run passero-release.yml -R passero-ade/passero --ref main -f publish=false
-gh run watch -R passero-ade/passero "$(gh run list -R passero-ade/passero -w passero-release.yml -L 1 --json databaseId --jq '.[0].databaseId')"
+run=$(gh workflow run passero-release.yml -R passero-ade/passero --ref main -f publish=false 2>&1 | grep -o 'actions/runs/[0-9]*' | cut -d/ -f3)
+test -n "$run" && gh run watch "$run" -R passero-ade/passero --exit-status
 ```
 
 ## 5. Publish
