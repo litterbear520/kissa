@@ -29,9 +29,11 @@ jobs:
   prepare:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # Write access only so the release listing includes drafts, whose versions are taken too.
+    # Contents write so the release listing includes drafts, whose versions are taken too; actions write
+    # so a build turns off any upstream workflow a merge brought in, however that merge was made.
     permissions:
       contents: write
+      actions: write
     outputs:
       version: ${{ steps.plan.outputs.version }}
       sha: ${{ steps.plan.outputs.sha }}
@@ -44,6 +46,11 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+
+      - name: Keep upstream workflows off
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash passero/scripts/workflow-guard.sh disable
 
       - name: Plan the build
         id: plan

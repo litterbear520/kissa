@@ -19,7 +19,7 @@ export const IDENTITY = Object.freeze({
     windowsRegistryVendor: 'litterbear520',
     windowsRegistryProduct: 'Passero'
   },
-  releaseRepo: { owner: 'litterbear520', repo: 'passero' },
+  releaseRepo: { owner: 'passero-ade', repo: 'passero' },
   versionSuffix: 'passero'
 })
 

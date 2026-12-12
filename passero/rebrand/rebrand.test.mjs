@@ -73,7 +73,7 @@ test('apply on a scratch copy leaves no forbidden token behind', () => {
   assert.equal(applied.status, 0, applied.stdout)
   assert.equal(run(['leftovers', '--root', root]).status, 0)
   const read = (file) => readFileSync(join(root, file), 'utf8')
-  assert.match(read('src/shared/updater/release-channel.ts'), /MAIN_RELEASE_REPO = 'litterbear520\/passero'/)
+  assert.match(read('src/shared/updater/release-channel.ts'), /MAIN_RELEASE_REPO = 'passero-ade\/passero'/)
   assert.match(read('src/main/keybindings/keybinding-file.ts'), /join\(homePath, '\.passero', 'keybindings\.json'\)/)
 })
 
@@ -127,7 +127,7 @@ test('the builder config carries Passero identity over upstream fields', () => {
   assert.deepEqual(config.extraMetadata, { name: 'passero', desktopName: 'passero.desktop' })
   assert.deepEqual(
     { owner: config.publish.owner, repo: config.publish.repo, provider: config.publish.provider },
-    { owner: 'litterbear520', repo: 'passero', provider: 'github' }
+    { owner: 'passero-ade', repo: 'passero', provider: 'github' }
   )
   assert.deepEqual(
     config.win.extraResources.map((r) => r.to),

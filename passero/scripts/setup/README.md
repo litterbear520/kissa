@@ -1,6 +1,6 @@
 # Setting up Passero's pipelines
 
-Passero's two workflows need three secrets and one variable in the `litterbear520/passero` repository.
+Passero's two workflows need three secrets and one variable in the `passero-ade/passero` repository.
 Secrets never go into a chat, a file in a checkout, or a log. Each command below either reads the value
 from a prompt or makes the value itself.
 
@@ -13,12 +13,12 @@ from a prompt or makes the value itself.
 
 ## 1. Turn on Actions
 
-A fork starts with its workflows off. Open https://github.com/litterbear520/passero/actions and click
+A fork starts with its workflows off. Open https://github.com/passero-ade/passero/actions and click
 the button that enables workflows. Passero's own workflows turn the upstream ones off again on the first
 sync; to do that right away, run this once:
 
 ```sh
-GITHUB_REPOSITORY=litterbear520/passero bash passero/scripts/workflow-guard.sh disable
+GITHUB_REPOSITORY=passero-ade/passero bash passero/scripts/workflow-guard.sh disable
 ```
 
 ## 2. Create the sync token
@@ -29,14 +29,14 @@ sync pushes with a token you create.
 1. Open https://github.com/settings/personal-access-tokens/new.
 2. Token name: `Passero sync`. Expiration: the longest one offered. Write down the date; the sync fails
    after it until you make a new token.
-3. Resource owner: `litterbear520`. Repository access: **Only select repositories**, then
-   `litterbear520/passero`.
+3. Resource owner: `passero-ade`. Repository access: **Only select repositories**, then
+   `passero-ade/passero`.
 4. Repository permissions: **Contents** read and write, **Workflows** read and write. Leave the rest.
 5. Click **Generate token** and copy it.
 6. In a terminal, run the command below and paste the token at its prompt:
 
 ```sh
-gh secret set KISSA_SYNC_TOKEN -R litterbear520/passero
+gh secret set KISSA_SYNC_TOKEN -R passero-ade/passero
 ```
 
 ## 3. Make the macOS signing certificate
@@ -59,8 +59,8 @@ certificate is lost, every Mac must download and install Passero again by hand.
 To restore the secrets from the backup:
 
 ```sh
-openssl base64 -A -in ~/kissa-mac-signing-backup/kissa-mac-signing.p12 | gh secret set MAC_CERT_P12_BASE64 -R litterbear520/passero
-gh secret set MAC_CERT_PASSWORD -R litterbear520/passero < ~/kissa-mac-signing-backup/kissa-mac-signing.password
+openssl base64 -A -in ~/kissa-mac-signing-backup/kissa-mac-signing.p12 | gh secret set MAC_CERT_P12_BASE64 -R passero-ade/passero
+gh secret set MAC_CERT_PASSWORD -R passero-ade/passero < ~/kissa-mac-signing-backup/kissa-mac-signing.password
 ```
 
 ## 4. Build without publishing
@@ -69,8 +69,8 @@ This builds and checks all three platforms and keeps the packages as run artifac
 platform only, add `-f platforms=linux`, `windows` or `mac`:
 
 ```sh
-gh workflow run passero-release.yml -R litterbear520/passero --ref main -f publish=false
-gh run watch -R litterbear520/passero "$(gh run list -R litterbear520/passero -w passero-release.yml -L 1 --json databaseId --jq '.[0].databaseId')"
+gh workflow run passero-release.yml -R passero-ade/passero --ref main -f publish=false
+gh run watch -R passero-ade/passero "$(gh run list -R passero-ade/passero -w passero-release.yml -L 1 --json databaseId --jq '.[0].databaseId')"
 ```
 
 ## 5. Publish
@@ -78,12 +78,12 @@ gh run watch -R litterbear520/passero "$(gh run list -R litterbear520/passero -w
 When a build is good, publish one release by hand:
 
 ```sh
-gh workflow run passero-release.yml -R litterbear520/passero --ref main -f publish=true
+gh workflow run passero-release.yml -R passero-ade/passero --ref main -f publish=true
 ```
 
 Until the variable below is `true`, the daily sync merges, checks and builds, but publishes nothing.
 Set it once releases should go out by themselves:
 
 ```sh
-gh variable set KISSA_SYNC_PUBLISHES -R litterbear520/passero --body true
+gh variable set KISSA_SYNC_PUBLISHES -R passero-ade/passero --body true
 ```
