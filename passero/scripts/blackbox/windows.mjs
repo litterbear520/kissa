@@ -85,12 +85,17 @@ compare('Orca registry classes unchanged after Passero ran', diffLines(before.re
 
 const orcaAgain = runDetached(orca.exe)
 await sleep(20_000)
-const orcaPids = processIdsUnder(orca.dir)
-checks.ok('official Orca runs again', orcaPids.length > 0, 'Orca processes', 'none')
+// Only the main process and the daemon host (the user's terminals) live as long as Orca; its other processes come and go on their own.
+const daemonHosts = join(process.env.LOCALAPPDATA, UPSTREAM.productName, 'daemon-host-profiles')
+const watched = [...processesUnder(orca.dir).filter(({ pid }) => pid === orcaAgain.pid), ...processesUnder(daemonHosts)]
+const processKey = ({ pid, path }) => `${pid} ${path}`
+const describe = (list) => list.map(processKey).join(', ') || 'none'
+console.log(`Watching Orca's long-lived processes: ${describe(watched)}`)
+checks.ok('official Orca runs again', watched.some(({ pid }) => pid === orcaAgain.pid), `main process ${orcaAgain.pid}`, 'not running')
 await uninstall(passero)
-const survivors = processIdsUnder(orca.dir)
-const killed = orcaPids.filter((pid) => !survivors.includes(pid))
-checks.ok('uninstalling Passero leaves Orca processes running', killed.length === 0, 'every Orca process still running', `stopped: ${killed.join(', ')}`)
+const survivors = new Set([...processesUnder(orca.dir), ...processesUnder(daemonHosts)].map(processKey))
+const stopped = watched.filter((member) => !survivors.has(processKey(member)))
+checks.ok('uninstalling Passero leaves Orca processes running', stopped.length === 0, 'the main process and daemon host still running', `stopped: ${describe(stopped)}`)
 compare('Orca install folder unchanged after Passero came and went', diffSnapshots(before.install, snapshotTree(orca.dir)))
 compare('Orca registry classes unchanged after Passero was uninstalled', diffLines(before.registry, orcaRegistry()))
 checks.ok('Passero is gone after uninstall', !existsSync(passero.exe), `${passero.exe} removed`, 'still there')
@@ -163,7 +168,7 @@ async function uninstall({ dir, exe, entry }) {
   if (existsSync(exe)) {
     console.log(`Still there after uninstall: entry ${JSON.stringify(uninstallEntry(entry.DisplayName))}`)
     console.log(`  files: ${(entries(dir) ?? []).join(', ')}`)
-    console.log(`  processes under ${dir}: ${processIdsUnder(dir).join(', ') || 'none'}`)
+    console.log(`  processes under ${dir}: ${processesUnder(dir).map(({ pid }) => pid).join(', ') || 'none'}`)
     console.log(powershell(`Get-CimInstance Win32_Process | Where-Object { $_.Name -like '*nstall*' -or $_.Name -like 'Un_*' -or $_.Name -like 'Passero*' } | ForEach-Object { "$($_.ProcessId) $($_.Name) $($_.CommandLine)" }`).stdout.trim())
   }
 }
@@ -195,11 +200,15 @@ function orcaRegistry() {
   return result.stdout.trim()
 }
 
-function processIdsUnder(dir) {
+function processesUnder(dir) {
   const result = powershell(
-    `Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith(${psString(dir)}, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $_.ProcessId }`
+    `Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith(${psString(dir)}, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { "$($_.ProcessId) $($_.ExecutablePath)" }`
   )
-  return result.stdout.split(/\s+/).filter(Boolean).map(Number)
+  return result.stdout
+    .split(/\r?\n/)
+    .map((line) => /^(\d+) (.+)$/.exec(line.trim()))
+    .filter(Boolean)
+    .map(([, pid, path]) => ({ pid: Number(pid), path }))
 }
 
 function runDetached(exe) {
