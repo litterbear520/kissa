@@ -489,6 +489,15 @@ export const RULES = [
     onConflict: 'The app icon previews moved; point every built-in preview at resources/icon.png.'
   },
   {
+    id: 'web-client-favicon',
+    why: 'The web client\'s tab icon is the Passero icon, not the blue Orca preview.',
+    files: ['src/renderer/web-index.html'],
+    find: '<link rel="icon" type="image/webp" href="./src/assets/app-icons/orca-blue-preview.webp" />',
+    replace: '<link rel="icon" type="image/png" href="../../resources/icon.png" />',
+    expect: { exact: 1 },
+    onConflict: 'The web client favicon moved; point it at resources/icon.png.'
+  },
+  {
     id: 'share-card-logo',
     why: 'The usage share card draws the Orca mark inline; it shows the Passero mark (resources/logo.svg) instead.',
     files: ['src/renderer/src/components/stats/share-card-utils.tsx'],
