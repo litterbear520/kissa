@@ -120,7 +120,7 @@ export const RULES = [
       'src/main/bots/profile-state-root.ts',
       'src/main/daemon/executable-host/windows/daemon-host-relocation.ts'
     ],
-    find: /((?:'Application Support'|APPDATA \?\? home|'\.config'|xdg|paths\.xdgDataHome), )'Orca'\)|LOCAL_HOST_ROOT_NAME = 'Orca'/g,
+    find: /((?:'Application Support'|APPDATA\?\.trim\(\) \|\| home|'\.config'|xdg|paths\.xdgDataHome), )'Orca'\)|LOCAL_HOST_ROOT_NAME = 'Orca'/g,
     replace: (_match, head) => {
       if (!head) return `LOCAL_HOST_ROOT_NAME = ${quote(IDENTITY.productName)}`
       const name = /xdg/i.test(head) ? IDENTITY.orcadXdgDirName : IDENTITY.productName
