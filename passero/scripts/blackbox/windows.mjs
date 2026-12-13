@@ -84,14 +84,24 @@ compare('Orca data folder unchanged after Passero ran', diffSnapshots(before.dat
 compare('Orca registry classes unchanged after Passero ran', diffLines(before.registry, orcaRegistry()))
 
 const orcaAgain = runDetached(orca.exe)
+// Orca gives the daemon host 60 s to start.
+const daemonDeadline = Date.now() + 60_000
 await sleep(20_000)
 // Only the main process and the daemon host (the user's terminals) live as long as Orca; its other processes come and go on their own.
 const daemonHosts = join(process.env.LOCALAPPDATA, UPSTREAM.productName, 'daemon-host-profiles')
-const watched = [...processesUnder(orca.dir).filter(({ pid }) => pid === orcaAgain.pid), ...processesUnder(daemonHosts)]
+const daemonHost = () => processesUnder(daemonHosts).filter(({ path }) => /\\(Orca\.exe|resources\\bin\\orca-terminal-host\.exe)$/i.test(path))
+const isDaemonOrca = ({ path }) => /\\Orca\.exe$/i.test(path)
+let daemon = daemonHost()
+while (!daemon.some(isDaemonOrca) && Date.now() < daemonDeadline) {
+  await sleep(1000)
+  daemon = daemonHost()
+}
+const watched = [...processesUnder(orca.dir).filter(({ pid }) => pid === orcaAgain.pid), ...daemon]
 const processKey = ({ pid, path }) => `${pid} ${path}`
 const describe = (list) => list.map(processKey).join(', ') || 'none'
 console.log(`Watching Orca's long-lived processes: ${describe(watched)}`)
 checks.ok('official Orca runs again', watched.some(({ pid }) => pid === orcaAgain.pid), `main process ${orcaAgain.pid}`, 'not running')
+checks.ok('official Orca starts its daemon host', daemon.some(isDaemonOrca), `an Orca.exe under ${daemonHosts} within 60 s`, 'no daemon host to watch')
 await uninstall(passero)
 const survivors = new Set([...processesUnder(orca.dir), ...processesUnder(daemonHosts)].map(processKey))
 const stopped = watched.filter((member) => !survivors.has(processKey(member)))
@@ -202,8 +212,11 @@ function orcaRegistry() {
 
 function processesUnder(dir) {
   const result = powershell(
-    `Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith(${psString(dir)}, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { "$($_.ProcessId) $($_.ExecutablePath)" }`
+    `Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith(${psString(dir)}, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { "$($_.ProcessId) $($_.ExecutablePath)" }`
   )
+  if (result.status !== 0) {
+    throw new Error(`querying processes under ${dir}: exit ${result.status}\n${result.stderr}`)
+  }
   return result.stdout
     .split(/\r?\n/)
     .map((line) => /^(\d+) (.+)$/.exec(line.trim()))
