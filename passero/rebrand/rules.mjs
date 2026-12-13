@@ -338,6 +338,15 @@ export const RULES = [
     onConflict: 'Uninstall process cleanup changed; Passero must only kill processes it owns.'
   },
   {
+    id: 'nsis-uninstall-no-early-shell-refresh',
+    why: 'customUnInstall told Explorer that file associations changed before the install folder was deleted. Explorer then reloaded Passero.exe for the icons of the desktop and Start menu shortcuts, which still point at it, and the uninstaller could not delete Passero.exe while Explorer had it loaded. electron-builder\'s uninstaller announces the association change again after it has deleted the files and shortcuts.',
+    files: ['config/nsis/orca-installer-hooks.nsh'],
+    find: '  !insertmacro ORCA_UNREGISTER_DOCUMENT_OPEN_WITH ".tsv" "${TABULAR_PROGID}"\n  System::Call "shell32::SHChangeNotify(i,i,i,i) (0x08000000, 0x1000, 0, 0)"\n!macroend',
+    replace: '  !insertmacro ORCA_UNREGISTER_DOCUMENT_OPEN_WITH ".tsv" "${TABULAR_PROGID}"\n!macroend',
+    expect: { exact: 1 },
+    onConflict: 'Upstream changed the end of customUnInstall; it must not refresh the shell before RMDir removes Passero.exe.'
+  },
+  {
     id: 'nsis-daemon-host-dir',
     why: 'The uninstaller deletes Passero\'s daemon-host mirrors, never %LOCALAPPDATA%\\Orca.',
     files: ['config/nsis/orca-installer-hooks.nsh'],

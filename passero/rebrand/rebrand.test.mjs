@@ -49,9 +49,9 @@ test('check fails and names the rule when upstream moves its target text', () =>
 
 test('multi-line rules also match a Windows checkout with CRLF line endings', () => {
   const nsis = 'config/nsis/orca-installer-hooks.nsh'
-  const ids = ['nsis-no-kill-orca-daemon', 'nsis-keep-hooks-for-official-orca']
+  const ids = ['nsis-no-kill-orca-daemon', 'nsis-keep-hooks-for-official-orca', 'nsis-uninstall-no-early-shell-refresh']
   const root = copyIntoScratch('crlf', [nsis])
-  writeFileSync(join(root, nsis), readFileSync(join(root, nsis), 'utf8').replaceAll('\n', '\r\n'))
+  writeFileSync(join(root, nsis), readFileSync(join(root, nsis), 'utf8').replace(/\r?\n/g, '\r\n'))
 
   const check = run(['check', '--root', root, '--only', ids.join(',')])
   assert.equal(check.status, 0, check.stdout)
@@ -59,8 +59,23 @@ test('multi-line rules also match a Windows checkout with CRLF line endings', ()
   assert.equal(applied.status, 0, applied.stdout)
   const text = readFileSync(join(root, nsis), 'utf8')
   assert.doesNotMatch(text, /orca-terminal-daemon\.exe/)
+  assert.equal(text.match(/SHChangeNotify/g).length, 1)
   assert.match(text, /\$\{orIf\} \$\{FileExists\} "\$PROGRAMFILES64\\Orca\\Orca\.exe"\r\n/)
   assert.doesNotMatch(text, /[^\r]\n/)
+})
+
+test('customUnInstall no longer refreshes the shell before the files are deleted, and customInstall still does', () => {
+  const nsis = 'config/nsis/orca-installer-hooks.nsh'
+  const root = copyIntoScratch('shell-refresh', [nsis])
+
+  const applied = run(['apply', '--root', root, '--only', 'nsis-uninstall-no-early-shell-refresh'])
+
+  assert.equal(applied.status, 0, applied.stdout)
+  const text = readFileSync(join(root, nsis), 'utf8')
+  const macro = (name) => new RegExp(`^!macro ${name}\\r?\\n([\\s\\S]*?)^!macroend`, 'm').exec(text)?.[1] ?? ''
+  assert.match(macro('customInstall'), /SHChangeNotify/)
+  assert.match(macro('customUnInstall'), /ORCA_UNREGISTER_DOCUMENT_OPEN_WITH "\.tsv"/)
+  assert.doesNotMatch(macro('customUnInstall'), /SHChangeNotify/)
 })
 
 test('apply on a scratch copy leaves no forbidden token behind', () => {
