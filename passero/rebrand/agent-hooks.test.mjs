@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, sep } from 'node:path'
+import { basename, dirname, join, relative, sep } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { runRules } from './rebrand.mjs'
@@ -169,18 +169,44 @@ test("uninstall treats only another Passero as sharing its hooks and never offer
   assert.deepEqual(seen, ['Passero 2', 'Passero in C:\\Program Files\\Passero', 'Passero (system package)'])
 })
 
+const treeText = (tree, file) => (tree === 'passero' && rewritten.get(file)) || readFileSync(join(REPO, file), 'utf8')
+// These modules import npm packages or TypeScript the loader cannot strip, so the names are read where they are declared.
+const DECLARED_NAMES = {
+  'src/main/opencode/status-hooks/hook-service.ts': /pluginFileName: '([^']+)'/g,
+  'src/main/opencode/status-hooks/plugin-source/status-plugin-factory-source.ts': /const pluginID = .*'([^']+)' : '([^']+)'/g,
+  'src/main/agent-hooks/installation/opencode-pi-plugin-hook-files.ts': /OPENCODE_PLUGIN_FILES = \[.*'([^']+)'\]/g,
+  'src/main/pi/managed-extensions/agent-status/agent-status-extension-source.ts': /STATUS_EXTENSION_FILE = '([^']+)'/g,
+  'src/wsl-guest/plugins/overlays/plugin-overlay.ts': /\b(?:OPENCODE2?_PLUGIN|PI_EXTENSION)_FILE = '([^']+)'/g,
+  'src/wsl-guest/plugins/opencode/opencode-canonical-config.ts': /'opencode2' \? '([^']+)' : '([^']+)'/g
+}
+const declaredNames = (tree) =>
+  Object.entries(DECLARED_NAMES).flatMap(([file, pattern]) => {
+    const names = [...treeText(tree, file).matchAll(pattern)].flatMap((match) => match.slice(1))
+    assert.notEqual(names.length, 0, `${file} no longer declares its names this way`)
+    return names
+  })
+
 test("Passero's agent hook files, plugins and hook groups never take official Orca's names", async () => {
   const names = async (tree) => {
     const amp = await importFromTree(tree, 'src/main/amp/managed-plugin-install-status.ts')
     const kiro = await importFromTree(tree, 'src/main/kiro/standalone-hook-settings.ts')
     const hermes = await importFromTree(tree, 'src/main/hermes/hermes-managed-plugin-source.ts')
     const antigravity = await importFromTree(tree, 'src/main/antigravity/hook-events.ts')
+    const openCode = await importFromTree(tree, 'src/main/opencode/status-hooks/overlay-dir-names.ts')
+    const piTitlebar = await importFromTree(tree, 'src/main/pi/managed-extensions/titlebar-extension-source.ts')
+    const piPrefill = await importFromTree(tree, 'src/main/pi/managed-extensions/prefill-extension-source.ts')
+    const wslOmp = await importFromTree(tree, 'src/wsl-guest/plugins/overlays/omp-status-extension.ts')
     return [
       amp.getPluginPath(),
       kiro.getKiroStandaloneHooksFilePath(),
       ...kiro.buildKiroStandaloneHooksFile('true').hooks.map((hook) => hook.name),
       hermes.HERMES_PLUGIN_NAME,
-      antigravity.ANTIGRAVITY_HOOK_BUNDLE_NAME
+      antigravity.ANTIGRAVITY_HOOK_BUNDLE_NAME,
+      openCode.ORCA_OPENCODE_PLUGIN_FILE,
+      piTitlebar.ORCA_PI_EXTENSION_FILE,
+      piPrefill.ORCA_PI_PREFILL_EXTENSION_FILE,
+      basename(wslOmp.writeRelayOmpStatusExtension(join(scratch, `wsl-${tree}`), '// @orca-managed-pi-extension\n')),
+      ...declaredNames(tree)
     ]
   }
   const orcaNames = await names('orca')

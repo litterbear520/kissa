@@ -32,6 +32,16 @@ const { homeDirName: HOME_DIR, agentHookDirName: HOOK_DIR, agentHookEnvPrefix: H
 const HOOK_HOME = `${HOME_DIR}/${HOOK_DIR}`
 const HOME_DIR_RE = escapeRegExp(HOME_DIR)
 const ORCA_HOOK_COORDINATES = ['PORT', 'TOKEN', 'ENDPOINT'].map((name) => `'ORCA_AGENT_HOOK_${name}'`)
+const OWN_FILE_NAMES = [
+  'agent-status.json',
+  'agent-status.ts',
+  'opencode-status.js',
+  'opencode-status',
+  'opencode2-status.js',
+  'opencode2-status',
+  'titlebar-spinner.ts',
+  'prefill.ts'
+]
 
 const SELF_NAME_KEYS = [
   'about',
@@ -692,7 +702,7 @@ export const RULES = [
   },
   {
     id: 'agent-hook-own-files',
-    why: 'Grok, Copilot, Kiro, Amp, Hermes, Antigravity and Pi load every hook file, plugin or named hook group in their folders, so Passero writes its own beside official Orca\'s instead of overwriting them. Hermes keeps the env names official Orca\'s plugin also passes when Passero removes its plugin.',
+    why: 'Grok, Copilot, Kiro, Amp, Hermes, Antigravity, Pi and OpenCode load every hook file, plugin or named hook group in their folders, so Passero writes its own beside official Orca\'s, on the host and in WSL, instead of overwriting them, and its uninstall finds only its own. OpenCode also turns off one of two plugins with the same id. Hermes keeps the env names official Orca\'s plugin also passes when Passero removes its plugin.',
     files: [
       'src/main/grok/hook-service.ts',
       'src/main/grok/grok-hook-remote-install.ts',
@@ -705,15 +715,23 @@ export const RULES = [
       'src/main/hermes/hook-service.ts',
       'src/main/hermes/hermes-config-yaml.ts',
       'src/main/antigravity/hook-events.ts',
-      'src/main/pi/managed-extensions/agent-status/agent-status-extension-source.ts'
+      'src/main/pi/managed-extensions/agent-status/agent-status-extension-source.ts',
+      'src/main/pi/managed-extensions/titlebar-extension-source.ts',
+      'src/main/pi/managed-extensions/prefill-extension-source.ts',
+      'src/main/opencode/status-hooks/overlay-dir-names.ts',
+      'src/main/opencode/status-hooks/hook-service.ts',
+      'src/main/opencode/status-hooks/plugin-source/status-plugin-factory-source.ts',
+      'src/main/agent-hooks/installation/opencode-pi-plugin-hook-files.ts',
+      'src/wsl-guest/plugins/overlays/plugin-overlay.ts',
+      'src/wsl-guest/plugins/overlays/omp-status-extension.ts',
+      'src/wsl-guest/plugins/opencode/opencode-canonical-config.ts'
     ],
     ...swaps([
       ['orca-status.json', `${IDENTITY.packageName}-status.json`],
       ['hooks/orca.json', `hooks/${IDENTITY.packageName}.json`],
       ["'hooks', 'orca.json'", `'hooks', '${IDENTITY.packageName}.json'`],
-      ["'orca-agent-status.json'", `'${IDENTITY.packageName}-agent-status.json'`],
+      ...OWN_FILE_NAMES.map((name) => [quote(`orca-${name}`), quote(`${IDENTITY.packageName}-${name}`)]),
       ['`orca-agent-status-${trigger}`', `\`${IDENTITY.packageName}-agent-status-\${trigger}\``],
-      ["'orca-agent-status.ts'", `'${IDENTITY.packageName}-agent-status.ts'`],
       ["= 'orca-status'", `= '${IDENTITY.packageName}-status'`],
       ["'orca-status is", `'${IDENTITY.packageName}-status is`],
       [
@@ -721,7 +739,7 @@ export const RULES = [
         `names.filter((name) => !name.startsWith('${HOOK_ENV}') || !HERMES_CLIENT_ENV_PASSTHROUGH.includes(name))`
       ]
     ]),
-    expect: { exact: 17 },
+    expect: { exact: 30 },
     onConflict: 'An agent hook file, plugin or hook group name moved; Passero\'s must be named passero-*, never the orca-* name official Orca writes.'
   }
 ]
@@ -805,6 +823,12 @@ export const LEFTOVERS = [
     id: 'orca-agent-hook-folder',
     files: [...HOOK_SOURCE, 'native/windows-agent-hook/src/**'],
     pattern: new RegExp(Object.values(ORCA_HOOK_FOLDER_SPELLINGS).join('|')),
+    allow: []
+  },
+  {
+    id: 'orca-agent-hook-file-names',
+    files: HOOK_SOURCE,
+    pattern: new RegExp(OWN_FILE_NAMES.map((name) => escapeRegExp(quote(`orca-${name}`))).join('|')),
     allow: []
   },
   {
