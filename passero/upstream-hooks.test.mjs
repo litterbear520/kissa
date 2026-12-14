@@ -36,6 +36,20 @@ const HOOKS = [
       "Keep upstream's version, then put the import back right after the last @import of a stylesheet. If upstream adds a dark token that a Passero surface should paint, set it in passero-dark.css, not here."
   },
   {
+    file: 'src/shared/terminal-themes/defaults.ts',
+    contains: ["background: '#1e1e1e'", "cursorAccent: '#1e1e1e'"],
+    why: "The default dark terminal sits on the same #1e1e1e as Passero's main area, so terminals and chat read as one surface.",
+    onConflict:
+      "Keep upstream's version of the Ghostty Default Style Dark palette, then set its background and cursorAccent back to #1e1e1e. If upstream renames or replaces the default dark theme, do the same to the new default."
+  },
+  {
+    file: 'src/main/runtime/client/settings/runtime-client-settings-terminal-themes.test.ts',
+    contains: ["toBe('#1e1e1e')"],
+    why: 'Expects the default dark terminal background Passero sets in src/shared/terminal-themes/defaults.ts.',
+    onConflict:
+      "Keep upstream's version, then expect the default dark terminal background to be #1e1e1e."
+  },
+  {
     file: 'src/renderer/src/components/onboarding/onboarding-theme-looks.ts',
     contains: ["background: '#1e1e1e'", "sidebar: '#1b1b1b'", "primary: '#3fb6a8'"],
     why: "The onboarding dark preview shows Passero's dark palette from passero-dark.css.",
