@@ -67,6 +67,23 @@ test('a person upgrading from a Passero that defaulted to ~/orca/workspaces is o
   }
 })
 
+test('inside WSL, workspaces in the old default ~/orca/workspaces stay known workspace folders, like those in ~/passero/workspaces', async () => {
+  const ownership = await importFromTree('passero', 'src/shared/worktree/visibility/ownership.ts')
+  const repo = { path: '\\\\wsl.localhost\\Ubuntu\\home\\u\\code\\app' }
+  const settings = { workspaceDir: 'C:\\Users\\u\\passero\\workspaces', nestWorkspaces: false }
+  const classify = (path) =>
+    ownership.classifyWorktreeOwnership({
+      repo,
+      worktree: { path, isMainWorktree: false },
+      settings,
+      knownOrcaLayouts: ownership.buildKnownOrcaWorkspaceLayouts(settings, repo)
+    })
+  assert.equal(classify('\\\\wsl.localhost\\Ubuntu\\home\\u\\elsewhere\\feature'), 'external')
+  for (const folder of ['passero', 'orca']) {
+    assert.equal(classify(`\\\\wsl.localhost\\Ubuntu\\home\\u\\${folder}\\workspaces\\feature`), 'unknown-legacy', folder)
+  }
+})
+
 test('settings and bot screens name ~/.passero, the folder where Passero keeps keybindings, bot homes and runtime keys', async () => {
   const { getUserKeybindingsPath } = await importFromTree('passero', 'src/main/keybindings/keybinding-file.ts')
   const botFolderDisplay = appliedFunction('src/renderer/src/components/bots/bot-presentation.ts', 'botFolderDisplay')

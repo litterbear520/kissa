@@ -863,6 +863,19 @@ export const RULES = [
     onConflict: 'The untouched-default check for Create project moved; a stored <home>/orca/workspaces must still count as the untouched default.'
   },
   {
+    id: 'old-default-wsl-workspaces',
+    why: 'Inside a WSL distro, ~/orca/workspaces was Passero\'s default workspace folder before ~/passero/workspaces, so it stays a known workspace folder next to the new one and the workspaces already there are not shown as external.',
+    files: ['src/shared/worktree/visibility/ownership.ts'],
+    find: '  return [...new Set(modes)].map((nestWorkspaces) => ({ path: root, nestWorkspaces }))\n',
+    replace:
+      '  const oldRoot = `//wsl.localhost/${parsed.distro}${linuxHome}/orca/workspaces`\n' +
+      '  return [root, oldRoot].flatMap((path) =>\n' +
+      '    [...new Set(modes)].map((nestWorkspaces) => ({ path, nestWorkspaces }))\n' +
+      '  )\n',
+    expect: { exact: 1 },
+    onConflict: 'The WSL workspace layouts moved; Passero must know both ~/passero/workspaces and the old ~/orca/workspaces in each distro.'
+  },
+  {
     id: 'wsl-hook-relay-home',
     why: 'In a WSL distro Passero\'s hook relay, its endpoint files, plugin overlays and browser relay live in ~/.passero-wsl and ~/.passero-relay, so official Orca\'s relay in the same distro never overwrites Passero\'s endpoint file or removes its relay versions.',
     files: [
@@ -1133,8 +1146,8 @@ export const HOME_NAME_ALLOW = [
   },
   {
     id: 'old-default-folders',
-    reason: 'Read, never created: ~/orca/workspaces was Passero\'s default workspace folder before it moved to ~/passero, so an upgraded Passero still recognizes it as its own old default.',
-    files: ['src/main/runtime/repositories/default-create-project-parent.ts'],
+    reason: 'Read, never created: ~/orca/workspaces was Passero\'s default workspace folder before it moved to ~/passero, also inside WSL, so an upgraded Passero still recognizes it as its own old default.',
+    files: ['src/main/runtime/repositories/default-create-project-parent.ts', 'src/shared/worktree/visibility/ownership.ts'],
     names: ['orca']
   },
   {
