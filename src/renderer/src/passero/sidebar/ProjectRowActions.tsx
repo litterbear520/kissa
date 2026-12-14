@@ -16,7 +16,10 @@ import {
   getRevealInFileManagerLabel,
   revealInFileManager
 } from '@/lib/files/os-open/reveal-in-file-manager'
-import { getLocalPathOpenOwnerForRoute } from '@/lib/files/os-open/local-path-open-guard'
+import {
+  getLocalPathOpenOwnerForRoute,
+  isRevealOrEditorOpenBlocked
+} from '@/lib/files/os-open/local-path-open-guard'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import type { RepoHeaderProjectActions } from '@/components/sidebar/worktree-list/rows/repo-header-project-actions'
@@ -29,7 +32,7 @@ import { ProjectFolderIcon } from './ProjectFolderIcon'
 import { findProjectChatWorkspace, startNewChatInWorkspace } from './new-chat-targets'
 import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 
 const LazyProjectActionsMenuContent = lazyWithRetry(
   () =>
@@ -88,11 +91,13 @@ export const ProjectRowActions = React.memo(function ProjectRowActions(
 
 function startNewChat({
   repo,
+  hostRepos,
   actions,
   pinHost,
   hostLocalized
-}: Pick<Props, 'repo' | 'actions' | 'pinHost' | 'hostLocalized'>): void {
-  const target = findProjectChatWorkspace(repo)
+}: Pick<Props, 'repo' | 'hostRepos' | 'actions' | 'pinHost' | 'hostLocalized'>): void {
+  const spansHosts = (hostRepos?.size ?? 0) > 1
+  const target = spansHosts ? null : findProjectChatWorkspace(repo)
   if (target) {
     void startNewChatInWorkspace(target.worktreeId, target.executionHostId)
   } else {
@@ -136,7 +141,9 @@ function ProjectMenu({
         </div>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
-      <DropdownMenuItem onSelect={() => startNewChat({ repo, actions, pinHost, hostLocalized })}>
+      <DropdownMenuItem
+        onSelect={() => startNewChat({ repo, hostRepos, actions, pinHost, hostLocalized })}
+      >
         <SquarePen className="size-3.5" />
         {newChatLabel}
       </DropdownMenuItem>
@@ -147,7 +154,7 @@ function ProjectMenu({
         <GitBranchPlus className="size-3.5" />
         {t('passero.sidebar.newWorkspaceEllipsis', 'New workspace…')}
       </DropdownMenuItem>
-      {revealOwner === LOCAL_EXECUTION_HOST_ID ? (
+      {!isWebClientLocation() && !isRevealOrEditorOpenBlocked(revealOwner) ? (
         <DropdownMenuItem onSelect={() => void revealInFileManager(repo.path, revealOwner)}>
           <FolderOpen className="size-3.5" />
           {getRevealInFileManagerLabel(t)}

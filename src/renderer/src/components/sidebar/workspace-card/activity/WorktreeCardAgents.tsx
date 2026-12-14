@@ -13,7 +13,7 @@ import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
 import { cn } from '@/lib/class-names'
 import { useFocusedAgentPaneKey } from './focused-agent-row-highlight'
 import { CompactAgentExpansion } from './worktree-card-compact-agents'
-import { SessionRow } from '@/passero/sidebar/SessionRow'
+import { SessionRow, useSessionChildKeys } from '@/passero/sidebar/SessionRow'
 import { revealCompactAgentCard } from '../../worktree-list/navigation/worktree-sidebar-reveal'
 import { useWorktreeAgentExpansionState } from './worktree-card-agents-expansion-state'
 import { useTranslate } from '@/i18n/use-translate'
@@ -271,12 +271,14 @@ const AgentBranch = React.memo(function AgentBranch({
     )
   )
   const acknowledgedAt = useAppStoreKey('acknowledgedAgentsByPaneKey', (map) => map[paneKey] ?? 0)
+  const shownChildKeys = useSessionChildKeys(paneKey, children.keys, Boolean(context.targets))
   const t = useTranslate()
   if (!row) {
     return null
   }
   const compact = context.agentActivityDisplayMode === 'compact',
-    expanded = Boolean(context.targets) || context.expansion.expandedLineageParents.has(paneKey)
+    expanded =
+      compact || Boolean(context.targets) || context.expansion.expandedLineageParents.has(paneKey)
   const hasChildren = children.keys.length > 0,
     idleExpanded = context.expansion.expandedIdleChildGroups.has(paneKey)
   const target = context.targets
@@ -336,9 +338,11 @@ const AgentBranch = React.memo(function AgentBranch({
       )}
       {hasChildren ? (
         compact ? (
-          <CompactAgentExpansion expanded={expanded}>
-            <div className="worktree-agent-lineage-children flex flex-col gap-0.5">{childList}</div>
-          </CompactAgentExpansion>
+          <AgentBranches
+            keysToRender={shownChildKeys}
+            context={context}
+            timerActive={timerActive}
+          />
         ) : expanded ? (
           <div className="worktree-agent-lineage-children">{childList}</div>
         ) : null

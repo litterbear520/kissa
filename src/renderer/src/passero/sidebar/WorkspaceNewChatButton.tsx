@@ -31,9 +31,9 @@ export function WorkspaceNewChatButton({
             )
           }}
           className={cn(
-            'hidden size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors',
-            'group-hover/worktree-card:inline-flex group-focus-within/worktree-card:inline-flex',
-            'hover:bg-worktree-sidebar-foreground/10 hover:text-foreground focus-visible:inline-flex'
+            'inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors',
+            'can-hover:hidden can-hover:group-hover/worktree-card:inline-flex can-hover:group-focus-within/worktree-card:inline-flex',
+            'hover:bg-worktree-sidebar-foreground/10 hover:text-foreground'
           )}
           aria-label={label}
         >

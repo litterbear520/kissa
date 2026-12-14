@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react'
+import React, { useCallback, useMemo } from 'react'
 import { Check } from 'lucide-react'
 import {
   AgentStateDot,
@@ -11,6 +11,7 @@ import { ForkMarkedName } from '@/components/native-chat/fork/ForkMarkedName'
 import { useClaudeAgentRowView } from '@/components/dashboard/rows/use-claude-agent-row-view'
 import { useAgentSendTargetRow } from '@/components/dashboard/rows/use-agent-send-target-row'
 import { useAgentRowConversationNaming } from '@/components/dashboard/rows/use-agent-row-conversation-name'
+import { useAgentPresentation } from '@/components/sidebar/workspace-card/activity/useWorktreeAgentRows'
 import { viewClaudeAgentFromRow } from '@/lib/agent-session/navigation/claude-agent-row-view'
 import { resolveRowProgramStatus } from '@/lib/program-status/agent-row-presentation'
 import { useAgentRowMenuTrigger } from '@/components/sidebar/workspace-actions/context-menu/agent-row-menu-target'
@@ -176,4 +177,23 @@ function SessionState({
       <AgentStateDot state={state} size="md" progress={progress} unread={unread} />
     </span>
   )
+}
+
+/** Children listed under a session: its workers' own chats and terminals, not its sub-agents (all of them while picking a send target). */
+export function useSessionChildKeys(
+  paneKey: string,
+  childKeys: readonly string[],
+  includeSubagents: boolean
+): readonly string[] {
+  const joined = useAgentPresentation(
+    `children\0${paneKey}`,
+    useCallback(
+      (projection) =>
+        childKeys
+          .filter((key) => includeSubagents || projection.row(key)?.rowSource !== 'subagent')
+          .join('\n'),
+      [childKeys, includeSubagents]
+    )
+  )
+  return useMemo(() => (joined ? joined.split('\n') : []), [joined])
 }

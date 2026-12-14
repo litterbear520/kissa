@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
-import { activateWorktreeFromSidebar } from '@/lib/workspace/activation/sidebar-worktree-activation'
+import { resumeEphemeralVmWorkspace } from '@/lib/workspace/activation/sidebar-worktree-activation'
+import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { getDetectionTargetIdentityForWorktree } from '@/lib/agent-session/launch/inventory/agent-detection-target-inventory'
 import { resolveTerminalAgentTabShortcut } from '@/components/terminal/keyboard-shortcuts/terminal-agent-tab-shortcut'
 import { launchAgentTabShortcut } from '@/components/terminal/keyboard-shortcuts/agent-tab-shortcut-launch'
@@ -12,7 +13,18 @@ export async function startNewChatInWorkspace(
   worktreeId: string,
   executionHostId?: ExecutionHostId
 ): Promise<void> {
-  await activateWorktreeFromSidebar(worktreeId, executionHostId)
+  const activated = activateAndRevealWorkspace(worktreeId, {
+    navigationIntent: 'user-open',
+    showWorkspaceList: true,
+    revealInSidebar: false,
+    // The chat is this workspace's first tab: no terminal is seeded into an empty one first.
+    providesInitialSurface: true,
+    ...(executionHostId ? { executionHostId } : {})
+  })
+  if (activated === false) {
+    return
+  }
+  await resumeEphemeralVmWorkspace(worktreeId)
   const state = useAppStore.getState()
   if (state.activeWorktreeId !== worktreeId) {
     return
@@ -35,9 +47,10 @@ export async function startNewChatInWorkspace(
 export function findProjectChatWorkspace(
   repo: Repo
 ): { worktreeId: string; executionHostId: ExecutionHostId } | null {
-  const worktrees = selectWorktreesByRepo(useAppStore.getState())[repo.id] ?? []
+  const hostId = getRepoExecutionHostId(repo)
+  const worktrees = (selectWorktreesByRepo(useAppStore.getState())[repo.id] ?? []).filter(
+    (worktree) => (worktree.hostId ?? hostId) === hostId
+  )
   const target = worktrees.find((worktree) => worktree.isMainWorktree) ?? worktrees[0]
-  return target
-    ? { worktreeId: target.id, executionHostId: target.hostId ?? getRepoExecutionHostId(repo) }
-    : null
+  return target ? { worktreeId: target.id, executionHostId: hostId } : null
 }

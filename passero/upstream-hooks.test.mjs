@@ -120,7 +120,7 @@ const HOOKS = [
       "import { installAppRailRemoval } from './passero/sidebar/app-rail-removal'",
       'const disposeAppRailRemoval = installAppRailRemoval()'
     ],
-    why: 'Passero has no app rail. installAppRailRemoval reads a saved experimentalAppRail as off in the renderer store, so the sidebar keeps Tasks, Automations and the other pages, and upstream tests that turn the rail on still test the rail.',
+    why: 'Passero has no app rail. installAppRailRemoval reads a saved experimentalAppRail as off in the renderer store, so the sidebar keeps Tasks, Automations and the other pages. Unit tests that set the rail on without App still test the rail; the e2e suite tests/e2e/layout/rail-page-workbench needs the rail and fails in Passero.',
     onConflict:
       "Keep upstream's version, then put the import back after the store import and call installAppRailRemoval() once at module level, keeping its dispose for hot reload."
   },
@@ -205,10 +205,16 @@ const HOOKS = [
   },
   {
     file: 'src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx',
-    contains: ["import { SessionRow } from '@/passero/sidebar/SessionRow'", '<SessionRow'],
-    why: "Compact agent rows draw as Passero session rows: the agent's own logo, the title, the prompt cache countdown and one state mark (running, waiting, done).",
+    contains: [
+      "import { SessionRow, useSessionChildKeys } from '@/passero/sidebar/SessionRow'",
+      '<SessionRow',
+      'useSessionChildKeys(paneKey, children.keys, Boolean(context.targets))',
+      'compact || Boolean(context.targets)',
+      'keysToRender={shownChildKeys}'
+    ],
+    why: "Compact agent rows draw as Passero session rows: the agent's own logo, the title, the prompt cache countdown and one state mark (running, waiting, done). A worker's own chat or terminal is listed as a session beside its parent; a parent's sub-agents are not listed, except while picking a send target.",
     onConflict:
-      "Keep upstream's version, then render SessionRow where upstream renders CompactAgentRow with the same props. If upstream adds props to CompactAgentRow, check whether SessionRow needs them."
+      "Keep upstream's version, then render SessionRow where upstream renders CompactAgentRow with the same props, count compact rows as expanded, and in compact mode render AgentBranches of useSessionChildKeys(paneKey, children.keys, Boolean(context.targets)) instead of the CompactAgentExpansion child list. If upstream adds props to CompactAgentRow, check whether SessionRow needs them."
   },
   {
     file: 'tests/e2e/golden-journeys/golden-github-tasks-clear-search.spec.ts',
@@ -222,6 +228,12 @@ const HOOKS = [
     file: 'src/renderer/src/i18n/locales/en.json',
     contains: ['"passero": {', '"newSession": "New session"'],
     why: 'Strings for the Passero sidebar (passero.sidebar.*).',
+    onConflict: "Keep upstream's version and add the passero block back at the end."
+  },
+  {
+    file: 'src/renderer/src/i18n/locales/zh-Hant.json',
+    contains: ['"newSession": "新會話"', '"newChat": "新對話"'],
+    why: 'Traditional Chinese strings for the Passero sidebar (passero.sidebar.*).',
     onConflict: "Keep upstream's version and add the passero block back at the end."
   },
   {
