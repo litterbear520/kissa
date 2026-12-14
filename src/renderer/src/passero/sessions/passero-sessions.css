@@ -98,12 +98,6 @@
   display: none;
 }
 
-@media (hover: none) {
-  [data-passero-session-row-actions] {
-    opacity: 1;
-  }
-}
-
 [data-passero-session-row-icon] {
   display: inline-flex;
   flex-shrink: 0;
@@ -158,12 +152,12 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  opacity: 0;
 }
 
-[data-passero-session-row]:hover [data-passero-session-row-actions],
-[data-passero-session-row]:focus-within [data-passero-session-row-actions] {
-  opacity: 1;
+@media (hover: hover) {
+  [data-passero-session-row]:not(:hover, :focus-within) [data-passero-session-row-actions] {
+    opacity: 0;
+  }
 }
 
 [data-passero-session-row-resume] {

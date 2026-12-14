@@ -35,6 +35,9 @@ export function SessionsViewMenu({
 }): React.JSX.Element {
   const t = useTranslate()
   const { ungrouped, setUngrouped } = useContext(SessionsPageStateContext)
+  // The page's default is No grouping; the vault counts Project as its default.
+  const adjustmentCount =
+    header.adjustmentCount - (header.group === 'project' ? 0 : 1) + (ungrouped ? 0 : 1)
   const allAgentsSelected = header.agents.length === AI_VAULT_AGENTS.length
   const noAgentsSelected = header.agents.length === 0
   const { sort, searchSort, setSort, setSearchSort } = usePersistedAiVaultViewOptions()
@@ -55,12 +58,12 @@ export function SessionsViewMenu({
           )}
         >
           <ListFilter className="size-3" />
-          {header.adjustmentCount > 0 ? (
+          {adjustmentCount > 0 ? (
             <span
               aria-hidden
               className="absolute -right-1 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-medium leading-none text-primary-foreground"
             >
-              {header.adjustmentCount}
+              {adjustmentCount}
             </span>
           ) : null}
         </Button>
@@ -94,9 +97,9 @@ export function SessionsViewMenu({
           <DropdownMenuSubTrigger>
             {t('auto.components.right.sidebar.AiVaultPanelControls.agents', 'Agents')}
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
+          <DropdownMenuSubContent scrollable>
             <div className="flex items-center justify-between px-2 py-1">
-              <span className="text-[11px] font-semibold text-muted-foreground">
+              <span className="text-2xs font-semibold text-muted-foreground">
                 {t('auto.components.right.sidebar.AiVaultPanelControls.agents', 'Agents')}
               </span>
               <div className="flex items-center gap-1">
@@ -190,7 +193,7 @@ export function SessionsViewMenu({
             />
           </>
         )}
-        {header.adjustmentCount > 0 ? (
+        {adjustmentCount > 0 ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem

@@ -97,8 +97,11 @@ export function RecentSessions(): React.JSX.Element {
 
   const open = (session: AiVaultSession): void => {
     if (panes.getOriginalPaneTarget(session) || panes.isStructuredSessionOpen(session)) {
-      useAppStore.getState().setActiveView('terminal')
-      void panes.jumpToOriginalPane(session)
+      void panes.jumpToOriginalPane(session).then((opened) => {
+        if (opened) {
+          useAppStore.getState().setActiveView('terminal')
+        }
+      })
       return
     }
     const { resumeWorktreeId } = resolveAiVaultSessionRowChatActions({

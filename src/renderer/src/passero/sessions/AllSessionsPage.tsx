@@ -18,7 +18,23 @@ import {
 import './passero-sessions.css'
 
 let scopeChosen = false
-let ungroupedChoice = true
+const UNGROUPED_KEY = 'passero.sessions.ungrouped'
+
+function readUngrouped(): boolean {
+  try {
+    return localStorage.getItem(UNGROUPED_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
+
+function saveUngrouped(ungrouped: boolean): void {
+  try {
+    localStorage.setItem(UNGROUPED_KEY, String(ungrouped))
+  } catch {
+    // Without storage the choice lasts until the page closes.
+  }
+}
 
 const leaveForWorkspace = (): void => useAppStore.getState().setActiveView('terminal')
 
@@ -26,14 +42,14 @@ export default function AllSessionsPage(): React.JSX.Element {
   const t = useTranslate()
   const panelRef = useRef<AiVaultPanelHandle>(null)
   const [status, setStatus] = useState<SessionsWorkspaceStatus>('active')
-  const [ungrouped, setUngroupedState] = useState(ungroupedChoice)
+  const [ungrouped, setUngroupedState] = useState(readUngrouped)
   const pageState = useMemo(
     () => ({
       status,
       setStatus,
       ungrouped,
       setUngrouped: (next: boolean) => {
-        ungroupedChoice = next
+        saveUngrouped(next)
         setUngroupedState(next)
       }
     }),

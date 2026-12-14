@@ -32,11 +32,19 @@ import { splitWorktreeIdForFilesystem } from '../../../../shared/worktree/id'
 import type { AiVaultSessionWorktreeInfo } from '../../../../shared/ai-vault/session-display/ai-vault-session-worktree'
 import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import { useAppStore } from '@/store/index'
-import { leaveWhenUserOpens } from './sessions-page'
+import { openAiVaultSessionLogInOrca } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-session-log-open'
 
 type SessionRowProps = React.ComponentProps<typeof VaultSessionRow>
 
 const leaveForWorkspace = (): void => useAppStore.getState().setActiveView('terminal')
+
+function openLogThenShowWorkspace(session: AiVaultSession): void {
+  void openAiVaultSessionLogInOrca(session).then((opened) => {
+    if (opened && useAppStore.getState().activeView === 'sessions') {
+      leaveForWorkspace()
+    }
+  })
+}
 
 function thenShowWorkspace<Args extends unknown[]>(
   action: (...args: Args) => void
@@ -82,16 +90,16 @@ export function SessionPageRow(props: SessionRowProps): React.JSX.Element {
   } = props
   const t = useTranslate()
   const onResume = thenShowWorkspace(props.onResume)
-  const onJumpToOriginalPane = thenShowWorkspace(props.onJumpToOriginalPane)
-  const onJumpToWorktree = thenShowWorkspace(props.onJumpToWorktree)
+  const { onJumpToOriginalPane, onJumpToWorktree } = props
   const onResumeInNewChat = thenShowWorkspace(props.onResumeInNewChat)
   const onResumeInNewCli = thenShowWorkspace(props.onResumeInNewCli)
   const onResumeInWorktree = thenShowWorkspace(props.onResumeInWorktree)
   const onResumeInNewTab = thenShowWorkspace(props.onResumeInNewTab)
-  const onOpenLog = thenShowWorkspace(props.onOpenLog)
+  const onOpenLog = props.onOpenLog && ((): void => openLogThenShowWorkspace(session))
   const subagents = subagentResume && {
     ...subagentResume,
-    onResume: thenShowWorkspace(subagentResume.onResume)
+    onResume: thenShowWorkspace(subagentResume.onResume),
+    onOpenLog: openLogThenShowWorkspace
   }
   const resumeLabel = isAntigravityReferenceSession(session)
     ? t('aiVault.continueInCli', 'Continue in CLI')
@@ -200,12 +208,13 @@ export function SessionPageRow(props: SessionRowProps): React.JSX.Element {
                   <button
                     type="button"
                     data-passero-session-row-resume=""
+                    aria-label={resumeLabel}
                     onClick={(event) => {
                       event.stopPropagation()
                       onResume()
                     }}
                   >
-                    {resumeLabel}
+                    {t('passero.sessions.resume', 'Resume')}
                     <ArrowRight className="size-3.5" />
                   </button>
                 ) : null}
@@ -223,7 +232,7 @@ export function SessionPageRow(props: SessionRowProps): React.JSX.Element {
             </div>
           </div>
           {detailsExpanded ? (
-            <div data-passero-session-row-details="" onClickCapture={leaveWhenUserOpens}>
+            <div data-passero-session-row-details="">
               <SessionInlineDetails
                 id={detailsId}
                 session={session}

@@ -34945,7 +34945,8 @@
       "archived": "Archived",
       "allAgents": "All agents",
       "sortBy": "Sort by",
-      "noGrouping": "No grouping"
+      "noGrouping": "No grouping",
+      "resume": "Resume"
     }
   }
 }

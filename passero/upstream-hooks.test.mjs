@@ -268,6 +268,16 @@ const HOOKS = [
       "Keep upstream's version, then add the Header, workspaceStatus and sessionsPage props and the handle's setScope back."
   },
   {
+    file: 'src/renderer/src/components/right-sidebar/ai-vault/session-list/AiVaultSessionSubagents.tsx',
+    contains: [
+      'onOpenLog?: (session: AiVaultSession) => void',
+      'if (resume?.onOpenLog) {\n                resume.onOpenLog(session)'
+    ],
+    why: "On the All sessions page a sub-agent's View Log opens the log and then shows the workspace it opened in; SessionPageRow passes that through the sub-agent actions.",
+    onConflict:
+      "Keep upstream's version, then add the optional onOpenLog to AiVaultSubagentResumeActions and call it from the sub-agent View Log button when it is set, falling back to openAiVaultSessionLogInOrca."
+  },
+  {
     file: 'src/renderer/src/components/right-sidebar/ai-vault/session-list/AiVaultVirtualRow.tsx',
     contains: [
       "import { SessionRowSwitch } from '@/passero/sessions/SessionRowSwitch'",

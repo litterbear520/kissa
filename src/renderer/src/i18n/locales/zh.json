@@ -34942,7 +34942,8 @@
       "archived": "已归档",
       "allAgents": "全部 agent",
       "sortBy": "排序方式",
-      "noGrouping": "不分组"
+      "noGrouping": "不分组",
+      "resume": "恢复"
     }
   }
 }
