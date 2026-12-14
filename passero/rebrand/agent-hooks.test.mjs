@@ -9,10 +9,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { runRules } from './rebrand.mjs'
 import { RULES } from './rules.mjs'
 
-// Loads upstream's TypeScript twice: as official Orca ships it, and with Passero's agent-hook rules applied.
+// Loads upstream's TypeScript twice: as official Orca ships it, and with Passero's rules applied.
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const HOOK_RULES = RULES.filter((rule) => rule.id.startsWith('agent-hook-'))
-const { results, rewritten } = runRules(REPO, HOOK_RULES)
+const { rewritten } = runRules(REPO, RULES)
 const PROCESS_HOST = '@orca/process-host/'
 
 registerHooks({
@@ -46,7 +45,8 @@ for (const tree of ['orca', 'passero']) {
   app[tree] = {
     ...(await load(tree, `${COMMANDS}/managed-hook-command-ownership.ts`)),
     ...(await load(tree, `${COMMANDS}/runtime-home-hook-command.ts`)),
-    ...(await load(tree, 'src/main/codex/hooks/definitions/codex-hook-command-form.ts'))
+    ...(await load(tree, 'src/main/codex/hooks/definitions/codex-hook-command-form.ts')),
+    ...(await load(tree, 'src/main/uninstall/orca-install-identity.ts'))
   }
 }
 
@@ -69,10 +69,6 @@ const ORCA_LITERALS = [
   "$scriptPath = Join-Path $env:USERPROFILE '.orca\\agent-hooks\\claude-hook.cmd'; if (Test-Path -LiteralPath $scriptPath -PathType Leaf) { & $scriptPath; exit $LASTEXITCODE }; [Console]::In.ReadToEnd() | Out-Null; Write-Output '{}'; exit 0"
 ]
 const PASSERO_LITERALS = ORCA_LITERALS.map((command) => command.replace(/\.orca([\\/]+)agent-hooks/, '.passero$1hooks'))
-
-test('the agent-hook rules match their expected counts', () => {
-  assert.deepEqual(results.filter((result) => !result.ok).map((result) => result.rule.id), [])
-})
 
 test("Passero owns its own hook entries and never official Orca's", () => {
   for (const name of ['claude', 'claudeCompact']) {
@@ -128,4 +124,46 @@ test('each app runs its Codex hook script only in its own terminals', { skip: pr
   assert.equal(runsScript(passero.codex, scratch, passeroTerminal), true)
   assert.equal(runsScript(orca.codex, scratch, passeroTerminal), false)
   assert.equal(runsScript(passero.codex, scratch, orcaTerminal), false)
+})
+
+const ORCA_INSTALLS = [
+  '/opt/homebrew/Caskroom/orca',
+  'C:\\Users\\u\\AppData\\Local\\Programs\\Orca\\Orca.exe',
+  '/opt/Orca/orca-ide'
+]
+const PASSERO_INSTALLS = ['C:\\Program Files\\Passero\\Passero.exe', '/opt/Passero/passero']
+const machine = (installed) => ({
+  homeDir: '/Users/u',
+  env: { LOCALAPPDATA: 'C:\\Users\\u\\AppData\\Local', ProgramFiles: 'C:\\Program Files', APPIMAGE: '/home/u/Passero.AppImage' },
+  isPackaged: true,
+  linuxPackageType: null,
+  exists: async (path) => installed.includes(path),
+  listDir: async (dir) => (dir === '/Applications' ? installed.filter((name) => name.endsWith('.app')) : []),
+  readText: async (path) =>
+    path.endsWith('Orca.app/Contents/Info.plist')
+      ? '<string>com.stablyai.orca</string>'
+      : path.endsWith('Passero 2.app/Contents/Info.plist')
+        ? '<string>com.litterbear520.passero</string>'
+        : null
+})
+const PLATFORMS = {
+  darwin: '/Applications/Passero.app/Contents/MacOS/Passero',
+  win32: 'C:\\Users\\u\\AppData\\Local\\Programs\\Passero\\Passero.exe',
+  linux: '/home/u/Passero.AppImage'
+}
+const identity = (tree, platform, installed) =>
+  app[tree].resolveOrcaInstallIdentity({ ...machine(installed), platform, exePath: PLATFORMS[platform] })
+
+test("uninstall treats only another Passero as sharing its hooks and never offers Orca's Homebrew cask", async () => {
+  for (const platform of Object.keys(PLATFORMS)) {
+    const withOrca = await identity('passero', platform, [...ORCA_INSTALLS, 'Orca.app'])
+    assert.equal(withOrca.otherOrcaBuildName, null, `${platform}: official Orca is not another Passero`)
+    assert.equal(withOrca.removeAppCommand, null, `${platform}: no command that removes Orca`)
+    const withOrcaUnbranded = await identity('orca', platform, [...ORCA_INSTALLS, 'Orca.app'])
+    assert.notEqual(withOrcaUnbranded.otherOrcaBuildName, null, `${platform}: upstream sees Orca`)
+  }
+  const seen = await Promise.all(
+    Object.keys(PLATFORMS).map(async (platform) => (await identity('passero', platform, [...PASSERO_INSTALLS, 'Passero 2.app'])).otherOrcaBuildName)
+  )
+  assert.deepEqual(seen, ['Passero 2', 'Passero in C:\\Program Files\\Passero', 'Passero (system package)'])
 })

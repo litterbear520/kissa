@@ -58,8 +58,7 @@ export const RULES = [
       'native/**/*.swift',
       'config/**/*.{cjs,mjs,ts,sh}',
       ...NOT_TESTS,
-      '!config/electron-builder.config.cjs',
-      '!src/main/uninstall/orca-install-identity.ts'
+      '!config/electron-builder.config.cjs'
     ],
     find: /com\.stablyai\.orca/g,
     replace: IDENTITY.appId,
@@ -75,8 +74,7 @@ export const RULES = [
       'native/**/*.rs',
       'resources/linux/**',
       'config/scripts/**/*.{cjs,mjs}',
-      ...NOT_TESTS,
-      '!src/main/uninstall/orca-install-identity.ts'
+      ...NOT_TESTS
     ],
     // The lookbehind keeps the App Store link (apps.apple.com/app/orca-ide/...) pointing at Orca's mobile app.
     find: /(?<!app\/)\borca-ide\b/g,
@@ -103,13 +101,14 @@ export const RULES = [
       'src/main/speech/openai-api-key-store.ts',
       'src/main/runtime/terminal/launch/claude-agent-teams-shim-env.ts',
       'src/main/daemon/admission/host-terminal-policy.ts',
-      'src/main/minimax/minimax-cookie-store.ts'
+      'src/main/minimax/minimax-cookie-store.ts',
+      'src/main/uninstall/orca-uninstall-cleanup.ts'
     ],
-    find: /(join\((?:homedir\(\)|home|homePath|paths\.home), )'\.orca'/g,
+    find: /(join\((?:homedir\(\)|home|homePath|paths\.home|host\.homeDir), )'\.orca'(?!,\s*'agent-hooks')/g,
     replace: (_match, head) => `${head}${quote(IDENTITY.homeDirName)}`,
-    expect: { exact: 19 },
+    expect: { exact: 20 },
     onConflict:
-      'A local state file moved; point the rule at its new path. Agent-hook paths stay on ~/.orca on purpose.'
+      'A local state file moved; point the rule at its new path. The uninstall cleanup removes ~/.passero only when it is empty. The Claude theme-sync lock (managed-hook-install-lock.ts) stays in ~/.orca on purpose, so the two apps never edit ~/.claude/settings.json at the same moment.'
   },
   {
     id: 'data-dir-name-copies',
@@ -191,12 +190,13 @@ export const RULES = [
       'resources/linux/packaging/after-install.sh',
       'resources/linux/packaging/after-remove.sh',
       'src/main/cli/installation/cli-command-inspection.ts',
-      'src/main/orcad/browser-providers/orcad-browser-provider.ts'
+      'src/main/orcad/browser-providers/orcad-browser-provider.ts',
+      'src/main/uninstall/orca-install-identity.ts'
     ],
     find: /\/opt\/(?:Orca|orca-ide|orca)\b/g,
     replace: (match) =>
       match === '/opt/Orca' ? `/opt/${IDENTITY.productName}` : `/opt/${IDENTITY.packageName}`,
-    expect: { exact: 9 },
+    expect: { exact: 10 },
     onConflict: 'An install folder list changed; Passero\'s package scripts must not touch /opt/Orca or /opt/orca.'
   },
   {
@@ -471,18 +471,19 @@ export const RULES = [
     onConflict: 'The install lock moved; the installer and the app must both use %LOCALAPPDATA%\\Passero\\install.lock.'
   },
   {
-    id: 'nsis-keep-hooks-for-official-orca',
-    why: 'Passero and official Orca write identical entries for the shared ~/.orca/agent-hooks scripts, and the uninstaller only sees installs with Passero\'s own app id. Uninstalling Passero must keep the entries while official Orca is installed.',
-    files: ['config/nsis/orca-installer-hooks.nsh'],
-    find: `    \${if} $1 == "none"
-      nsExec::Exec '"$INSTDIR\\\${APP_EXECUTABLE_FILENAME}" --orca-uninstall-remove-agent-hooks'`,
-    replace: `    \${if} \${FileExists} "$PROFILE\\AppData\\Local\\Programs\\${UPSTREAM.productName}\\${UPSTREAM.productName}.exe"
-    \${orIf} \${FileExists} "$PROGRAMFILES64\\${UPSTREAM.productName}\\${UPSTREAM.productName}.exe"
-      DetailPrint "Official ${UPSTREAM.productName} is installed; keeping the shared agent hook entries."
-    \${elseIf} $1 == "none"
-      nsExec::Exec '"$INSTDIR\\\${APP_EXECUTABLE_FILENAME}" --orca-uninstall-remove-agent-hooks'`,
-    expect: { exact: 1 },
-    onConflict: 'Upstream moved the hook removal in its uninstaller; keep it from running while official Orca is installed.'
+    id: 'install-identity-other-build',
+    why: 'Uninstall looks for another Passero install, which would share ~/.passero/hooks, and never offers brew uninstall for Orca\'s casks.',
+    files: ['src/main/uninstall/orca-install-identity.ts'],
+    ...swaps([
+      ["'Programs', 'Orca')", `'Programs', ${quote(IDENTITY.productName)})`],
+      ["ProgramFiles, 'Orca')", `ProgramFiles, ${quote(IDENTITY.productName)})`],
+      ["'Orca.exe'", quote(`${IDENTITY.windowsExecutable}.exe`)],
+      ['`Orca in ', `\`${IDENTITY.productName} in `],
+      ["'Orca (system package)'", quote(`${IDENTITY.productName} (system package)`)],
+      ["const ORCA_CASKS = ['orca', 'orca@rc']", 'const ORCA_CASKS: string[] = []']
+    ]),
+    expect: { exact: 6 },
+    onConflict: 'Upstream changed how uninstall finds other builds; it must look for Passero installs only and offer no Homebrew cask.'
   },
   {
     id: 'skills-source-commit',
@@ -720,10 +721,6 @@ export const LEFTOVERS = [
     files: [...SOURCE, '!config/reliability-gates.jsonc'],
     pattern: /com\.stablyai\.orca/,
     allow: [
-      {
-        file: 'src/main/uninstall/orca-install-identity.ts',
-        reason: 'Passero\'s uninstall must still see official Orca so it keeps the shared agent hooks.'
-      },
       {
         file: 'config/electron-builder.config.cjs',
         reason: 'appId is overridden by passero/electron-builder.passero.config.cjs.'

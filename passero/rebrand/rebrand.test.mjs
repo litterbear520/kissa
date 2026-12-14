@@ -49,7 +49,7 @@ test('check fails and names the rule when upstream moves its target text', () =>
 
 test('multi-line rules also match a Windows checkout with CRLF line endings', () => {
   const nsis = 'config/nsis/orca-installer-hooks.nsh'
-  const ids = ['nsis-no-kill-orca-daemon', 'nsis-keep-hooks-for-official-orca', 'nsis-uninstall-no-early-shell-refresh']
+  const ids = ['nsis-no-kill-orca-daemon', 'nsis-uninstall-no-early-shell-refresh']
   const root = copyIntoScratch('crlf', [nsis])
   writeFileSync(join(root, nsis), readFileSync(join(root, nsis), 'utf8').replace(/\r?\n/g, '\r\n'))
 
@@ -60,7 +60,6 @@ test('multi-line rules also match a Windows checkout with CRLF line endings', ()
   const text = readFileSync(join(root, nsis), 'utf8')
   assert.doesNotMatch(text, /orca-terminal-daemon\.exe/)
   assert.equal(text.match(/SHChangeNotify/g).length, 1)
-  assert.match(text, /\$\{orIf\} \$\{FileExists\} "\$PROGRAMFILES64\\Orca\\Orca\.exe"\r\n/)
   assert.doesNotMatch(text, /[^\r]\n/)
 })
 

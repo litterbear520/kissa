@@ -39,8 +39,6 @@ const FOREGROUND = { ORCA_BACKGROUND_LAUNCH: '' }
 
 const orcaSetup = await downloadOfficialInstaller()
 const orca = install(orcaSetup, UPSTREAM.productName)
-const orcaExePasseroChecks = join(process.env.LOCALAPPDATA, 'Programs', UPSTREAM.productName, `${UPSTREAM.productName}.exe`)
-checks.equal("official Orca sits where Passero's uninstaller looks for it", orcaExePasseroChecks.toLowerCase(), orca.exe.toLowerCase())
 const orcaData = join(appData, UPSTREAM.packageName)
 const orcaLaunch = await launchUntil({ command: orca.exe, env: FOREGROUND, readyPaths: [orcaData], logDir: work })
 killProcessesUnder(orca.dir)
@@ -53,7 +51,12 @@ writeFileSync(
   `${JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: ORCA_CLAUDE_HOOK, shell: 'powershell', timeout: 10 }] }] } }, null, 2)}\n`
 )
 const orcaHookEntries = sharedHookEntries()
+// Seeded so the folder is never empty; Passero must leave every file here byte for byte.
+const orcaHooks = join(process.env.USERPROFILE, UPSTREAM.homeDirName, 'agent-hooks')
+mkdirSync(orcaHooks, { recursive: true })
+if (!existsSync(join(orcaHooks, 'claude-hook.cmd'))) writeFileSync(join(orcaHooks, 'claude-hook.cmd'), '@echo off\r\nexit /b 0\r\n')
 const before = {
+  hooks: snapshotTree(orcaHooks, { byContent: true }),
   data: snapshotTree(orcaData),
   install: snapshotTree(orca.dir),
   registry: orcaRegistry()
@@ -82,6 +85,7 @@ checkCarriesIcon(checks, passero.dir, appIconName(256))
 checks.ok(`${IDENTITY.productName}.exe carries the kit's icon`, readFileSync(passero.exe).includes(largestIcoFrame(iconFile('passero.ico'))), 'the 256 px frame of passero.ico', 'not found')
 compare('Orca data folder unchanged after Passero ran', diffSnapshots(before.data, snapshotTree(orcaData)))
 compare('Orca registry classes unchanged after Passero ran', diffLines(before.registry, orcaRegistry()))
+compare('Orca agent hook scripts unchanged after Passero ran', diffSnapshots(before.hooks, snapshotTree(orcaHooks, { byContent: true })))
 
 const orcaAgain = runDetached(orca.exe)
 // Orca gives the daemon host 60 s to start.
@@ -102,6 +106,8 @@ const describe = (list) => list.map(processKey).join(', ') || 'none'
 console.log(`Watching Orca's long-lived processes: ${describe(watched)}`)
 checks.ok('official Orca runs again', watched.some(({ pid }) => pid === orcaAgain.pid), `main process ${orcaAgain.pid}`, 'not running')
 checks.ok('official Orca starts its daemon host', daemon.some(isDaemonOrca), `an Orca.exe under ${daemonHosts} within 60 s`, 'no daemon host to watch')
+// Official Orca has run again and may refresh its own scripts; only the uninstall is measured here.
+const hooksBeforeUninstall = snapshotTree(orcaHooks, { byContent: true })
 await uninstall(passero)
 const survivors = new Set([...processesUnder(orca.dir), ...processesUnder(daemonHosts)].map(processKey))
 const stopped = watched.filter((member) => !survivors.has(processKey(member)))
@@ -110,6 +116,7 @@ compare('Orca install folder unchanged after Passero came and went', diffSnapsho
 compare('Orca registry classes unchanged after Passero was uninstalled', diffLines(before.registry, orcaRegistry()))
 checks.ok('Passero is gone after uninstall', !existsSync(passero.exe), `${passero.exe} removed`, 'still there')
 compare('Orca agent hook entries kept after Passero was uninstalled', diffLines(orcaHookEntries.join('\n'), sharedHookEntries().join('\n')))
+compare('Orca agent hook scripts unchanged after Passero was uninstalled', diffSnapshots(hooksBeforeUninstall, snapshotTree(orcaHooks, { byContent: true })))
 orcaAgain.kill()
 killProcessesUnder(orca.dir)
 

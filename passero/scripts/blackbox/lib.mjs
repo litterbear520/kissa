@@ -180,16 +180,19 @@ export function powershell(script) {
   return run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { timeout: 120_000 })
 }
 
-export function snapshotTree(dir) {
+// byContent compares file bytes, for folders whose owner may rewrite identical files.
+export function snapshotTree(dir, { byContent = false } = {}) {
   if (!existsSync(dir)) {
     return null
   }
   const snapshot = new Map()
+  const state = (path, stat) =>
+    stat.isDirectory() ? 'dir' : byContent ? `sha256 ${sha256(readFileSync(path))}` : `${stat.size} bytes, mtime ${stat.mtimeMs}`
   const walk = (path) => {
     for (const name of readdirSync(path)) {
       const child = join(path, name)
       const stat = lstatSync(child)
-      snapshot.set(relative(dir, child), stat.isDirectory() ? 'dir' : `${stat.size} bytes, mtime ${stat.mtimeMs}`)
+      snapshot.set(relative(dir, child), state(child, stat))
       if (stat.isDirectory()) {
         walk(child)
       }
@@ -221,12 +224,7 @@ export function diffSnapshots(before, after) {
 
 export function checkOrcaHomeUntouched(checks, home, UPSTREAM) {
   const found = entries(join(home, UPSTREAM.homeDirName))
-  checks.ok(
-    `~/${UPSTREAM.homeDirName} holds nothing but agent-hooks/ (${home})`,
-    found === null || found.every((name) => name === 'agent-hooks'),
-    'missing, or only agent-hooks',
-    found === null ? 'missing' : found.join(', ')
-  )
+  checks.ok(`Passero creates no ~/${UPSTREAM.homeDirName} (${home})`, found === null, 'missing', found?.join(', '))
 }
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.icns', '.ico', '.svg', '.webp'])
