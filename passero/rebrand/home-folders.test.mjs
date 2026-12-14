@@ -2,16 +2,16 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, posix, win32 } from 'node:path'
 import { after, test } from 'node:test'
 import { importFromTree, REPO, rewritten } from './tree-loader.mjs'
 
-// For a module whose imports cannot load here (npm packages are not installed), runs one self-contained
-// exported function from the tree apply would write.
-function appliedFunction(file, name) {
+// For a module whose imports cannot load here (npm packages are not installed), runs one exported function
+// from the tree apply would write, with the values it imports passed in.
+function appliedFunction(file, name, imports = {}) {
   const text = rewritten.get(file) ?? readFileSync(join(REPO, file), 'utf8')
   const source = new RegExp(`^export function ${name}\\([\\s\\S]*?^\\}`, 'm').exec(text)[0].replace(/^export /, '')
-  return new Function(`${stripTypeScriptTypes(source)}\nreturn ${name}`)()
+  return new Function(...Object.keys(imports), `${stripTypeScriptTypes(source)}\nreturn ${name}`)(...Object.values(imports))
 }
 
 const scratch = mkdtempSync(join(tmpdir(), 'passero-home-folders-'))
@@ -40,6 +40,30 @@ test('new projects and workspaces default to ~/passero, and the project dialog s
     const parent = dialog.getDefaultCreateProjectParent(home)
     assert.match(parent, /[\\/]passero[\\/]projects$/)
     assert.equal(dialog.formatCreateProjectParentSummary({ parent, defaultParent: parent }), '~/passero/projects', home)
+  }
+})
+
+test('a person upgrading from a Passero that defaulted to ~/orca/workspaces is offered ~/passero/projects for a new project, and a folder they picked stays', async () => {
+  const getDefaultWorkspaceDir = appliedFunction('src/shared/orca-profiles/constants.ts', 'getDefaultWorkspaceDir')
+  const imports = {
+    ...(await importFromTree('passero', 'src/shared/file-access/cross-platform-path.ts')),
+    ...(await importFromTree('passero', 'src/shared/execution-host/execution-host.ts')),
+    ...(await importFromTree('passero', 'src/shared/execution-host/host-setting-overrides.ts')),
+    getDefaultWorkspaceDir
+  }
+  for (const [home, path] of [['/Users/u', posix], ['C:\\Users\\u', win32]]) {
+    const parent = appliedFunction('src/main/runtime/repositories/default-create-project-parent.ts', 'getDefaultCreateProjectParent', {
+      ...imports,
+      homedir: () => home,
+      join: path.join,
+      isAbsolute: path.isAbsolute
+    })
+    const suggested = path.join(home, 'passero', 'projects')
+    assert.equal(parent({ workspaceDir: path.join(home, 'orca', 'workspaces') }), suggested, `${home} stored the old default`)
+    assert.equal(parent({ workspaceDir: getDefaultWorkspaceDir(home) }), suggested, `${home} has the new default`)
+    assert.equal(parent({}), suggested, `${home} has no workspace folder`)
+    const picked = path.join(home, 'code')
+    assert.equal(parent({ workspaceDir: picked }), picked, `${home} picked a folder`)
   }
 })
 

@@ -851,6 +851,18 @@ export const RULES = [
     onConflict: 'A default project or workspace folder moved; Passero\'s defaults and the code that recognizes them must use ~/passero, never ~/orca.'
   },
   {
+    id: 'old-default-project-suggestion',
+    why: 'Passero stores the whole settings object, so a person who used Passero before its defaults moved has ~/orca/workspaces stored as the workspace folder. Create project treats that old default like the untouched new one and suggests ~/passero/projects; the stored folder is not migrated, so existing workspaces stay where they are.',
+    files: ['src/main/runtime/repositories/default-create-project-parent.ts'],
+    find: '    normalizeRuntimePathForComparison(getDefaultWorkspaceDir(home))\n',
+    replace:
+      '    normalizeRuntimePathForComparison(getDefaultWorkspaceDir(home)) ||\n' +
+      '    normalizeRuntimePathForComparison(configured) ===\n' +
+      "    normalizeRuntimePathForComparison(join(home, 'orca', 'workspaces'))\n",
+    expect: { exact: 1 },
+    onConflict: 'The untouched-default check for Create project moved; a stored <home>/orca/workspaces must still count as the untouched default.'
+  },
+  {
     id: 'wsl-hook-relay-home',
     why: 'In a WSL distro Passero\'s hook relay, its endpoint files, plugin overlays and browser relay live in ~/.passero-wsl and ~/.passero-relay, so official Orca\'s relay in the same distro never overwrites Passero\'s endpoint file or removes its relay versions.',
     files: [
@@ -1024,7 +1036,7 @@ export const RETIRED_HOME_NAMES = new RegExp(
 
 // What passero/rebrand/home-names.mjs may still find in the applied tree, and why each can keep an Orca name.
 // Each group names the files it covers, so a new upstream write in another file fails the leftovers check.
-// The first four groups are names Passero and official Orca still share on purpose or until a later change;
+// The first five groups are names Passero and official Orca still share on purpose or until a later change;
 // every other group never reaches the user's home.
 const WSL_AND_REMOTE_DATA = [
   'src/main/managed-server/**',
@@ -1118,6 +1130,12 @@ export const HOME_NAME_ALLOW = [
     reason: 'Not separated yet (ticket 12): the server, CLI and Codex and Claude account data that Passero keeps in an SSH host\'s or a WSL distro\'s home (~/.orca-remote, ~/.orca, ~/.orca-<machine key>, ~/.local/share/orca, ~/.cache/orca), and the screens that name ~/.orca-remote. Moving them moves an existing Passero server and its pairing key, so it is its own change, tested on a real SSH host and WSL distro.',
     files: WSL_AND_REMOTE_DATA,
     names: ['.orca-remote', '.orca', '.orca-', 'orca', 'orca-wsl-bridge', 'managed by Orca', 'orca-wsl-distro-holder', '.orca-upload-', 'orca-script-', 'orca-relay-', '.orca-fence-owner', 'orca-wsl-hosts-kept-for-peers', 'orca-wsl-host-wake']
+  },
+  {
+    id: 'old-default-folders',
+    reason: 'Read, never created: ~/orca/workspaces was Passero\'s default workspace folder before it moved to ~/passero, so an upgraded Passero still recognizes it as its own old default.',
+    files: ['src/main/runtime/repositories/default-create-project-parent.ts'],
+    names: ['orca']
   },
   {
     id: 'bundled-skill-text',
