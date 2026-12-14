@@ -115,15 +115,14 @@ const HOOKS = [
       "Keep upstream's version, then draw PasseroMark with the same classes where it draws resources/logo.svg, and drop the logo import."
   },
   {
-    file: 'src/renderer/src/lib/workspace/activation/worktree-activation.ts',
+    file: 'src/renderer/src/lib/workspace/activation/initial-surface/worktree-initial-terminal-seeding.ts',
     contains: [
-      "import { withPasseroEmptyOpen } from '@/passero/home/empty-workspace-policy'",
-      'opts = withPasseroEmptyOpen(workspaceKey, opts)',
-      'opts = withPasseroEmptyOpen(worktreeId, opts)'
+      "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
+      '!(opts?.seedUserDefaultSurface === true && passeroKeepsEmptyWorkspaces()) &&'
     ],
-    why: 'On desktop, opening an empty workspace from the sidebar or a shortcut no longer seeds a terminal or the default agent chat; the empty workspace shows the new chat page. Opens that chose an agent, startup, setup or default tabs keep their surfaces.',
+    why: 'On desktop, a plain user open of an empty workspace (sidebar, keyboard, palette) no longer seeds a bare terminal or the default agent chat; the workspace shows the new chat page. Startup, setup, issue commands and default tabs still open, and creates that chose Blank Terminal keep their terminal because they do not pass seedUserDefaultSurface.',
     onConflict:
-      "Keep upstream's version, then in both activateAndRevealFolderWorkspaceWithOutcome and activateAndRevealWorktreeWithOutcome reassign opts through withPasseroEmptyOpen right before activationProvidesInitialSurface(opts) is read, after the pending-creation early return."
+      "Keep upstream's version, then put !(opts?.seedUserDefaultSurface === true && passeroKeepsEmptyWorkspaces()) first in shouldAutoCreate. If upstream renames seedUserDefaultSurface, gate on whatever marks a deliberate user open with no surface choice."
   },
   {
     file: 'src/renderer/src/components/terminal/workspace-mounting/use-terminal-startup-activation.ts',
@@ -184,9 +183,14 @@ const HOOKS = [
   },
   {
     file: 'src/renderer/src/components/onboarding/landing/Landing.tsx',
-    contains: ['export function GitHubStarButton(', 'export function PreflightBanner('],
-    why: 'The new chat page reuses the landing preflight banner and GitHub star button.',
-    onConflict: "Keep upstream's version, then export GitHubStarButton and PreflightBanner again."
+    contains: [
+      'export function GitHubStarButton(',
+      'export function LandingPreflight(',
+      '<LandingPreflight />'
+    ],
+    why: 'The new chat page reuses the landing GitHub star button and the preflight banner. LandingPreflight keeps the active-host probe inside Landing.tsx, where the focus-read baseline already counts it.',
+    onConflict:
+      "Keep upstream's version, then export GitHubStarButton, and wrap the useLandingPreflightRuntime call and its PreflightBanner in an exported LandingPreflight component that Landing renders."
   },
   {
     file: 'src/renderer/src/components/agent/AgentLaunchPromptComposer.tsx',

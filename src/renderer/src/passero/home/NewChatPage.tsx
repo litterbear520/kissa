@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { PasseroMark } from '@/passero/brand/PasseroMark'
-import { GitHubStarButton, PreflightBanner } from '@/components/onboarding/landing/Landing'
-import { useLandingPreflightRuntime } from '@/components/onboarding/landing/landing-preflight-runtime'
+import { GitHubStarButton, LandingPreflight } from '@/components/onboarding/landing/Landing'
 import { useLandingOrcaStarState } from '@/components/onboarding/landing/landing-github-star-state'
 import { hasGitHubBackedProject } from '@/components/onboarding/landing/landing-preflight-issues'
 import {
@@ -52,7 +53,7 @@ function Greeting(): React.JSX.Element {
     <div className="mb-8 flex items-center justify-center gap-4 text-foreground">
       <PasseroMark className="size-10" />
       <h1 className="font-serif text-4xl font-normal tracking-wide whitespace-nowrap">
-        {t(greeting.key, greeting.fallback)}
+        {greeting(t)}
       </h1>
     </div>
   )
@@ -122,25 +123,15 @@ function NewWorkspaceDraft({
   const sourceWorktreeId = useAppStore(
     (state) => projectChatWorkspaceId(state, repoId) ?? undefined
   )
-  const [queued, setQueued] = useState<QueuedCreate | null>(null)
-  const { note, onNoteChange } = cardProps
+  const submitLatest = useLatestHandler(submitQuick)
+  const { onNoteChange } = cardProps
 
-  // The note is composer state: submit once it holds the prompt.
-  useEffect(() => {
-    if (queued && note === queued.note) {
-      setQueued(null)
-      void submitQuick(queued.agent, queued.options)
-    }
-  }, [queued, note, submitQuick])
-
-  const create = useCallback(
-    (next: QueuedCreate): boolean => {
-      onNoteChange(next.note)
-      setQueued(next)
-      return true
-    },
-    [onNoteChange]
-  )
+  // The note is composer state: commit it first so the submit reads the prompt.
+  const create = (next: QueuedCreate): boolean => {
+    flushSync(() => onNoteChange(next.note))
+    void submitLatest(next.agent, next.options)
+    return true
+  }
 
   const launch = (request: NewChatLaunch): boolean => {
     if (request.kind === 'terminal') {
@@ -200,38 +191,39 @@ function NewWorkspaceDraft({
         }
       }}
       plusDisabled={{ browser: true, changes: true }}
-      sendDisabled={createDisabled || cardProps.creating || queued !== null}
+      sendDisabled={createDisabled || cardProps.creating}
     />
   )
 }
 
 export function NewChatSurface({ target }: { target: NewChatTarget }): React.JSX.Element {
-  const hasRepos = useAppStore((state) => state.repos.length > 0)
-  const [place, setPlace] = useState<NewChatPlace>(() =>
-    resolveNewChatPlace(useAppStore.getState(), target)
-  )
+  // Until the user picks, follow the target as projects and workspaces load.
+  const targetRepoId = useAppStore((state) => resolveNewChatPlace(state, target).repoId)
+  const targetWorktreeId = useAppStore((state) => {
+    const { location } = resolveNewChatPlace(state, target)
+    return location.kind === 'workspace' ? location.worktreeId : null
+  })
+  const [chosen, setChosen] = useState<NewChatPlace | null>(null)
   const [mode, setMode] = useState<NewChatMode>({ kind: 'chat' })
   const [pick, setPick] = useState<AgentPick>()
-  const { preflightIssues } = useLandingPreflightRuntime()
-  const repos = useAppStore((state) => state.repos)
 
-  // Projects can load after the page: take the default one once there is one.
-  if (!place.repoId && hasRepos) {
-    setPlace(resolveNewChatPlace(useAppStore.getState(), target))
+  const { repoId, location } = chosen ?? {
+    repoId: targetRepoId,
+    location: targetWorktreeId
+      ? { kind: 'workspace' as const, worktreeId: targetWorktreeId }
+      : { kind: 'new-workspace' as const }
   }
-
-  const { repoId, location } = place
   const placeChips = (
     <>
       <ProjectChip
         repoId={repoId}
-        onChange={(next) => setPlace(projectChatPlace(useAppStore.getState(), next))}
+        onChange={(next) => setChosen(projectChatPlace(useAppStore.getState(), next))}
       />
       {repoId ? (
         <LocationChip
           repoId={repoId}
           location={location}
-          onChange={(next: NewChatLocation) => setPlace({ repoId, location: next })}
+          onChange={(next: NewChatLocation) => setChosen({ repoId, location: next })}
         />
       ) : null}
     </>
@@ -259,11 +251,9 @@ export function NewChatSurface({ target }: { target: NewChatTarget }): React.JSX
         ) : (
           <div className="flex items-center gap-1 px-1">{placeChips}</div>
         )}
-        {preflightIssues.length > 0 ? (
-          <div className="mt-6 flex justify-center">
-            <PreflightBanner issues={preflightIssues} repos={repos} />
-          </div>
-        ) : null}
+        <div className="mt-6 flex justify-center empty:hidden">
+          <LandingPreflight />
+        </div>
       </div>
     </div>
   )

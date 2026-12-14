@@ -1,49 +1,46 @@
-/** A greeting string: its i18n key and the English fallback. */
-export type Greeting = { key: string; fallback: string }
+import type { Translate } from '@/i18n/use-translate'
+
+/** One greeting, translated when shown; literal keys keep localization extraction aware of each. */
+export type Greeting = (t: Translate) => string
 
 type Slot = 'morning' | 'noon' | 'afternoon' | 'evening' | 'night'
 
-const g = (key: string, fallback: string): Greeting => ({
-  key: `passero.home.greet.${key}`,
-  fallback
-})
-
 const GREETINGS: Record<Slot, readonly Greeting[]> = {
   morning: [
-    g('goodMorning', 'Good morning'),
-    g('morning', 'Morning'),
-    g('coffee', 'Coffee and code?'),
-    g('newDay', 'A new day. Where to start?')
+    (t) => t('passero.home.greet.goodMorning', 'Good morning'),
+    (t) => t('passero.home.greet.morning', 'Morning'),
+    (t) => t('passero.home.greet.coffee', 'Coffee and code?'),
+    (t) => t('passero.home.greet.newDay', 'A new day. Where to start?')
   ],
   noon: [
-    g('goodNoon', 'Good afternoon'),
-    g('lunch', 'Had lunch yet?'),
-    g('noonBreak', 'Quick break, or keep going?')
+    (t) => t('passero.home.greet.goodNoon', 'Good afternoon'),
+    (t) => t('passero.home.greet.lunch', 'Had lunch yet?'),
+    (t) => t('passero.home.greet.noonBreak', 'Quick break, or keep going?')
   ],
   afternoon: [
-    g('goodAfternoon', 'Good afternoon'),
-    g('backAgain', 'Back at it'),
-    g('whatsNew', "What's new today?"),
-    g('keepGoing', "Let's keep going")
+    (t) => t('passero.home.greet.goodAfternoon', 'Good afternoon'),
+    (t) => t('passero.home.greet.backAgain', 'Back at it'),
+    (t) => t('passero.home.greet.whatsNew', "What's new today?"),
+    (t) => t('passero.home.greet.keepGoing', "Let's keep going")
   ],
   evening: [
-    g('goodEvening', 'Good evening'),
-    g('howWasDay', 'How was your day?'),
-    g('wrapUp', 'Time to wrap up?')
+    (t) => t('passero.home.greet.goodEvening', 'Good evening'),
+    (t) => t('passero.home.greet.howWasDay', 'How was your day?'),
+    (t) => t('passero.home.greet.wrapUp', 'Time to wrap up?')
   ],
   night: [
-    g('lateNight', "It's late"),
-    g('moonlight', 'A chat by moonlight'),
-    g('nightOwl', 'Hello, night owl'),
-    g('onYourMind', "What's on your mind tonight?")
+    (t) => t('passero.home.greet.lateNight', "It's late"),
+    (t) => t('passero.home.greet.moonlight', 'A chat by moonlight'),
+    (t) => t('passero.home.greet.nightOwl', 'Hello, night owl'),
+    (t) => t('passero.home.greet.onYourMind', "What's on your mind tonight?")
   ]
 }
 
 const WEEKDAY_MORNING: Partial<Record<number, Greeting>> = {
-  0: g('sunday', 'Writing on a Sunday?'),
-  1: g('monday', 'Happy Monday'),
-  5: g('friday', "It's Friday"),
-  6: g('weekend', 'Happy weekend')
+  0: (t) => t('passero.home.greet.sunday', 'Writing on a Sunday?'),
+  1: (t) => t('passero.home.greet.monday', 'Happy Monday'),
+  5: (t) => t('passero.home.greet.friday', "It's Friday"),
+  6: (t) => t('passero.home.greet.weekend', 'Happy weekend')
 }
 
 function slotOf(hour: number): Slot {

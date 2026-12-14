@@ -31,7 +31,6 @@ import {
   type WorktreeActivationOptions
 } from './worktree-activation-surface-selection'
 import { gateAndReseedEmptyWorkspace } from './worktree-activation-gated-empty-reseed'
-import { withPasseroEmptyOpen } from '@/passero/home/empty-workspace-policy'
 import {
   isWorktreeInHiddenProject,
   liftSidebarFiltersHidingWorktree
@@ -100,7 +99,6 @@ export function activateAndRevealFolderWorkspaceWithOutcome(
   state.setActiveFolderWorkspace(folderWorkspaceId, opts?.executionHostId)
 
   const workspaceKey = folderWorkspaceKey(folderWorkspaceId)
-  opts = withPasseroEmptyOpen(workspaceKey, opts)
   const providesInitialSurface = activationProvidesInitialSurface(opts)
   const seedUserDefaultSurface = activationSeedsUserDefaultSurface(opts)
   markVisited(state, workspaceKey, previousActive, opts?.executionHostId, opts?.navigationIntent)
@@ -181,7 +179,6 @@ export function activateAndRevealWorktreeWithOutcome(
   const hasActivationWork = Boolean(
     opts?.startup || opts?.setup || opts?.defaultTabs || opts?.issueCommand
   )
-  opts = withPasseroEmptyOpen(worktreeId, opts)
   const providesInitialSurface = activationProvidesInitialSurface(opts)
   const seedUserDefaultSurface = activationSeedsUserDefaultSurface(opts)
   // Why: a plain reselect should still reveal the sidebar row but must not restamp focus recency or wake persistence.

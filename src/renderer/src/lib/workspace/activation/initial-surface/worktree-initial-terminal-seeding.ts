@@ -28,6 +28,7 @@ import { applyDefaultTerminalTabs } from '@/lib/workspace/activation/initial-sur
 import { openDefaultAgentChatInEmptyWorkspace } from '@/lib/workspace/activation/initial-surface/empty-workspace-default-agent-chat'
 import { isEmptyWorkspaceDefaultSurfacePending } from '@/lib/workspace/activation/initial-surface/empty-workspace-default-surface-claims'
 import { findPendingWorktreeCreationId } from '../../creation/pending-worktree-creation'
+import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'
 
 function getSetupRunnerCommandPlatformForLaunch(setup: WorktreeSetupLaunch): 'windows' | 'posix' {
   return getSetupRunnerCommandPlatformForPath(
@@ -192,6 +193,8 @@ export function ensureWorktreeHasInitialTerminal(
     isTerminalWorkspaceEmptiedOnPurpose(store, worktreeId) && opts?.reseedEmptiedWorkspace !== true
   // An unanswered host is not empty; seeding there adds a tab per launch (STA-4658). Explicit launch requests below remain ungated.
   const shouldAutoCreate =
+    // Passero: a plain user open of an empty desktop workspace shows the new chat page instead.
+    !(opts?.seedUserDefaultSurface === true && passeroKeepsEmptyWorkspaces()) &&
     hostAuthority === 'none' &&
     shouldAutoCreateInitialTerminal(renderableTabCount, shouldHonourClosedTerminalTombstone) &&
     // Requested default tabs are explicit content; only the bare default yields to a waiting split chooser.

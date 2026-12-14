@@ -167,8 +167,7 @@ export function NewChatComposer({
 
   // Switching agent or mode keeps what was typed.
   const changeAgent = (nextMode: NewChatMode, nextPick: AgentPick | undefined): void => {
-    const nextAgent =
-      nextMode.kind === 'cli' ? nextMode.agent : (nextPick?.agent ?? chatAgent)
+    const nextAgent = nextMode.kind === 'cli' ? nextMode.agent : (nextPick?.agent ?? chatAgent)
     const text = mode.kind === 'terminal' ? command : readPrompt(entry)
     if (nextMode.kind === 'terminal') {
       setCommand(text)
