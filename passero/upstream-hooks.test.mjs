@@ -173,6 +173,16 @@ const HOOKS = [
       "Keep upstream's version, then render EmptyWorkspaceNewChat in the tab group body when the group is visible, is not a split landing, the workspace has no split groups and no tab is active."
   },
   {
+    file: 'src/renderer/src/components/tab-bar/create-menu/TabBarNewTabMenuContent.tsx',
+    contains: [
+      "import { NewChatMenuItem } from '@/passero/home/NewChatMenuItem'",
+      '<NewChatMenuItem worktreeId={worktreeId} />'
+    ],
+    why: "The tab bar's + menu starts with New chat (Cmd+N), which opens the new chat page for this workspace. Every other item stays.",
+    onConflict:
+      "Keep upstream's version, then render NewChatMenuItem first in TabBarNewTabMenuBody for the tab-bar surface when the menu is not terminal-only and is not a bot's or bot group's."
+  },
+  {
     file: 'src/renderer/src/components/onboarding/landing/Landing.tsx',
     contains: ['export function GitHubStarButton(', 'export function PreflightBanner('],
     why: 'The new chat page reuses the landing preflight banner and GitHub star button.',
@@ -191,6 +201,40 @@ const HOOKS = [
     why: "Marks the composer's attach and dictation row: the new chat page hides it and its + menu clicks that row's attach button.",
     onConflict:
       'Keep upstream\'s version, then put data-composer-actions="" back on the div that wraps NativeChatComposerActions.'
+  },
+  {
+    file: 'src/shared/keybindings/definitions-core-4.ts',
+    contains: ["id: 'chat.new'", "defaultBindings: platformBindings(['Mod+N'])"],
+    why: 'Cmd+N (Ctrl+N on Windows and Linux) opens the new chat page. The renderer handles it in passero/home/new-chat-shortcut.ts, ahead of terminals and composers.',
+    onConflict: "Keep upstream's version, then add the chat.new definition back with Mod+N."
+  },
+  {
+    file: 'src/shared/keybindings/definitions-core-1.ts',
+    contains: ["defaultBindings: platformBindings(['Mod+Shift+N'])"],
+    why: 'Create worktree keeps only Mod+Shift+N, since Mod+N is New chat.',
+    onConflict: "Keep upstream's version, then drop Mod+N from workspace.create's default bindings."
+  },
+  {
+    file: 'src/shared/keybindings/types.ts',
+    contains: ["| 'chat.new'"],
+    why: 'The New chat keybinding id.',
+    onConflict: "Keep upstream's version, then add 'chat.new' back to KeybindingActionId."
+  },
+  {
+    file: 'src/renderer/src/components/settings/shortcuts/keybinding-title-copy.ts',
+    contains: ["'chat.new': () => translate('keybindings.title.chatNew', 'New chat')"],
+    why: 'Settings › Shortcuts shows the New chat title.',
+    onConflict: "Keep upstream's version, then add the chat.new title entry back."
+  },
+  {
+    file: 'src/renderer/src/hooks/app-commands/workspace-shortcut-ipc-bridge.ts',
+    contains: [
+      "import { registerNewChatShortcut } from '@/passero/home/new-chat-shortcut'",
+      'registerNewChatShortcut(unsubs)'
+    ],
+    why: "Registers Passero's Cmd+N listener with the app's other shortcut owners.",
+    onConflict:
+      "Keep upstream's version, then call registerNewChatShortcut(unsubs) at the top of registerWorkspaceShortcutIpcBridge."
   }
 ]
 

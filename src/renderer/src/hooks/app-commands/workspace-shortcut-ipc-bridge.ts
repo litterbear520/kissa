@@ -14,8 +14,10 @@ import { openNewWorkspaceFromShortcut } from './new-workspace-command'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { canNavigateWorktreeHistory } from '../../app-shell/chrome/titlebar-worktree-history-controls'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
+import { registerNewChatShortcut } from '@/passero/home/new-chat-shortcut'
 
 export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void {
+  registerNewChatShortcut(unsubs)
   unsubs.push(
     window.api.ui.onOpenQuickOpen(() => {
       const store = useAppStore.getState()

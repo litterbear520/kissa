@@ -21,6 +21,7 @@ import { BotGroupNewThreadMenuItems } from '../../bots/BotGroupNewThreadMenuItem
 import { advanceAgentSessionsTourPastNewTab } from '@/components/contextual-tours/agent-sessions-tour-new-tab'
 import { floatingTerminalCreateActions } from '@/components/floating-terminal/workspace/use-floating-terminal-create-actions'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
+import { NewChatMenuItem } from '@/passero/home/NewChatMenuItem'
 
 export type TabBarNewTabMenuContentProps = {
   props: TabBarProps
@@ -162,6 +163,9 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
 
   return (
     <>
+      {newTabMenuSurface === 'tab-bar' && !terminalOnly && !bot && !botGroup ? (
+        <NewChatMenuItem worktreeId={worktreeId} />
+      ) : null}
       {!terminalOnly && onOpenEntry ? (
         <>
           <TabBarAgentPickerEntry
