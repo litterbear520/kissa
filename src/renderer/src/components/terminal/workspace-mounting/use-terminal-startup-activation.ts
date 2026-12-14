@@ -7,6 +7,7 @@ import { gateWorktreeAgentActivation } from '@/lib/workspace/activation/worktree
 import { createWorkspaceTerminalHostAuthoritySelector } from '@/lib/workspace/ownership/workspace-terminal-host-authority'
 import { hasStructuredAgentLaunchInWorktree } from '@/lib/agent-session/launch/structured-agent-session-launch-status'
 import { isBotPage } from '../../bots/bot-workspace'
+import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'
 import { isEmptyWorkspaceDefaultSurfacePending } from '@/lib/workspace/activation/initial-surface/empty-workspace-default-surface-claims'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import { createInitialTerminalThroughLayoutOwner } from '@/store/terminals/tabs/creation/terminal-tab-create-through-layout-owner'
@@ -88,7 +89,10 @@ export function useTerminalStartupActivation(controller: TerminalStartupControll
         useAppStore.getState(),
         activeWorktreeId
       )
-      if (shouldSeedDefaultSurface(activeWorktreeId, renderableTabCount, emptiedOnPurpose)) {
+      if (
+        !passeroKeepsEmptyWorkspaces() &&
+        shouldSeedDefaultSurface(activeWorktreeId, renderableTabCount, emptiedOnPurpose)
+      ) {
         if (
           ORCA_LAYOUT_OWNER_IS_MAIN &&
           createInitialTerminalThroughLayoutOwner(useAppStore.getState, activeWorktreeId, () =>

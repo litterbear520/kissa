@@ -113,6 +113,47 @@ const HOOKS = [
     why: 'The settings nav icon draws the Passero bird as lines in the text color, not the logo image.',
     onConflict:
       "Keep upstream's version, then draw PasseroMark with the same classes where it draws resources/logo.svg, and drop the logo import."
+  },
+  {
+    file: 'src/renderer/src/lib/workspace/activation/worktree-activation.ts',
+    contains: [
+      "import { withPasseroEmptyOpen } from '@/passero/home/empty-workspace-policy'",
+      'opts = withPasseroEmptyOpen(workspaceKey, opts)',
+      'opts = withPasseroEmptyOpen(worktreeId, opts)'
+    ],
+    why: 'On desktop, opening an empty workspace from the sidebar or a shortcut no longer seeds a terminal or the default agent chat; the empty workspace shows the new chat page. Opens that chose an agent, startup, setup or default tabs keep their surfaces.',
+    onConflict:
+      "Keep upstream's version, then in both activateAndRevealFolderWorkspaceWithOutcome and activateAndRevealWorktreeWithOutcome reassign opts through withPasseroEmptyOpen right before activationProvidesInitialSurface(opts) is read, after the pending-creation early return."
+  },
+  {
+    file: 'src/renderer/src/components/terminal/workspace-mounting/use-terminal-startup-activation.ts',
+    contains: [
+      "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
+      '!passeroKeepsEmptyWorkspaces() &&'
+    ],
+    why: 'On desktop, an empty workspace that is active at startup shows the new chat page instead of getting a default terminal.',
+    onConflict:
+      "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() in front of the shouldSeedDefaultSurface check that creates the startup tab."
+  },
+  {
+    file: 'src/renderer/src/lib/workspace/tabs/close/workspace-emptied-reaction.ts',
+    contains: [
+      "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
+      '!passeroKeepsEmptyWorkspaces() &&'
+    ],
+    why: 'On desktop, closing the last tab keeps the workspace selected so its empty content area shows the new chat page.',
+    onConflict:
+      "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() in front of the empty check that calls setActiveWorktree(null)."
+  },
+  {
+    file: 'src/renderer/src/components/terminal/tab-lifecycle/terminal-tab-actions.ts',
+    contains: [
+      "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
+      '!passeroKeepsEmptyWorkspaces() &&'
+    ],
+    why: 'On desktop, closing or exiting the last terminal keeps the workspace selected so its empty content area shows the new chat page.',
+    onConflict:
+      "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() in front of the renderableTabCount === 0 check that picks a file, a browser tab or no workspace after the last terminal closes."
   }
 ]
 
