@@ -1008,6 +1008,20 @@ export const LEFTOVERS = [
   }
 ]
 
+// Old spellings of the names the home-name, agent-hook and WSL relay rules give passero names. Any string or
+// regex in the applied source that still spells one is a reader or writer the rules missed (home-names.mjs
+// findRetiredNames), for example a cleanup regex that would never match Passero's own files.
+export const RETIRED_HOME_NAMES = new RegExp(
+  [
+    String.raw`\.orca-(?:credential-switch|sign-in-browser|publishing|cli-|dispatcher-)`,
+    String.raw`\.orca-(?:wsl|relay)(?![\w-])`,
+    String.raw`orca-(?:agent-view|opencode-startup-prompt|sessions|standing-instructions|mcp-servers\.ts)`,
+    String.raw`custom:orca(?![\w-])|(?<![\w.-])orca\.json|orca-status\.json`,
+    String.raw`orca-(?:agent-status|opencode2?-status|titlebar-spinner|prefill)`,
+    String.raw`orca-managed-(?:kimi-hooks|pi-extension|dsh-hooks)|stablyai\/orca\/claude-agent-view|ORCA AGENT STATUS HOOKS`
+  ].join('|')
+)
+
 // What passero/rebrand/home-names.mjs may still find in the applied tree, and why each can keep an Orca name.
 // Each group names the files it covers, so a new upstream write in another file fails the leftovers check.
 // The first four groups are names Passero and official Orca still share on purpose or until a later change;

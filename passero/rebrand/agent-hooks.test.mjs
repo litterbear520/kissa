@@ -196,3 +196,23 @@ test("Passero's agent hook files, plugins, markers, staging names and WSL relay 
   const shared = (await names('passero')).filter((name) => orcaNames.includes(name))
   assert.deepEqual(shared, [])
 })
+
+test("a crashed agent config write is put back only by the app that held it, Passero's by Passero and official Orca's by Orca", async () => {
+  const recovery = 'src/main/mcp-servers/agent-configs/agent-config-held-recovery.ts'
+  const apps = {
+    orca: await importFromTree('orca', recovery),
+    passero: await importFromTree('passero', recovery)
+  }
+  for (const [writer, reader] of [['passero', 'passero'], ['orca', 'orca'], ['orca', 'passero'], ['passero', 'orca']]) {
+    const target = join(scratch, `held-${writer}-${reader}`, 'settings.json')
+    mkdirSync(dirname(target))
+    const held = apps[writer].newHeldPathOf(target)
+    writeFileSync(held, `{"by":"${writer}"}`)
+
+    const { recovered } = await apps[reader].recoverStaleHeldConfigs(target)
+
+    assert.equal(recovered, writer === reader, `${reader} recovers ${writer}'s held file`)
+    assert.equal(existsSync(target), writer === reader)
+    assert.equal(existsSync(held), writer !== reader)
+  }
+})

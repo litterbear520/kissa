@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
-import { checkHomeNames, scanHomeNames } from './home-names.mjs'
-import { HOME_NAME_ALLOW } from './rules.mjs'
+import { checkHomeNames, findRetiredNames, scanHomeNames } from './home-names.mjs'
+import { HOME_NAME_ALLOW, RETIRED_HOME_NAMES } from './rules.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'passero-home-names-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
@@ -68,5 +68,21 @@ test('every allow group lists the files it covers', () => {
   assert.deepEqual(
     HOME_NAME_ALLOW.filter((group) => !group.files?.length).map((group) => group.id),
     []
+  )
+})
+
+test('a reader that still spells a renamed name fails, in a string or a regex, and a comment does not', () => {
+  const root = tree('retired', {
+    'src/main/held.ts': [
+      "const HELD_MARKER = '.passero-publishing'",
+      '// Orca named it .orca-publishing before.',
+      'const LEGACY_HELD = /^(.+)\\.orca-publishing\\.\\d+\\./',
+      "if (name.startsWith('.orca-relay')) sweep(name)",
+      "const socket = '/tmp/.orca-relay-' + hash"
+    ].join('\n')
+  })
+  assert.deepEqual(
+    findRetiredNames(root, RETIRED_HOME_NAMES).map(({ line, token }) => `${line} ${token}`),
+    ['3 .orca-publishing', '4 .orca-relay']
   )
 })

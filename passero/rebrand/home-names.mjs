@@ -84,6 +84,11 @@ function literals(line, script) {
 // A regex's own spelling of a name: [\\/] stands for a path separator, \. for a dot, \- for a hyphen.
 const regexText = (source) => source.replace(/\[(?:\\\\\/|\/\\\\)\]/g, '/').replace(/\\([^\w])/g, '$1')
 
+const isRegex = (literal) => literal.regex || /RegExp\(\s*$/.test(literal.before)
+// A RegExp() string spells each regex backslash twice.
+const textOf = (literal) =>
+  !isRegex(literal) ? literal.value : regexText(literal.regex ? literal.value : literal.value.replaceAll('\\\\', '\\'))
+
 function arrayOfSegments({ before, start, line }, siblings) {
   const open = []
   for (let i = 0; i < start; i++) {
@@ -108,11 +113,11 @@ function arrayOfSegments({ before, start, line }, siblings) {
 }
 
 function kindOf(token, at, literal, siblings) {
-  const { value, before, regex } = literal
+  const { value, before } = literal
   if (MARKER.test(token)) return 'marker'
   const left = value[at - 1]
   const right = value.slice(at + token.length)
-  if (regex || /RegExp\(\s*$/.test(before)) {
+  if (isRegex(literal)) {
     // A name pattern: a dot name, a path part, or a name stem matched from its start. A scheme or id prefix (orca-paste:) is not.
     if (right.startsWith(':') || left === ':') return null
     const stem = (left === '^' || left === undefined) && token.includes('-')
@@ -140,15 +145,35 @@ export function scanHomeNames(root) {
         const found = literals(line, script)
         for (const literal of found) {
           if (isModuleSpecifier(literal.before) || /^[a-z][\w+.-]*:\/\//i.test(literal.value)) continue
-          const asRegex = literal.regex || /RegExp\(\s*$/.test(literal.before)
-          // A RegExp() string spells each regex backslash twice.
-          const value = !asRegex ? literal.value : regexText(literal.regex ? literal.value : literal.value.replaceAll('\\\\', '\\'))
+          const asRegex = isRegex(literal)
+          const value = textOf(literal)
           for (const match of value.matchAll(ORCA_NAME)) {
             const kind = kindOf(match[0], match.index, { ...literal, value }, found)
             // A pattern names a whole family by its stem: .orca- in /^\.orca-/ or '.orca-*'.
             const stem = (kind === 'regex' || kind === 'glob') && value[match.index + match[0].length] === '-'
             if (kind) hits.push({ file, line: n + 1, token: stem ? `${match[0]}-` : match[0], kind, text: line.trim().slice(0, 150) })
           }
+        }
+      })
+  }
+  return hits
+}
+
+/**
+ * Each literal, string or regex, that still spells a name a rule gave a passero name. Such a literal is a
+ * reader or writer the rules missed, so it no longer meets the other side; no allow group can excuse it.
+ */
+export function findRetiredNames(root, retired) {
+  const hits = []
+  for (const file of listSource(root)) {
+    const script = SCRIPT_FILE.test(file)
+    readFileSync(join(root, file), 'utf8')
+      .split('\n')
+      .forEach((line, n) => {
+        if (isComment(line)) return
+        for (const literal of literals(line, script)) {
+          const match = retired.exec(textOf(literal))
+          if (match) hits.push({ file, line: n + 1, token: match[0], text: line.trim().slice(0, 150) })
         }
       })
   }

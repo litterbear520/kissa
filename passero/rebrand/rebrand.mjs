@@ -2,9 +2,9 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkHomeNames } from './home-names.mjs'
+import { checkHomeNames, findRetiredNames } from './home-names.mjs'
 import { decodePng, sha256 } from './images.mjs'
-import { HOME_NAME_ALLOW, ICON_DIR, ICON_FILES, ICON_SOURCES, LEFTOVERS, RULES } from './rules.mjs'
+import { HOME_NAME_ALLOW, ICON_DIR, ICON_FILES, ICON_SOURCES, LEFTOVERS, RETIRED_HOME_NAMES, RULES } from './rules.mjs'
 
 const SKIPPED_DIRS = new Set(['.git', 'node_modules', 'out', 'dist', '.build', 'target', '.worktrees'])
 
@@ -236,6 +236,12 @@ function printHomeNames({ unexplained, unused }) {
   for (const { name, group } of unused) console.log(`    note: HOME_NAME_ALLOW ${group.id} entry ${name} matches nothing now`)
 }
 
+function printRetiredNames(hits) {
+  console.log(`leftover retired-home-names: ${hits.length === 0 ? 'ok' : `FAIL (${hits.length})`}`)
+  for (const hit of hits) console.log(`    ${hit.file}:${hit.line}: ${hit.token} ${hit.text}`)
+  if (hits.length > 0) console.log('    fix: add this file to the rule that renames the name, so its reader and writer use the same passero name')
+}
+
 function main(argv) {
   const command = argv[0]
   const rootFlag = argv.indexOf('--root')
@@ -274,7 +280,9 @@ function main(argv) {
   printLeftovers(leftovers)
   const homeNames = checkHomeNames(root, HOME_NAME_ALLOW)
   printHomeNames(homeNames)
-  return leftovers.every((r) => r.ok) && homeNames.unexplained.length === 0 ? 0 : 1
+  const retired = findRetiredNames(root, RETIRED_HOME_NAMES)
+  printRetiredNames(retired)
+  return leftovers.every((r) => r.ok) && homeNames.unexplained.length === 0 && retired.length === 0 ? 0 : 1
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
