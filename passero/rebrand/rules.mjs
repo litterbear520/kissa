@@ -43,6 +43,9 @@ const OWN_FILE_NAMES = [
   'prefill.ts'
 ]
 
+const SKILL_SOURCES = 'src/main/skills/bundled-skill-install/bundled-skill-sources.ts'
+const passeroSkillName = (name) => `${IDENTITY.packageName}-${name.replace(/^orca-/, '')}`
+
 const SELF_NAME_KEYS = [
   'about',
   'hide',
@@ -753,6 +756,113 @@ export const RULES = [
     ]),
     expect: { exact: 4 },
     onConflict: 'The DSH patch markers or row id moved; Passero\'s must be named passero-*, never the orca-* ones official Orca writes.'
+  },
+  {
+    id: 'home-name-markers',
+    why: 'Markers and owner tags inside files in agent homes (Kimi\'s config block, the Pi, Hermes and Amp plugin markers, the Claude agent view owner) name Passero, so Passero replaces, claims and removes only its own; the legacy Codex profile Passero cleans up is one only Passero could have written.',
+    files: [
+      'src/main/kimi/kimi-hook-config-toml.ts',
+      'src/main/hermes/hermes-managed-plugin-source.ts',
+      'src/main/amp/agent-status-plugin-source.ts',
+      'src/main/codex/hooks/reconciliation/codex-hook-legacy-cleanup.ts',
+      'src/main/claude/agent-view/agent-view-binding-plan.ts',
+      'src/main/pi/managed-extensions/titlebar-extension-service.ts',
+      'src/main/agent-hooks/installation/opencode-pi-plugin-hook-files.ts',
+      'src/wsl-guest/plugins/overlays/plugin-overlay.ts',
+      'src/wsl-guest/plugins/overlays/omp-status-extension.ts'
+    ],
+    ...swaps([
+      ['orca-managed-kimi-hooks', `${IDENTITY.packageName}-managed-kimi-hooks`],
+      ['managed by Orca;', `managed by ${IDENTITY.productName};`],
+      ['Managed by Orca.', `Managed by ${IDENTITY.productName}.`],
+      ['@orca-managed-pi-extension', `@${IDENTITY.packageName}-managed-pi-extension`],
+      [quote('stablyai/orca/claude-agent-view'), quote(`${RELEASE_REPO}/claude-agent-view`)],
+      ['ORCA AGENT STATUS HOOKS', `${IDENTITY.productName.toUpperCase()} AGENT STATUS HOOKS`],
+      [quote('orca-agent-status'), quote(`${IDENTITY.packageName}-agent-status`)]
+    ]),
+    expect: { exact: 13 },
+    onConflict: 'A marker or owner tag Passero writes into an agent\'s files moved; it must name Passero, never the Orca marker official Orca writes.'
+  },
+  {
+    id: 'home-name-agent-files',
+    why: 'Files, plugins, commands and folders Passero adds to agent homes (the Claude agent view command, marker and keybinding, the Claude theme file and setting, the OpenCode startup prompt plugin, the Pi MCP extension, the Hermes and Antigravity session folders, and the Cursor rule it puts in a project) take passero names beside official Orca\'s, so neither app overwrites or sweeps the other\'s.',
+    files: [
+      'src/shared/agent-hook-listener/providers/claude/view/claude-agent-view.ts',
+      'src/main/claude/agent-view/agent-view-mod-source.ts',
+      'src/main/claude/agent-view/agent-view-binding-plan.ts',
+      'src/main/claude/agent-view/agent-view-install.ts',
+      'src/renderer/src/lib/agent-session/navigation/claude-agent-row-view.ts',
+      'src/renderer/src/i18n/locales/*.json',
+      'src/main/claude/theme-sync/claude-code-theme-sync.ts',
+      'src/shared/agent-launch/plugins/opencode/opencode-startup-prompt-install.ts',
+      'src/main/opencode/startup-prompts/opencode-startup-prompt-source.ts',
+      'src/shared/agent-session/lifecycle/launch/agent-session-caller-env.ts',
+      'src/main/cursor/cursor-opening-rule.ts',
+      'src/main/mcp-servers/terminal/terminal-mcp-pi-adapter.ts'
+    ],
+    find: /\borca-(?=agent-view\b|opencode-startup-prompt\b|sessions'|standing-instructions|mcp-servers\.ts)|custom:orca'|'themes', 'orca\.json'/g,
+    replace: (match) =>
+      match === 'orca-' ? `${IDENTITY.packageName}-` : match.replace(/\borca\b/, IDENTITY.packageName),
+    expect: { exact: 28 },
+    onConflict: 'An agent-home file, plugin, command or folder name moved; Passero\'s must be named passero-*, never the orca-* name official Orca writes.'
+  },
+  {
+    id: 'home-name-staging',
+    why: 'Short-lived files and folders Passero leaves beside agent files while it writes them (credential switch, Claude sign-in helper, held agent configs, skill swaps, backups, digests, placements, extractions, deletes and downloads, CLI command installs, the theme temp file) are named for Passero, so neither app mistakes the other\'s for a crashed one of its own and removes it.',
+    files: [
+      'src/main/antigravity/native-file-credential-stage.ts',
+      'src/main/claude-accounts/sign-in/claude-sign-in-browser.ts',
+      'src/main/mcp-servers/agent-configs/agent-config-held-recovery.ts',
+      'src/main/skills/bundled-skill-install/bundled-skill-folder-swap.ts',
+      'src/main/skills/skill-delete/skill-delete-staging-names.ts',
+      'src/main/skills/package-download/skill-package-download.ts',
+      'src/main/skills/bundled-skill-install/bundled-skill-written-digests.ts',
+      'src/main/skills/transaction-state/skill-extraction-recovery.ts',
+      'src/main/skills/install/skill-install-recovery.ts',
+      'src/main/skills/provider-placement/skill-placement-transaction-controller.ts',
+      'src/main/skills/provider-placement/skill-placement-recovery-journal.ts',
+      'src/main/cli/installation/cli-command-filesystem-transaction.ts',
+      'src/main/cli/launchers/linux-bare-orca-dispatcher.ts',
+      'src/shared/skills/bundled/bundled-skill-locations.ts',
+      'src/cli/discovery/command-scoped-flag-help.ts',
+      'src/cli/specs/skills.ts',
+      'src/main/claude/theme-sync/claude-code-theme-sync.ts'
+    ],
+    find: /\.orca-(?=credential-switch|sign-in-browser|publishing|stage-|old-|skill-|placement-|cli-\$|dispatcher-|\$\{randomUUID\(\)\}\.tmp)/g,
+    replace: `.${IDENTITY.packageName}-`,
+    expect: { exact: 25 },
+    onConflict: 'A staging file or folder name moved; Passero\'s must start with .passero-, never .orca-.'
+  },
+  {
+    id: 'bundled-skill-names',
+    why: 'Passero installs its bundled skills as passero-<name> in ~/.agents/skills and the agents\' skill folders, with the SKILL.md name to match, and counts only those as installed; it claims no former names, so it never updates, retires or reports official Orca\'s copies.',
+    files: [SKILL_SOURCES, 'src/renderer/src/lib/skills/installation/agent-feature-skill-names.ts'],
+    find: /"name":"([\w-]+)"|\\nname: ([\w-]+)\\n|"aliases":\[[^\]]*\],|(SKILL_NAME = )'([\w-]+)'/g,
+    replace: (_match, sourceName, frontmatterName, constant, constantName) => {
+      if (sourceName) return `"name":"${passeroSkillName(sourceName)}"`
+      if (frontmatterName) return `\\nname: ${passeroSkillName(frontmatterName)}\\n`
+      if (constant) return `${constant}${quote(passeroSkillName(constantName))}`
+      return ''
+    },
+    expect: { exact: 29 },
+    onConflict: 'The bundled skill list or the renderer\'s skill names moved; every bundled skill must install as passero-<name> with no former names.'
+  },
+  {
+    id: 'wsl-hook-relay-home',
+    why: 'In a WSL distro Passero\'s hook relay, its endpoint files, plugin overlays and browser relay live in ~/.passero-wsl and ~/.passero-relay, so official Orca\'s relay in the same distro never overwrites Passero\'s endpoint file or removes its relay versions.',
+    files: [
+      'src/shared/agent-hook-listener/transport/wsl-hook-relay-contract.ts',
+      'src/shared/browser/network/tunnels/wsl-browser-network-relay-contract.ts',
+      'src/wsl-guest/agent-hooks/server/agent-hook-endpoint-coordinates.ts',
+      'src/wsl-guest/plugins/overlays/plugin-overlay.ts',
+      'src/wsl-guest/plugins/overlays/omp-status-extension.ts',
+      'src/wsl-guest/plugins/overlays/claude-agent-view-plugin.ts',
+      'src/wsl-guest/plugins/opencode/opencode-canonical-config.ts'
+    ],
+    find: /(?<=['/])\.orca-(?=(?:relay|wsl)['/])/g,
+    replace: `.${IDENTITY.packageName}-`,
+    expect: { exact: 8 },
+    onConflict: 'A WSL relay folder moved; Passero\'s must be ~/.passero-wsl or ~/.passero-relay, never the .orca-* folders official Orca uses.'
   }
 ]
 
@@ -893,3 +1003,4 @@ export const LEFTOVERS = [
     allow: []
   }
 ]
+

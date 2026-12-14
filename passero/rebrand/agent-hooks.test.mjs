@@ -179,16 +179,34 @@ const DECLARED_NAMES = {
   'src/main/pi/managed-extensions/agent-status/agent-status-extension-source.ts': /STATUS_EXTENSION_FILE = '([^']+)'/g,
   'src/wsl-guest/plugins/overlays/plugin-overlay.ts': /\b(?:OPENCODE2?_PLUGIN|PI_EXTENSION)_FILE = '([^']+)'/g,
   'src/wsl-guest/plugins/opencode/opencode-canonical-config.ts': /'opencode2' \? '([^']+)' : '([^']+)'/g,
-  'src/main/dsh/dsh-home-patch.ts': /(?:MARKER|ROW_ID) = '([^']+)'/g
+  'src/main/dsh/dsh-home-patch.ts': /(?:MARKER|ROW_ID) = '([^']+)'/g,
+  'src/main/kimi/kimi-hook-config-toml.ts': /(?:start|end)Marker: '([^']+)'/g,
+  'src/main/hermes/hermes-managed-plugin-source.ts': /PLUGIN_MARKER = '([^']+)'/g,
+  'src/main/amp/agent-status-plugin-source.ts': /PLUGIN_MARKER = '([^']+)'/g,
+  'src/main/pi/managed-extensions/titlebar-extension-service.ts': /MANAGED_EXTENSION_MARKER = '([^']+)'/g,
+  'src/main/codex/hooks/reconciliation/codex-hook-legacy-cleanup.ts': /LEGACY_ORCA_PROFILE_\w+ = '([^']+)'/g,
+  'src/main/claude/agent-view/agent-view-binding-plan.ts': /(?:owner: |markerName = )'([^']+)'/g,
+  'src/shared/agent-hook-listener/providers/claude/view/claude-agent-view.ts': /CLAUDE_AGENT_VIEW_(?:COMMAND|PLUGIN) = '([^']+)'/g,
+  'src/main/claude/theme-sync/claude-code-theme-sync.ts': /THEME_SETTING = '([^']+)'|'themes', '([^']+)'/g,
+  'src/shared/agent-launch/plugins/opencode/opencode-startup-prompt-install.ts': /PLUGIN_DIRECTORY = '([^']+)'/g,
+  'src/main/mcp-servers/terminal/terminal-mcp-pi-adapter.ts': /EXTENSION_FILE = '([^']+)'/g,
+  'src/shared/agent-session/lifecycle/launch/agent-session-caller-env.ts': /dir: '([^']+)'/g,
+  'src/main/cursor/cursor-opening-rule.ts': /OPENING_RULE_FILE = '([^']+)'/g,
+  'src/main/antigravity/native-file-credential-stage.ts': /STAGE_DIR_NAME = '([^']+)'/g,
+  'src/main/claude-accounts/sign-in/claude-sign-in-browser.ts': /HELPER_NAME = '([^']+)'/g,
+  'src/main/mcp-servers/agent-configs/agent-config-held-recovery.ts': /HELD_MARKER = '([^']+)'/g,
+  'src/shared/agent-hook-listener/transport/wsl-hook-relay-contract.ts': /RELAY_DIR = '([^']+)'/g,
+  'src/wsl-guest/agent-hooks/server/agent-hook-endpoint-coordinates.ts': /RELAY_HOOKS_DIR_NAME = '([^']+)'/g,
+  'src/main/skills/bundled-skill-install/bundled-skill-folder-swap.ts': /_MARKER = '([^']+)'|'\.agents', '([^']+)'/g
 }
 const declaredNames = (tree) =>
   Object.entries(DECLARED_NAMES).flatMap(([file, pattern]) => {
-    const names = [...treeText(tree, file).matchAll(pattern)].flatMap((match) => match.slice(1))
+    const names = [...treeText(tree, file).matchAll(pattern)].flatMap((match) => match.slice(1).filter(Boolean))
     assert.notEqual(names.length, 0, `${file} no longer declares its names this way`)
     return names
   })
 
-test("Passero's agent hook files, plugins and hook groups never take official Orca's names", async () => {
+test("Passero's agent hook files, plugins, markers, staging names and WSL relay folders never take official Orca's names", async () => {
   const names = async (tree) => {
     const amp = await importFromTree(tree, 'src/main/amp/managed-plugin-install-status.ts')
     const kiro = await importFromTree(tree, 'src/main/kiro/standalone-hook-settings.ts')
@@ -207,11 +225,37 @@ test("Passero's agent hook files, plugins and hook groups never take official Or
       openCode.ORCA_OPENCODE_PLUGIN_FILE,
       piTitlebar.ORCA_PI_EXTENSION_FILE,
       piPrefill.ORCA_PI_PREFILL_EXTENSION_FILE,
-      basename(wslOmp.writeRelayOmpStatusExtension(join(scratch, `wsl-${tree}`), '// @orca-managed-pi-extension\n')),
+      relative(join(scratch, `wsl-${tree}`), wslOmp.writeRelayOmpStatusExtension(join(scratch, `wsl-${tree}`), '// marker\n')),
       ...declaredNames(tree)
     ]
   }
   const orcaNames = await names('orca')
   const shared = (await names('passero')).filter((name) => orcaNames.includes(name))
   assert.deepEqual(shared, [])
+})
+
+const SKILL_SOURCES = 'src/main/skills/bundled-skill-install/bundled-skill-sources.ts'
+const SKILL_NAMES = 'src/renderer/src/lib/skills/installation/agent-feature-skill-names.ts'
+
+test("Passero installs its bundled skills under its own names and counts only those as installed", async () => {
+  const sources = {}
+  const shown = {}
+  for (const tree of ['orca', 'passero']) {
+    sources[tree] = (await importFromTree(tree, SKILL_SOURCES)).BUNDLED_SKILL_SOURCES
+    shown[tree] = Object.values(await importFromTree(tree, SKILL_NAMES)).flat()
+  }
+  const orcaFolders = sources.orca.map((source) => source.name)
+  for (const source of sources.passero) {
+    assert.match(source.name, /^passero-/, `${source.name} is installed as its own folder`)
+    assert.equal(/^name: (\S+)$/m.exec(source.text)?.[1], source.name, `${source.name}'s SKILL.md names its folder`)
+    assert.equal(source.aliases, undefined, `${source.name} claims no former name`)
+    assert.ok(!orcaFolders.includes(source.name), `${source.name} is not one of official Orca's folders`)
+  }
+  assert.equal(sources.passero.length, sources.orca.length)
+  const passeroFolders = sources.passero.map((source) => source.name)
+  for (const name of shown.passero) {
+    assert.ok(passeroFolders.includes(name), `the app checks ${name}, a folder Passero installs`)
+    assert.ok(!orcaFolders.includes(name), `the app never counts official Orca's ${name} as installed`)
+  }
+
 })
