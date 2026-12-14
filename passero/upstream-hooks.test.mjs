@@ -27,6 +27,20 @@ const HOOKS = [
     why: 'Hidden project rows show a closed folder instead of the repo mark.',
     onConflict:
       "Keep upstream's version, then put <ProjectFolderIcon open={false} /> back where the row draws RepoMark, and drop the RepoMark import if nothing else uses it."
+  },
+  {
+    file: 'src/renderer/src/assets/main.css',
+    contains: ["@import '../passero/theme/passero-dark.css';"],
+    why: 'Loads the Passero dark palette (src/renderer/src/passero/theme/passero-dark.css) for every renderer entry and the component fixtures.',
+    onConflict:
+      "Keep upstream's version, then put the import back right after the last @import of a stylesheet. If upstream adds a dark token that a Passero surface should paint, set it in passero-dark.css, not here."
+  },
+  {
+    file: 'src/renderer/src/components/onboarding/onboarding-theme-looks.ts',
+    contains: ["background: '#1e1e1e'", "sidebar: '#1b1b1b'", "primary: '#3fb6a8'"],
+    why: "The onboarding dark preview shows Passero's dark palette from passero-dark.css.",
+    onConflict:
+      "Keep upstream's version, then copy background, sidebar, foreground, mutedForeground, border, accent and primary for dark from passero-dark.css into BUILT_IN_CHROME.dark."
   }
 ]
 

@@ -1,0 +1,52 @@
+/* Passero's dark palette. :root.dark outranks main.css's .dark from an early @import, while plugin
+   themes (inline on the root) and later :root[...] rules such as reduce-effects still win. */
+:root.dark {
+  --background: #1e1e1e;
+  --editor-surface: #1e1e1e;
+  --foreground: #d4d4d4;
+  --chat-canvas-mix: 0%;
+  --card: #232323;
+  --card-foreground: #d4d4d4;
+  --popover: #232323;
+  --popover-foreground: #d4d4d4;
+  --floating-surface: rgb(35 35 35 / 0.96);
+  --dialog-surface: rgb(35 35 35 / 0.98);
+  --panel-surface: #232323;
+  --floating-border-default: #363636;
+  --panel-border-default: #363636;
+  --menu-border-default: #363636;
+  --menu-separator-default: #2b2b2b;
+  --primary: #3fb6a8;
+  --primary-foreground: #061413;
+  --secondary: #2a2a2a;
+  --secondary-foreground: #d4d4d4;
+  --muted: #2a2a2a;
+  --muted-foreground: #8b8b8b;
+  --accent: #2a2a2a;
+  --accent-foreground: #d4d4d4;
+  --border: #2b2b2b;
+  --input: #363636;
+  --ring: #3fb6a8;
+  --agent-working: #3fb6a8;
+  --agent-working-text: #4fd8c8;
+  --worktree-sidebar: #1b1b1b;
+  --worktree-sidebar-foreground: #d4d4d4;
+  --worktree-sidebar-accent: #262626;
+  --worktree-sidebar-accent-foreground: #d4d4d4;
+  --worktree-sidebar-border: #2b2b2b;
+  --worktree-sidebar-section-divider: #2b2b2b;
+  --worktree-sidebar-ring: #3fb6a8;
+  --worktree-sidebar-active: rgb(63 182 168 / 0.13);
+  --worktree-sidebar-active-border: transparent;
+  --sidebar: #1b1b1b;
+  --sidebar-foreground: #d4d4d4;
+  --sidebar-primary: #3fb6a8;
+  --sidebar-primary-foreground: #061413;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #d4d4d4;
+  --sidebar-border: #2b2b2b;
+  --sidebar-ring: #3fb6a8;
+  --split-divider: #363636;
+  --tab-contrast-mix: 7%;
+  --tab-strip-divider: #2b2b2b;
+}
