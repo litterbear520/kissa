@@ -741,6 +741,18 @@ export const RULES = [
     ]),
     expect: { exact: 30 },
     onConflict: 'An agent hook file, plugin or hook group name moved; Passero\'s must be named passero-*, never the orca-* name official Orca writes.'
+  },
+  {
+    id: 'agent-hook-dsh-patch-region',
+    why: 'DSH\'s patch file holds one marked region and patch row per app, so Passero replaces and removes only its own and never official Orca\'s.',
+    files: ['src/main/dsh/dsh-home-patch.ts'],
+    ...swaps([
+      ['orca-managed-dsh-hooks', `${IDENTITY.packageName}-managed-dsh-hooks`],
+      ['managed by Orca;', `managed by ${IDENTITY.productName};`],
+      [quote('orca-agent-hooks'), quote(`${IDENTITY.packageName}-agent-hooks`)]
+    ]),
+    expect: { exact: 4 },
+    onConflict: 'The DSH patch markers or row id moved; Passero\'s must be named passero-*, never the orca-* ones official Orca writes.'
   }
 ]
 
@@ -828,7 +840,11 @@ export const LEFTOVERS = [
   {
     id: 'orca-agent-hook-file-names',
     files: HOOK_SOURCE,
-    pattern: new RegExp(OWN_FILE_NAMES.map((name) => escapeRegExp(quote(`orca-${name}`))).join('|')),
+    pattern: new RegExp(
+      [...OWN_FILE_NAMES.map((name) => quote(`orca-${name}`)), 'orca-managed-dsh-hooks', quote('orca-agent-hooks')]
+        .map(escapeRegExp)
+        .join('|')
+    ),
     allow: []
   },
   {

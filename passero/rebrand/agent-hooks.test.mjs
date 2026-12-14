@@ -177,7 +177,8 @@ const DECLARED_NAMES = {
   'src/main/agent-hooks/installation/opencode-pi-plugin-hook-files.ts': /OPENCODE_PLUGIN_FILES = \[.*'([^']+)'\]/g,
   'src/main/pi/managed-extensions/agent-status/agent-status-extension-source.ts': /STATUS_EXTENSION_FILE = '([^']+)'/g,
   'src/wsl-guest/plugins/overlays/plugin-overlay.ts': /\b(?:OPENCODE2?_PLUGIN|PI_EXTENSION)_FILE = '([^']+)'/g,
-  'src/wsl-guest/plugins/opencode/opencode-canonical-config.ts': /'opencode2' \? '([^']+)' : '([^']+)'/g
+  'src/wsl-guest/plugins/opencode/opencode-canonical-config.ts': /'opencode2' \? '([^']+)' : '([^']+)'/g,
+  'src/main/dsh/dsh-home-patch.ts': /(?:MARKER|ROW_ID) = '([^']+)'/g
 }
 const declaredNames = (tree) =>
   Object.entries(DECLARED_NAMES).flatMap(([file, pattern]) => {
