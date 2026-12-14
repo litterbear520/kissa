@@ -40,7 +40,11 @@ import {
   agentPickerEntriesFromRows,
   type AgentPickerEntry
 } from '../../../../shared/agent-launch/picker/agent-launch-picker'
-import type { NewTabAgentMenuRow } from '../../../../shared/agent-launch/picker/agent-launch-picker-rows'
+import {
+  agentMenuRowReady,
+  agentMenuRowSupportsChat,
+  type NewTabAgentMenuRow
+} from '../../../../shared/agent-launch/picker/agent-launch-picker-rows'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { TUI_AGENT_CONFIG } from '../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
@@ -65,7 +69,11 @@ function defaultAgent(
   ) {
     return saved
   }
-  return rows.find((row) => row.kind === 'chat')?.agent ?? rows[0]?.agent ?? 'claude'
+  return (
+    rows.find((row) => row.kind === 'chat' && !row.setup)?.agent ??
+    rows.find(agentMenuRowReady)?.agent ??
+    'claude'
+  )
 }
 
 function promptEntry(
@@ -143,7 +151,8 @@ export function NewChatComposer({
   const agent = mode.kind === 'cli' ? mode.agent : chatAgent
   const surface: 'chat' | 'terminal' =
     mode.kind === 'chat' &&
-    (model.state !== 'settled' || rows.some((row) => row.kind === 'chat' && row.agent === agent))
+    (model.state !== 'settled' ||
+      rows.some((row) => row.agent === agent && agentMenuRowSupportsChat(row)))
       ? 'chat'
       : 'terminal'
   const entry = useMemo(
@@ -154,7 +163,10 @@ export function NewChatComposer({
   const cardRef = useRef<HTMLDivElement>(null)
   const commandRef = useRef<HTMLTextAreaElement>(null)
   const [command, setCommand] = useState('')
-  const cliAgents = useMemo(() => [...new Set(rows.map((row) => row.agent))], [rows])
+  const cliAgents = useMemo(
+    () => [...new Set(rows.filter(agentMenuRowReady).map((row) => row.agent))],
+    [rows]
+  )
 
   useEffect(() => {
     if (mode.kind === 'terminal') {
