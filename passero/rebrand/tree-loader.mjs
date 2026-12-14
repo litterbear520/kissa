@@ -1,7 +1,7 @@
 // Loads a TypeScript module from the upstream tree (?tree=orca) or from the tree apply would write
 // (?tree=passero), so a test can run both apps' code side by side without writing the applied tree.
 import { existsSync, readFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
+import { registerHooks, stripTypeScriptTypes } from 'node:module'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { runRules } from './rebrand.mjs'
@@ -36,3 +36,12 @@ registerHooks({
 })
 
 export const importFromTree = (tree, file) => import(`${pathToFileURL(join(REPO, file)).href}?tree=${tree}`)
+
+export const treeText = (tree, file) => (tree === 'passero' && rewritten.get(file)) || readFileSync(join(REPO, file), 'utf8')
+
+// For a module whose imports cannot load here (npm packages are not installed, or upstream TypeScript that type
+// stripping cannot handle), runs one exported function from a tree, with the values it imports passed in.
+export function treeFunction(tree, file, name, imports = {}) {
+  const source = new RegExp(`^export function ${name}\\([\\s\\S]*?^\\}`, 'm').exec(treeText(tree, file))[0].replace(/^export /, '')
+  return new Function(...Object.keys(imports), `${stripTypeScriptTypes(source)}\nreturn ${name}`)(...Object.values(imports))
+}

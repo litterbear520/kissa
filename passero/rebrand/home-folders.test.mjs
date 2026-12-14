@@ -1,18 +1,9 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
-import { stripTypeScriptTypes } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, posix, win32 } from 'node:path'
 import { after, test } from 'node:test'
-import { importFromTree, REPO, rewritten } from './tree-loader.mjs'
-
-// For a module whose imports cannot load here (npm packages are not installed), runs one exported function
-// from the tree apply would write, with the values it imports passed in.
-function appliedFunction(file, name, imports = {}) {
-  const text = rewritten.get(file) ?? readFileSync(join(REPO, file), 'utf8')
-  const source = new RegExp(`^export function ${name}\\([\\s\\S]*?^\\}`, 'm').exec(text)[0].replace(/^export /, '')
-  return new Function(...Object.keys(imports), `${stripTypeScriptTypes(source)}\nreturn ${name}`)(...Object.values(imports))
-}
+import { importFromTree, REPO, rewritten, treeFunction } from './tree-loader.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'passero-home-folders-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
@@ -29,7 +20,7 @@ test("the lock around agent settings edits lives in each app's own home folder, 
 })
 
 test('new projects and workspaces default to ~/passero, and the project dialog still shows that default as ~/passero/projects', async () => {
-  const getDefaultWorkspaceDir = appliedFunction('src/shared/orca-profiles/constants.ts', 'getDefaultWorkspaceDir')
+  const getDefaultWorkspaceDir = treeFunction('passero', 'src/shared/orca-profiles/constants.ts', 'getDefaultWorkspaceDir')
   const dialog = await importFromTree(
     'passero',
     'src/renderer/src/components/sidebar/project-admission/create/create-project-defaults.ts'
@@ -44,7 +35,7 @@ test('new projects and workspaces default to ~/passero, and the project dialog s
 })
 
 test('a person upgrading from a Passero that defaulted to ~/orca/workspaces is offered ~/passero/projects for a new project, and a folder they picked stays', async () => {
-  const getDefaultWorkspaceDir = appliedFunction('src/shared/orca-profiles/constants.ts', 'getDefaultWorkspaceDir')
+  const getDefaultWorkspaceDir = treeFunction('passero', 'src/shared/orca-profiles/constants.ts', 'getDefaultWorkspaceDir')
   const imports = {
     ...(await importFromTree('passero', 'src/shared/file-access/cross-platform-path.ts')),
     ...(await importFromTree('passero', 'src/shared/execution-host/execution-host.ts')),
@@ -52,7 +43,7 @@ test('a person upgrading from a Passero that defaulted to ~/orca/workspaces is o
     getDefaultWorkspaceDir
   }
   for (const [home, path] of [['/Users/u', posix], ['C:\\Users\\u', win32]]) {
-    const parent = appliedFunction('src/main/runtime/repositories/default-create-project-parent.ts', 'getDefaultCreateProjectParent', {
+    const parent = treeFunction('passero', 'src/main/runtime/repositories/default-create-project-parent.ts', 'getDefaultCreateProjectParent', {
       ...imports,
       homedir: () => home,
       join: path.join,
@@ -86,7 +77,7 @@ test('inside WSL, workspaces in the old default ~/orca/workspaces stay known wor
 
 test('settings and bot screens name ~/.passero, the folder where Passero keeps keybindings, bot homes and runtime keys', async () => {
   const { getUserKeybindingsPath } = await importFromTree('passero', 'src/main/keybindings/keybinding-file.ts')
-  const botFolderDisplay = appliedFunction('src/renderer/src/components/bots/bot-presentation.ts', 'botFolderDisplay')
+  const botFolderDisplay = treeFunction('passero', 'src/renderer/src/components/bots/bot-presentation.ts', 'botFolderDisplay')
   assert.equal(botFolderDisplay('ada', false), '~/.passero/bots/ada')
   assert.equal(botFolderDisplay('ada', true), '%USERPROFILE%\\.passero\\bots\\ada')
   const locales = readdirSync(join(REPO, 'src/renderer/src/i18n/locales')).filter((name) => name.endsWith('.json'))
