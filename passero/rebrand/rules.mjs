@@ -1049,7 +1049,7 @@ export const RETIRED_HOME_NAMES = new RegExp(
 
 // What passero/rebrand/home-names.mjs may still find in the applied tree, and why each can keep an Orca name.
 // Each group names the files it covers, so a new upstream write in another file fails the leftovers check.
-// The first five groups are names Passero and official Orca still share on purpose or until a later change;
+// The first six groups are names Passero and official Orca still share on purpose or until a later change;
 // every other group never reaches the user's home.
 const WSL_AND_REMOTE_DATA = [
   'src/main/managed-server/**',
@@ -1123,7 +1123,12 @@ export const HOME_NAME_ALLOW = [
     id: 'bundled-skills',
     reason: 'Shared on purpose: Passero installs upstream Orca\'s own bundled skills unchanged, in the same folders in ~/.agents/skills and the agents\' skill folders, with the same staging, backup and digest names around them. Passero-branded skills are a separate change. Passero sees Orca\'s copy of a skill as installed and does not overwrite it.',
     files: [
-      'src/main/skills/**',
+      'src/main/skills/bundled-skill-install/*',
+      'src/main/skills/filesystem/*',
+      'src/main/skills/package-download/*',
+      'src/main/skills/provider-placement/*',
+      'src/main/skills/skill-delete/*',
+      'src/main/skills/transaction-state/*',
       'src/shared/skills/bundled/**',
       'src/cli/specs/skills.ts',
       'src/cli/discovery/command-scoped-flag-help.ts',
@@ -1149,6 +1154,12 @@ export const HOME_NAME_ALLOW = [
     reason: 'Read, never created: ~/orca/workspaces was Passero\'s default workspace folder before it moved to ~/passero, also inside WSL, so an upgraded Passero still recognizes it as its own old default.',
     files: ['src/main/runtime/repositories/default-create-project-parent.ts', 'src/shared/worktree/visibility/ownership.ts'],
     names: ['orca']
+  },
+  {
+    id: 'per-user-system-folders',
+    reason: 'Shared, and harmless to share: one folder per user outside the home, /var/tmp/orca-managed-hooks-<uid> with the host id that names this computer, and /private/var/tmp/orca-port-scan-<uid> with the lock that keeps two macOS port scans from running at once. Both apps on one computer agree on its id and take turns scanning, and the lock around agent settings edits is no longer here but in each app\'s own home folder.',
+    files: ['src/main/agent-hooks/installation/locking/managed-hook-owner-identity.ts', 'src/main/ports/darwin-port-scan-lock.ts'],
+    names: ['orca-managed-hooks-', 'orca-port-scan-']
   },
   {
     id: 'bundled-skill-text',
@@ -1274,11 +1285,10 @@ export const HOME_NAME_ALLOW = [
   },
   {
     id: 'temp',
-    reason: 'In the system temp folder (or /var/tmp), named per process or per random id, and swept only by the process that made it.',
+    reason: 'In the system temp folder, named per process or per random id, and swept only by the process that made it.',
     files: [
       'src/cli/bot-automation-eval/*',
       'src/main/acp/launch/*',
-      'src/main/agent-hooks/installation/locking/*',
       'src/main/browser/agent-browser/helper-process/*',
       'src/main/browser/agent-browser/session-lifecycle/*',
       'src/main/browser/cdp/commands/*',
@@ -1291,7 +1301,6 @@ export const HOME_NAME_ALLOW = [
       'src/main/native-chat/checkpoints/*',
       'src/main/orcad/native-runtime/*',
       'src/main/plugins/installation/*',
-      'src/main/ports/*',
       'src/main/pty/rust-pty-host/*',
       'src/main/window/clipboard/*',
       'src/main/window/file-drop/*',
@@ -1303,8 +1312,8 @@ export const HOME_NAME_ALLOW = [
     names: [
       'orca-ab-', 'orca-agent-', 'orca-bot-eval-home-', 'orca-checkpoint-index-', 'orca-clipboard-file-', 'orca-clipboard-files',
       'orca-daemon-', 'orca-drop-', 'orca-drops', 'orca-export-', 'orca-history-import-', 'orca-jcode-hook-', 'orca-launch-',
-      'orca-managed-hooks-', 'orca-napi-', '.orca-owner', 'orca-paste-', 'orca-pdf-', 'orca-plugin-git-', 'orca-plugin-ls-remote-',
-      'orca-port-scan-', 'orca-pty-host-v1-', 'orca-rate-limit-pty-cwd', 'orca-rewind-backup-', 'orca-tab-', 'orca-terminal-host-',
+      'orca-napi-', '.orca-owner', 'orca-paste-', 'orca-pdf-', 'orca-plugin-git-', 'orca-plugin-ls-remote-',
+      'orca-pty-host-v1-', 'orca-rate-limit-pty-cwd', 'orca-rewind-backup-', 'orca-tab-', 'orca-terminal-host-',
       '.orca-default-codex-home', 'orca-plugin-', 'orca-computer-use-permissions-'
     ]
   },
