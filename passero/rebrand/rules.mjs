@@ -677,10 +677,10 @@ export const RULES = [
     id: 'agent-hook-env-names',
     why: 'Passero terminals and endpoint files carry PASSERO_AGENT_HOOK_*; official Orca\'s scripts find no coordinates there and report nothing, and Passero\'s scripts stay silent in Orca\'s terminals.',
     files: [...HOOK_SOURCE, 'native/windows-agent-hook/src/*.rs'],
-    find: /\bORCA_AGENT_HOOK_(PORT|TOKEN|ENDPOINT|CURL_CONFIG)\b/g,
+    find: /\bORCA_AGENT_HOOK_(PORT|TOKEN|ENDPOINT|CURL_CONFIG|ROOT)\b/g,
     replace: (_match, name) => `${HOOK_ENV}${name}`,
-    expect: { min: 235 },
-    onConflict: 'Hook coordinate names moved; every ORCA_AGENT_HOOK_{PORT,TOKEN,ENDPOINT,CURL_CONFIG} must become PASSERO_AGENT_HOOK_*.'
+    expect: { min: 239 },
+    onConflict: 'Hook coordinate names moved; every ORCA_AGENT_HOOK_{PORT,TOKEN,ENDPOINT,CURL_CONFIG,ROOT} must become PASSERO_AGENT_HOOK_*.'
   },
   {
     id: 'agent-hook-env-strip-orca',
@@ -850,7 +850,7 @@ export const LEFTOVERS = [
   {
     id: 'orca-agent-hook-coordinates',
     files: [...HOOK_SOURCE, 'native/windows-agent-hook/src/**'],
-    pattern: /\bORCA_AGENT_HOOK_(?:PORT|TOKEN|ENDPOINT|CURL_CONFIG)\b/,
+    pattern: /\bORCA_AGENT_HOOK_(?:PORT|TOKEN|ENDPOINT|CURL_CONFIG|ROOT)\b/,
     allow: ['src/main/ipc/pty/host-env/spawn-env-keys.ts', 'src/main/runtime/terminal/launch/terminal-workspace-scope.ts'].map((file) => ({
       file,
       reason: 'Terminals drop the coordinates official Orca exports, so they are named here on purpose.'

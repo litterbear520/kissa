@@ -125,6 +125,7 @@ test('each app runs its Codex hook script only in its own terminals', { skip: pr
   assert.equal(runsScript(passero.codex, scratch, passeroTerminal), true)
   assert.equal(runsScript(orca.codex, scratch, passeroTerminal), false)
   assert.equal(runsScript(passero.codex, scratch, orcaTerminal), false)
+  assert.equal(runsScript(passero.codex, scratch, { ...passeroTerminal, ORCA_AGENT_HOOK_ROOT: join(scratch, 'orca-root') }), true)
 })
 
 const ORCA_INSTALLS = [
