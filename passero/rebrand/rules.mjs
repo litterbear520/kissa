@@ -101,14 +101,13 @@ export const RULES = [
       'src/main/speech/openai-api-key-store.ts',
       'src/main/runtime/terminal/launch/claude-agent-teams-shim-env.ts',
       'src/main/daemon/admission/host-terminal-policy.ts',
-      'src/main/minimax/minimax-cookie-store.ts',
-      'src/main/uninstall/orca-uninstall-cleanup.ts'
+      'src/main/minimax/minimax-cookie-store.ts'
     ],
-    find: /(join\((?:homedir\(\)|home|homePath|paths\.home|host\.homeDir), )'\.orca'(?!,\s*'agent-hooks')/g,
+    find: /(join\((?:homedir\(\)|home|homePath|paths\.home), )'\.orca'/g,
     replace: (_match, head) => `${head}${quote(IDENTITY.homeDirName)}`,
-    expect: { exact: 20 },
+    expect: { exact: 19 },
     onConflict:
-      'A local state file moved; point the rule at its new path. The uninstall cleanup removes ~/.passero only when it is empty. The Claude theme-sync lock (managed-hook-install-lock.ts) stays in ~/.orca on purpose, so the two apps never edit ~/.claude/settings.json at the same moment.'
+      'A local state file moved; point the rule at its new path. The Claude theme-sync lock (managed-hook-install-lock.ts) stays in ~/.orca on purpose, so the two apps never edit ~/.claude/settings.json at the same moment.'
   },
   {
     id: 'data-dir-name-copies',
@@ -620,6 +619,15 @@ export const RULES = [
     onConflict: 'A path.join of .orca and agent-hooks moved; every one must build ~/.passero/hooks.'
   },
   {
+    id: 'uninstall-home-dir',
+    why: 'After removing ~/.passero/hooks, uninstall removes ~/.passero when nothing else is left in it, and never looks at ~/.orca.',
+    files: ['src/main/uninstall/orca-uninstall-cleanup.ts'],
+    find: "join(host.homeDir, '.orca')",
+    replace: `join(host.homeDir, ${quote(HOME_DIR)})`,
+    expect: { exact: 1 },
+    onConflict: 'The uninstall cleanup of the home folder moved; it must remove ~/.passero only when empty, never ~/.orca.'
+  },
+  {
     id: 'agent-hook-dir-posix',
     why: 'Hook commands, SSH installs, Codex trust cleanup and the comments that describe them spell the folder as .passero/hooks.',
     files: HOOK_SOURCE,
@@ -639,7 +647,7 @@ export const RULES = [
   },
   {
     id: 'agent-hook-ownership',
-    why: 'Passero claims, rewrites and removes only hook entries whose script sits in .passero/hooks, never official Orca\'s in .orca/agent-hooks.',
+    why: 'Passero claims, rewrites and removes only hook entries whose script sits in .passero/hooks, and only legacy OpenCode plugin files that read its own coordinates, never official Orca\'s.',
     files: HOOK_SOURCE,
     ...swaps([
       ['`(?:^|/)agent-hooks/${escapeRegExp(', `\`(?:^|/)\\\\${HOME_DIR}/${HOOK_DIR}/\${escapeRegExp(`],
@@ -652,9 +660,10 @@ export const RULES = [
       [
         "pathApi.basename(pathApi.dirname(scriptPath)) === 'agent-hooks'",
         `pathApi.dirname(scriptPath).replaceAll('\\\\', '/').endsWith('/${HOOK_HOME}')`
-      ]
+      ],
+      ["OPENCODE_MARKER = 'ORCA_AGENT_HOOK_'", `OPENCODE_MARKER = '${HOOK_ENV}'`]
     ]),
-    expect: { exact: 10 },
+    expect: { exact: 11 },
     onConflict: 'A hook ownership matcher changed; it must accept only scripts in .passero/hooks, so Passero never claims or removes official Orca\'s entries.'
   },
   {
@@ -674,6 +683,15 @@ export const RULES = [
     replace: [`'${HOOK_ENV}ENDPOINT'`, ...ORCA_HOOK_COORDINATES].join(', '),
     expect: { exact: 2 },
     onConflict: 'The lists of hook coordinates a terminal drops moved; add ORCA_AGENT_HOOK_PORT, _TOKEN and _ENDPOINT next to Passero\'s own.'
+  },
+  {
+    id: 'agent-hook-command-code-endpoints',
+    why: 'Command Code\'s hook recovers a stripped token from the endpoint files in Passero\'s data folder, not Orca\'s.',
+    files: ['src/main/command-code/command-code-managed-script.ts'],
+    find: /%APPDATA%\\\\orca\\\\agent-hooks|\/orca\/agent-hooks\/endpoint\.env/g,
+    replace: (match) => match.replace('orca', IDENTITY.packageName),
+    expect: { exact: 3 },
+    onConflict: 'Command Code\'s endpoint scan moved; it must look in Passero\'s data folder (passero), not orca.'
   },
   {
     id: 'agent-hook-own-files',
@@ -772,13 +790,26 @@ export const LEFTOVERS = [
     files: ['src/**', ...NOT_TESTS],
     pattern: /\(\s*(?:homedir\(\)|os\.homedir\(\)|home|homePath|paths\.home)\s*,\s*'\.orca'/,
     allow: [
-      'src/main/agent-hooks/installation/locking/managed-hook-install-lock.ts',
-      'src/main/agent-hooks/installation/scripts/managed-hook-script-path.ts',
-      'src/main/grok/grok-hook-owners.ts',
-      'src/main/jcode/hook-settings.ts'
-    ].map((file) => ({
+      {
+        file: 'src/main/agent-hooks/installation/locking/managed-hook-install-lock.ts',
+        reason: 'The Claude theme-sync lock stays in ~/.orca so Passero and Orca never edit ~/.claude/settings.json at the same moment.'
+      }
+    ]
+  },
+  {
+    id: 'orca-agent-hook-folder',
+    files: [...HOOK_SOURCE, 'native/windows-agent-hook/src/**'],
+    // Every spelling upstream uses: path.join, slashes, escaped slashes, backslashes, regex classes.
+    pattern: /'\.orca',\s*'agent-hooks'|\.orca(?:\\*\/|\\+|\[\\\\\/\]|\.\{1,2\})agent-hooks/,
+    allow: []
+  },
+  {
+    id: 'orca-agent-hook-coordinates',
+    files: [...HOOK_SOURCE, 'native/windows-agent-hook/src/**'],
+    pattern: /\bORCA_AGENT_HOOK_(?:PORT|TOKEN|ENDPOINT|CURL_CONFIG)\b/,
+    allow: ['src/main/ipc/pty/host-env/spawn-env-keys.ts', 'src/main/runtime/terminal/launch/terminal-workspace-scope.ts'].map((file) => ({
       file,
-      reason: '~/.orca/agent-hooks is shared with Orca so both apps write identical hook entries.'
+      reason: 'Terminals drop the coordinates official Orca exports, so they are named here on purpose.'
     }))
   },
   {
