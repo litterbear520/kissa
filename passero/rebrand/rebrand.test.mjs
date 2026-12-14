@@ -67,7 +67,8 @@ test('customUnInstall no longer refreshes the shell before the files are deleted
   const nsis = 'config/nsis/orca-installer-hooks.nsh'
   const root = copyIntoScratch('shell-refresh', [nsis])
 
-  const applied = run(['apply', '--root', root, '--only', 'nsis-uninstall-no-early-shell-refresh'])
+  // With the daemon line gone too, the leftovers check that apply runs passes on this one file.
+  const applied = run(['apply', '--root', root, '--only', 'nsis-uninstall-no-early-shell-refresh,nsis-no-kill-orca-daemon'])
 
   assert.equal(applied.status, 0, applied.stdout)
   const text = readFileSync(join(root, nsis), 'utf8')
