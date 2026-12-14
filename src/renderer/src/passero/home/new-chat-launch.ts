@@ -5,8 +5,6 @@ import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-t
 import { captureNativeChatComposerFocusIntent } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { createNewTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-create'
 import { showClientCreationActionError } from '@/lib/workspace/creation/surface-policy/client-creation-action-error'
-import { findPendingWorktreeCreationId } from '@/lib/workspace/creation/pending-worktree-creation'
-import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import {
   agentPickerFreshLaunchInputs,
@@ -104,26 +102,18 @@ export async function runPlusAction(worktreeId: string, action: NewChatPlusActio
   }
 }
 
-const CREATED_WORKSPACE_WAIT_MS = 10 * 60_000
-
-/** Runs the command in a new terminal of the project's next new workspace once its creation ends. */
-export function runCommandInNextWorkspace(repoId: string, command: string): void {
-  const before = new Set(
-    (selectWorktreesByRepo(useAppStore.getState())[repoId] ?? []).map((worktree) => worktree.id)
-  )
-  const stop = (): void => {
-    unsubscribe()
-    window.clearTimeout(timer)
-  }
+/** Runs the command in a new terminal of the workspace this creation makes, once the creation ends. */
+export function runCommandWhenCreated(creationId: string, command: string): void {
+  let worktreeId = useAppStore.getState().pendingWorktreeCreations[creationId]?.worktreeId
   const unsubscribe = useAppStore.subscribe((state) => {
-    const created = (selectWorktreesByRepo(state)[repoId] ?? []).find(
-      (worktree) => !before.has(worktree.id)
-    )
-    if (!created || findPendingWorktreeCreationId(state.pendingWorktreeCreations, created.id)) {
+    const entry = state.pendingWorktreeCreations[creationId]
+    if (entry) {
+      worktreeId = entry.worktreeId ?? worktreeId
       return
     }
-    stop()
-    createNewTerminalTab(created.id, undefined, { command })
+    unsubscribe()
+    if (worktreeId && state.getKnownWorktreeById(worktreeId)) {
+      createNewTerminalTab(worktreeId, undefined, { command })
+    }
   })
-  const timer = window.setTimeout(stop, CREATED_WORKSPACE_WAIT_MS)
 }

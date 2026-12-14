@@ -29,7 +29,7 @@ import {
 } from './new-chat-target'
 import {
   launchInWorkspace,
-  runCommandInNextWorkspace,
+  runCommandWhenCreated,
   runPlusAction,
   type AgentPick,
   type NewChatLaunch,
@@ -127,18 +127,26 @@ function NewWorkspaceDraft({
   const { onNoteChange } = cardProps
 
   // The note is composer state: commit it first so the submit reads the prompt.
-  const create = (next: QueuedCreate): boolean => {
+  const create = (next: QueuedCreate, command?: string): boolean => {
     flushSync(() => onNoteChange(next.note))
-    void submitLatest(next.agent, next.options)
+    const before = new Set(Object.keys(useAppStore.getState().pendingWorktreeCreations))
+    void submitLatest(next.agent, next.options).then(() => {
+      const creationId = Object.keys(useAppStore.getState().pendingWorktreeCreations).find(
+        (id) => !before.has(id)
+      )
+      if (command && creationId) {
+        runCommandWhenCreated(creationId, command)
+      }
+    })
     return true
   }
 
   const launch = (request: NewChatLaunch): boolean => {
     if (request.kind === 'terminal') {
-      if (request.command) {
-        runCommandInNextWorkspace(repoId, request.command)
-      }
-      return create({ note: '', agent: null, options: { setupOnly: Boolean(request.command) } })
+      return create(
+        { note: '', agent: null, options: { setupOnly: Boolean(request.command) } },
+        request.command || undefined
+      )
     }
     const { choice } = observation.selectionFor(request.agent, request.surface)
     const draft =
