@@ -1,0 +1,29 @@
+/* Passero sidebar: names read at full text strength, icons one step dimmer, as in the prototype. */
+[data-contextual-tour-target='sidebar-navigation']
+  > :is(button, div):not([aria-current='page']):not(:has([aria-current='page'])),
+[data-contextual-tour-target='sidebar-navigation'] > div > button:not([aria-current='page']) {
+  color: var(--worktree-sidebar-foreground);
+}
+
+[data-contextual-tour-target='sidebar-navigation'] svg.opacity-30 {
+  opacity: 0.6;
+}
+
+/* Session state marks: amber waits for you, a quiet check is done; the spinner keeps --agent-working. */
+[data-passero-session-waiting] {
+  background: var(--color-amber-500);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-amber-500) 18%, transparent);
+}
+
+[data-passero-session-done] {
+  color: var(--muted-foreground);
+}
+
+:root.dark:not([data-plugin-app-theme]) [data-passero-session-waiting] {
+  background: #e8a945;
+  box-shadow: 0 0 0 3px rgb(232 169 69 / 0.16);
+}
+
+:root.dark:not([data-plugin-app-theme]) [data-passero-session-done] {
+  color: #93a49e;
+}

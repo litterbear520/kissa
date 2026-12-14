@@ -34928,5 +34928,12 @@
     "skillSourceClaudePlugins": "Claude 插件",
     "skillSourceRepo": "仓库 {{name}}",
     "transcriptUnavailable": "无法获取对话记录"
+  },
+  "passero": {
+    "sidebar": {
+      "newSession": "新会话",
+      "newChat": "新对话",
+      "newWorkspaceEllipsis": "新工作区…"
+    }
   }
 }

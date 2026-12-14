@@ -34931,5 +34931,12 @@
     "skillSourceClaudePlugin": "Claude plugin {{plugin}}",
     "skillSourceAntigravityPlugin": "Antigravity plugin {{plugin}}",
     "skillSourceClaudePlugins": "Claude plugins"
+  },
+  "passero": {
+    "sidebar": {
+      "newSession": "New session",
+      "newChat": "New chat",
+      "newWorkspaceEllipsis": "New workspace…"
+    }
   }
 }

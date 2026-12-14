@@ -17,6 +17,7 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 import { useBotsEnabled } from '@/lib/bot-catalog'
 import { selectAppRailVisible } from '../../app-rail/app-rail-layout'
 import { appStoreActions } from '@/store/actions'
+import { NewChatNavRow } from '@/passero/sidebar/NewChatNavRow'
 
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
@@ -104,6 +105,7 @@ const SidebarNav = React.memo(function SidebarNav() {
       className="flex flex-col gap-0.5 px-2 pt-2 pb-1"
       data-contextual-tour-target="sidebar-navigation"
     >
+      <NewChatNavRow />
       <button
         type="button"
         onClick={() => openModal('worktree-palette')}
@@ -115,7 +117,7 @@ const SidebarNav = React.memo(function SidebarNav() {
                 'Search worktrees and browser tabs'
               )
         }
-        className="group flex w-full items-center gap-2 rounded-md bg-worktree-sidebar-foreground/5 px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground/60 transition-colors hover:bg-worktree-sidebar-foreground/8"
+        className="group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground/60 transition-colors hover:bg-worktree-sidebar-foreground/8"
       >
         <Search
           className={`size-4 shrink-0 ${SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME}`}

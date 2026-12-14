@@ -221,7 +221,11 @@ function isOptInOnlyExperimentKey(key: string): key is OptInOnlyExperimentKey {
 const getAvailableExperimentalSearchEntries = createLocalizedCatalog(
   (): [string, SettingsSearchEntry][] =>
     Object.entries(getExperimentalSearchEntry()).filter(
-      ([key]) => key !== 'sharedCodexServers' || sharedCodexServersSettingAvailable()
+      ([key]) =>
+        // Passero removed the app rail and the Activity Center that needs it.
+        key !== 'appRail' &&
+        key !== 'activityCenter' &&
+        (key !== 'sharedCodexServers' || sharedCodexServersSettingAvailable())
     )
 )
 

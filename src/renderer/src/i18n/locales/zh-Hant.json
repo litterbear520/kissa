@@ -34928,5 +34928,12 @@
     "skillSourceClaudePlugin": "Claude 外掛 {{plugin}}",
     "skillSourceAntigravityPlugin": "Antigravity 外掛 {{plugin}}",
     "skillSourceClaudePlugins": "Claude 外掛"
+  },
+  "passero": {
+    "sidebar": {
+      "newSession": "新會話",
+      "newChat": "新對話",
+      "newWorkspaceEllipsis": "新工作區…"
+    }
   }
 }

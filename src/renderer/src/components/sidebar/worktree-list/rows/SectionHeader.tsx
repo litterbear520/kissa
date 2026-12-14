@@ -43,10 +43,7 @@ import {
   ProjectGroupCreateWorkspaceButton,
   ProjectGroupHeaderMenu
 } from './project-group-header-actions'
-import {
-  RepoHeaderCreateWorkspaceButton,
-  RepoHeaderProjectActionsMenu
-} from './repo-header-project-actions'
+import { ProjectRowActions } from '@/passero/sidebar/ProjectRowActions'
 import { shouldIgnoreRepoHeaderToggle, toggleSectionHeaderCollapse } from './header-event-guards'
 import { SectionHeaderCollapseAffordance } from './SectionHeaderCollapseAffordance'
 import { getWorktreeOptionId } from './option-dom'
@@ -379,23 +376,15 @@ export function renderWorktreeSectionHeaderRow(
               ) : null}
 
               {row.repo && ctx.groupBy === 'repo' ? (
-                <RepoHeaderProjectActionsMenu
+                <ProjectRowActions
+                  key={`${row.repo.executionHostId ?? 'local'}:${row.repo.connectionId ?? ''}`}
                   repo={row.repo}
                   hostRepos={row.hostRepos}
                   label={label}
                   projectGroups={ctx.projectGroups}
                   actions={ctx.projectActions}
-                />
-              ) : null}
-
-              {row.repo && ctx.groupBy === 'repo' ? (
-                <RepoHeaderCreateWorkspaceButton
-                  key={`${row.repo.executionHostId ?? 'local'}:${row.repo.connectionId ?? ''}`}
-                  repo={row.repo}
-                  label={label}
                   pinHost={isSingleHostProjectHeader(row)}
                   hostLocalized={row.hostId !== undefined}
-                  onCreateForRepo={ctx.projectActions.onCreateForRepo}
                 />
               ) : null}
             </ProjectHeaderActions>

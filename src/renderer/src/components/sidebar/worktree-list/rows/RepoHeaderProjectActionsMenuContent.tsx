@@ -63,13 +63,16 @@ export function RepoHeaderProjectActionsMenuContent({
   hostRepos,
   label,
   projectGroups,
-  actions
+  actions,
+  leading
 }: {
   repo: Repo
   hostRepos?: ReadonlyMap<string, Repo>
   label: string
   projectGroups: readonly ProjectGroup[]
   actions: RepoHeaderProjectActions
+  /** Passero's items above the project's own (see src/renderer/src/passero/sidebar/ProjectRowActions.tsx). */
+  leading?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -85,6 +88,7 @@ export function RepoHeaderProjectActionsMenuContent({
       onClick={stopRepoHeaderMenuEvent}
       onKeyDown={stopRepoHeaderMenuEvent}
     >
+      {leading}
       <DropdownMenuItem onSelect={() => actions.onOpenRepoSettings(repo.id)}>
         <SlidersHorizontal className="size-3.5" />
         {t('auto.components.sidebar.WorktreeList.2cdffbc728', 'Project Settings')}

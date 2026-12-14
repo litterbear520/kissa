@@ -17,7 +17,8 @@ const EMPTY_PANE_KEYS: ReadonlySet<string> = new Set()
 const DEFAULT_EXPANSION_STATE: WorktreeAgentExpansionState = {
   expandedLineageParents: EMPTY_PANE_KEYS,
   expandedIdleChildGroups: EMPTY_PANE_KEYS,
-  compactRootListExpanded: false
+  // Passero lists every session under its workspace; a card's list starts open.
+  compactRootListExpanded: true
 }
 
 // Retain disclosures across virtualizer/lineage remounts in a bounded renderer-session cache; reload resets them.
@@ -57,7 +58,7 @@ function persistExpansionState(
   // Refresh LRU order and retain only non-default disclosures.
   expansionByKey.delete(key)
   if (
-    state.compactRootListExpanded ||
+    state.compactRootListExpanded !== DEFAULT_EXPANSION_STATE.compactRootListExpanded ||
     state.expandedLineageParents.size > 0 ||
     state.expandedIdleChildGroups.size > 0
   ) {

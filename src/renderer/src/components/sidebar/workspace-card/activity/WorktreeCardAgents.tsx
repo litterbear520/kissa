@@ -13,7 +13,7 @@ import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
 import { cn } from '@/lib/class-names'
 import { useFocusedAgentPaneKey } from './focused-agent-row-highlight'
 import { CompactAgentExpansion } from './worktree-card-compact-agents'
-import { CompactAgentRow } from './worktree-card-compact-agent-row'
+import { SessionRow } from '@/passero/sidebar/SessionRow'
 import { revealCompactAgentCard } from '../../worktree-list/navigation/worktree-sidebar-reveal'
 import { useWorktreeAgentExpansionState } from './worktree-card-agents-expansion-state'
 import { useTranslate } from '@/i18n/use-translate'
@@ -316,7 +316,7 @@ const AgentBranch = React.memo(function AgentBranch({
   return (
     <div className={compact ? cn('min-w-0', root && 'ms-2') : undefined}>
       {compact ? (
-        <CompactAgentRow
+        <SessionRow
           {...common}
           parentConversationDescription={
             opensClaudeParentConversation(row)
