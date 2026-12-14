@@ -167,3 +167,23 @@ test("uninstall treats only another Passero as sharing its hooks and never offer
   )
   assert.deepEqual(seen, ['Passero 2', 'Passero in C:\\Program Files\\Passero', 'Passero (system package)'])
 })
+
+// Agents load every file or named group here, so a shared name means one app overwrites the other's.
+test("Passero's agent hook files, plugins and hook groups never take official Orca's names", async () => {
+  const names = async (tree) => {
+    const amp = await load(tree, 'src/main/amp/managed-plugin-install-status.ts')
+    const kiro = await load(tree, 'src/main/kiro/standalone-hook-settings.ts')
+    const hermes = await load(tree, 'src/main/hermes/hermes-managed-plugin-source.ts')
+    const antigravity = await load(tree, 'src/main/antigravity/hook-events.ts')
+    return [
+      amp.getPluginPath(),
+      kiro.getKiroStandaloneHooksFilePath(),
+      ...kiro.buildKiroStandaloneHooksFile('true').hooks.map((hook) => hook.name),
+      hermes.HERMES_PLUGIN_NAME,
+      antigravity.ANTIGRAVITY_HOOK_BUNDLE_NAME
+    ]
+  }
+  const orcaNames = await names('orca')
+  const shared = (await names('passero')).filter((name) => orcaNames.includes(name))
+  assert.deepEqual(shared, [])
+})

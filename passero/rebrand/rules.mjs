@@ -674,6 +674,40 @@ export const RULES = [
     replace: [`'${HOOK_ENV}ENDPOINT'`, ...ORCA_HOOK_COORDINATES].join(', '),
     expect: { exact: 2 },
     onConflict: 'The lists of hook coordinates a terminal drops moved; add ORCA_AGENT_HOOK_PORT, _TOKEN and _ENDPOINT next to Passero\'s own.'
+  },
+  {
+    id: 'agent-hook-own-files',
+    why: 'Grok, Copilot, Kiro, Amp, Hermes, Antigravity and Pi load every hook file, plugin or named hook group in their folders, so Passero writes its own beside official Orca\'s instead of overwriting them. Hermes keeps the env names official Orca\'s plugin also passes when Passero removes its plugin.',
+    files: [
+      'src/main/grok/hook-service.ts',
+      'src/main/grok/grok-hook-remote-install.ts',
+      'src/main/copilot/hook-service.ts',
+      'src/main/copilot/copilot-remote-hook-install.ts',
+      'src/main/kiro/standalone-hook-settings.ts',
+      'src/main/kiro/hook-settings.ts',
+      'src/main/amp/agent-status-plugin-source.ts',
+      'src/main/hermes/hermes-managed-plugin-source.ts',
+      'src/main/hermes/hook-service.ts',
+      'src/main/hermes/hermes-config-yaml.ts',
+      'src/main/antigravity/hook-events.ts',
+      'src/main/pi/managed-extensions/agent-status/agent-status-extension-source.ts'
+    ],
+    ...swaps([
+      ['orca-status.json', `${IDENTITY.packageName}-status.json`],
+      ['hooks/orca.json', `hooks/${IDENTITY.packageName}.json`],
+      ["'hooks', 'orca.json'", `'hooks', '${IDENTITY.packageName}.json'`],
+      ["'orca-agent-status.json'", `'${IDENTITY.packageName}-agent-status.json'`],
+      ['`orca-agent-status-${trigger}`', `\`${IDENTITY.packageName}-agent-status-\${trigger}\``],
+      ["'orca-agent-status.ts'", `'${IDENTITY.packageName}-agent-status.ts'`],
+      ["= 'orca-status'", `= '${IDENTITY.packageName}-status'`],
+      ["'orca-status is", `'${IDENTITY.packageName}-status is`],
+      [
+        'names.filter((name) => !HERMES_CLIENT_ENV_PASSTHROUGH.includes(name))',
+        `names.filter((name) => !name.startsWith('${HOOK_ENV}') || !HERMES_CLIENT_ENV_PASSTHROUGH.includes(name))`
+      ]
+    ]),
+    expect: { exact: 17 },
+    onConflict: 'An agent hook file, plugin or hook group name moved; Passero\'s must be named passero-*, never the orca-* name official Orca writes.'
   }
 ]
 
