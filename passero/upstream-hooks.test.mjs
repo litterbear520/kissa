@@ -31,7 +31,7 @@ const HOOKS = [
   {
     file: 'src/renderer/src/assets/main.css',
     contains: ["@import '../passero/theme/passero-dark.css';"],
-    why: 'Loads the Passero dark palette (src/renderer/src/passero/theme/passero-dark.css) for every renderer entry and the component fixtures. Its :root.dark selector outranks the .dark rules main.css declares after the import; plugin themes paint inline on the root and still win.',
+    why: "Loads the Passero dark palette (src/renderer/src/passero/theme/passero-dark.css) for every renderer entry and the component fixtures. Its :root.dark:not([data-plugin-app-theme]) selector outranks the .dark rules main.css declares after the import, and steps aside under plugin and Match Terminal themes so they keep main.css's dark fallbacks.",
     onConflict:
       "Keep upstream's version, then put the import back right after the last @import of a stylesheet. If upstream adds a dark token that a Passero surface should paint, set it in passero-dark.css, not here."
   },

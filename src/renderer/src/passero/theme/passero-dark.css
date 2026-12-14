@@ -1,8 +1,10 @@
-:root.dark {
+:root.dark:not([data-plugin-app-theme]) {
   --background: #1e1e1e;
   --editor-surface: #1e1e1e;
   --foreground: #d4d4d4;
   --chat-canvas-mix: 0%;
+  --chat-faint-mix: 100%;
+  --chat-hint-mix: 79%;
   --card: #232323;
   --card-foreground: #d4d4d4;
   --popover: #232323;
@@ -44,7 +46,6 @@
   --sidebar-accent-foreground: #d4d4d4;
   --sidebar-border: #2b2b2b;
   --sidebar-ring: #3fb6a8;
-  --split-divider: #363636;
   --tab-contrast-mix: 7%;
   --tab-strip-divider: #2b2b2b;
 }
