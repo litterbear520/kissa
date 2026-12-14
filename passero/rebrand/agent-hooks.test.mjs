@@ -1,47 +1,11 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, relative, sep } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { after, before, test } from 'node:test'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { runRules } from './rebrand.mjs'
-import { RULES } from './rules.mjs'
+import { importFromTree, REPO, rewritten } from './tree-loader.mjs'
 
-const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const { rewritten } = runRules(REPO, RULES)
-const PROCESS_HOST = '@orca/process-host/'
-
-function serveUpstreamTreeByQuery() {
-  registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const tree = context.parentURL && new URL(context.parentURL).searchParams.get('tree')
-      const base = !tree
-        ? null
-        : specifier.startsWith('.')
-          ? fileURLToPath(new URL(specifier, context.parentURL))
-          : specifier.startsWith(PROCESS_HOST)
-            ? join(REPO, 'src/packages/process-host/src', specifier.slice(PROCESS_HOST.length))
-            : null
-      if (base === null) return nextResolve(specifier, context)
-      const file = [`${base}.ts`, join(base, 'index.ts'), base].find((path) => path.endsWith('.ts') && existsSync(path))
-      return { url: `${pathToFileURL(file).href}?tree=${tree}`, shortCircuit: true }
-    },
-    load(url, context, nextLoad) {
-      const parsed = new URL(url)
-      const tree = parsed.searchParams.get('tree')
-      if (!tree) return nextLoad(url, context)
-      const path = fileURLToPath(parsed)
-      const applied = tree === 'passero' ? rewritten.get(relative(REPO, path).split(sep).join('/')) : undefined
-      return { format: 'module-typescript', source: applied ?? readFileSync(path, 'utf8'), shortCircuit: true }
-    }
-  })
-}
-
-serveUpstreamTreeByQuery()
-
-const importFromTree = (tree, file) => import(`${pathToFileURL(join(REPO, file)).href}?tree=${tree}`)
 const COMMANDS = 'src/main/agent-hooks/installation/commands'
 const app = {}
 for (const tree of ['orca', 'passero']) {
@@ -231,15 +195,4 @@ test("Passero's agent hook files, plugins, markers, staging names and WSL relay 
   const orcaNames = await names('orca')
   const shared = (await names('passero')).filter((name) => orcaNames.includes(name))
   assert.deepEqual(shared, [])
-})
-
-test('the lock around agent settings edits lives in each app\'s own home folder, so Passero creates no ~/.orca', async () => {
-  const lock = 'src/main/agent-hooks/installation/locking/managed-hook-install-lock.ts'
-  for (const [tree, folder] of [['orca', '.orca'], ['passero', '.passero']]) {
-    const home = join(scratch, `lock-${tree}`)
-    mkdirSync(home)
-    const { withManagedHookInstallLock } = await importFromTree(tree, lock)
-    const held = await withManagedHookInstallLock(home, undefined, async () => readdirSync(home))
-    assert.deepEqual(held, [folder], `${tree} holds the lock in ~/${folder}`)
-  }
 })

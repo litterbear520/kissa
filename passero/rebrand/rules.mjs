@@ -820,6 +820,21 @@ export const RULES = [
     onConflict: 'A staging file or folder name moved; Passero\'s must start with .passero-, never .orca-.'
   },
   {
+    id: 'default-project-folders',
+    why: 'New projects and workspaces default to ~/passero/projects and ~/passero/workspaces, also inside WSL, and the code that recognizes those defaults reads the same folders; a folder a person picked and existing projects stay where they are.',
+    files: [
+      'src/shared/orca-profiles/constants.ts',
+      'src/main/runtime/repositories/default-create-project-parent.ts',
+      'src/main/ipc/worktrees/paths/worktree-logic.ts',
+      'src/shared/worktree/visibility/ownership.ts',
+      'src/renderer/src/components/sidebar/project-admission/create/create-project-defaults.ts'
+    ],
+    find: /(?<=')orca(?=', '(?:projects|workspaces)')|(?<=trimmedHomeDir, ')orca(?='\), 'projects')|(?<=\[\\\\\/\])orca(?=\[\\\\\/\]projects\$)|(?<=[~}]\/)orca(?=\/(?:projects|workspaces)['`])/g,
+    replace: IDENTITY.packageName,
+    expect: { exact: 7 },
+    onConflict: 'A default project or workspace folder moved; Passero\'s defaults and the code that recognizes them must use ~/passero, never ~/orca.'
+  },
+  {
     id: 'wsl-hook-relay-home',
     why: 'In a WSL distro Passero\'s hook relay, its endpoint files, plugin overlays and browser relay live in ~/.passero-wsl and ~/.passero-relay, so official Orca\'s relay in the same distro never overwrites Passero\'s endpoint file or removes its relay versions.',
     files: [
