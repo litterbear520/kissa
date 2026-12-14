@@ -13,6 +13,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import SidebarHeader from './chrome/SidebarHeader'
 import SidebarNav from './chrome/SidebarNav'
+import { RecentSessions } from '@/passero/sessions/RecentSessions'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
 import SetupScriptPromptCard from './setup-script-prompts/SetupScriptPromptCard'
 import { SidebarUpdatePillGate } from './updates/SidebarUpdatePillGate'
@@ -342,6 +343,7 @@ function Sidebar({
                   {/* The inbox lists only what needs you; workspace search stays with Workspaces. */}
                   {activityInbox && sidebarBody === 'agents' ? null : <SidebarNav />}
                   {projectsFirst ? [projectsSection, botsSection] : [botsSection, projectsSection]}
+                  {sidebarBody === 'agents' ? null : <RecentSessions />}
                 </SidebarContentViewport>
                 <SidebarSectionDragOverlay sidebarStyle={leftSidebarStyle} />
               </DndContext>

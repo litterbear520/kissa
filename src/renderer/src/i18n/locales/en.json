@@ -34936,7 +34936,15 @@
     "sidebar": {
       "newSession": "New session",
       "newChat": "New chat",
-      "newWorkspaceEllipsis": "New workspace…"
+      "newWorkspaceEllipsis": "New workspace…",
+      "recent": "Recent",
+      "viewAll": "View all"
+    },
+    "sessions": {
+      "title": "All sessions",
+      "active": "Active",
+      "archived": "Archived",
+      "allAgents": "All agents"
     }
   }
 }

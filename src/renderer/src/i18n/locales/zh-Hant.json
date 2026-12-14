@@ -34933,7 +34933,15 @@
     "sidebar": {
       "newSession": "新會話",
       "newChat": "新對話",
-      "newWorkspaceEllipsis": "新工作區…"
+      "newWorkspaceEllipsis": "新工作區…",
+      "recent": "最近",
+      "viewAll": "查看全部"
+    },
+    "sessions": {
+      "title": "全部會話",
+      "active": "進行中",
+      "archived": "已封存",
+      "allAgents": "全部 agent"
     }
   }
 }

@@ -1,0 +1,121 @@
+.passero-sessions-page {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  justify-content: center;
+  background: var(--background);
+  --sidebar: var(--background);
+  --sidebar-border: var(--border);
+}
+
+.passero-sessions-column {
+  display: flex;
+  width: 100%;
+  max-width: 900px;
+  min-height: 0;
+  flex-direction: column;
+  padding: 36px 32px 0;
+}
+
+.passero-sessions-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.passero-sessions-title h1 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.passero-sessions-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 10px;
+}
+
+.passero-sessions-agent {
+  display: inline-flex;
+  height: 28px;
+  min-width: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  padding: 0 7px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.passero-sessions-agent:hover {
+  background: var(--accent);
+}
+
+.passero-sessions-agent[aria-pressed='true'] {
+  background: var(--worktree-sidebar-active, var(--accent));
+  color: var(--foreground);
+}
+
+.passero-sessions-search {
+  display: flex;
+  height: 38px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--input);
+  border-radius: 10px;
+  padding: 0 12px;
+}
+
+.passero-sessions-search:focus-within {
+  border-color: var(--ring);
+}
+
+.passero-sessions-page .ai-vault-session-row > .group\/session-row {
+  border-radius: 10px;
+  padding: 12px 10px;
+}
+
+.passero-recent {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 8px 6px;
+}
+
+.passero-recent-heading {
+  padding: 14px 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--muted-foreground) 80%, transparent);
+  user-select: none;
+}
+
+.passero-recent-row {
+  display: flex;
+  height: 28px;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  border-radius: 6px;
+  padding: 0 6px;
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--worktree-sidebar-foreground);
+}
+
+.passero-recent-view-all {
+  color: var(--muted-foreground);
+}
+
+.passero-recent-row:hover {
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent);
+}
+
+.passero-recent-row.is-current {
+  background: var(--worktree-sidebar-accent);
+  color: var(--worktree-sidebar-accent-foreground);
+}

@@ -6,14 +6,16 @@ import { useTranslate } from '@/i18n/use-translate'
 import type {
   AiVaultAgent,
   AiVaultGroup,
-  AiVaultScope
+  AiVaultScope,
+  AiVaultSession
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import type { ExecutionHostScope } from '../../../../../../shared/execution-host/execution-host'
 import { VaultHostScopeMenu, VaultScopeSwitch, VaultViewMenu } from './AiVaultPanelControls'
 import type { AiVaultHostScopeOption } from '../scope/ai-vault-host-scope'
 import type { AiVaultSessionLimit } from '../session-list/ai-vault-session-limit'
 
-type AiVaultPanelHeaderProps = {
+export type AiVaultPanelHeaderProps = {
+  sessions?: readonly AiVaultSession[]
   searching?: boolean
   query: string
   loading: boolean

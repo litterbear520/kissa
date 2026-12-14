@@ -31,7 +31,7 @@ export function normalizeRightSidebarRoute(
   options?: NormalizeRightSidebarRouteOptions
 ): RightSidebarRoute {
   // Why: older builds persisted Search as a standalone activity tab; search now lives in the Files view.
-  if (tab === 'search') {
+  if (tab === 'search' || tab === 'vault') {
     return { rightSidebarTab: 'explorer', rightSidebarExplorerView: 'files' }
   }
   // Plugin keys are open-ended; validate shape so restart does not reset valid routes to Explorer.
@@ -43,7 +43,6 @@ export function normalizeRightSidebarRoute(
   }
   if (
     tab === 'explorer' ||
-    tab === 'vault' ||
     tab === 'workspaces' ||
     tab === 'pr-checks' ||
     tab === 'source-control' ||

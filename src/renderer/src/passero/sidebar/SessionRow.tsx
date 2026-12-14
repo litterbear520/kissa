@@ -120,7 +120,7 @@ export const SessionRow = React.memo(function SessionRow({
   )
 })
 
-function SessionState({
+export function SessionState({
   state,
   progress,
   unread

@@ -67,7 +67,9 @@ export default function AiVaultPanel({
   initialAgents,
   headerAction,
   onSessionOpened,
-  resumeHere
+  resumeHere,
+  Header = AiVaultPanelHeader,
+  workspaceStatus
 }: AiVaultPanelProps): React.JSX.Element {
   const t = useTranslate()
   const {
@@ -233,7 +235,18 @@ export default function AiVaultPanel({
     sessionLimit
   })
 
-  const { filteredSessions, groups } = useAiVaultPanelSessions(sessions, listMode, group, {
+  const listedSessions = useMemo(
+    () =>
+      workspaceStatus === undefined
+        ? sessions
+        : sessions.filter(
+            (session) =>
+              (getSessionWorktreeInfo(session)?.status === 'archived') ===
+              (workspaceStatus === 'archived')
+          ),
+    [getSessionWorktreeInfo, sessions, workspaceStatus]
+  )
+  const { filteredSessions, groups } = useAiVaultPanelSessions(listedSessions, listMode, group, {
     query,
     agents,
     scope,
@@ -277,7 +290,8 @@ export default function AiVaultPanel({
       className="@container/ai-vault flex h-full min-h-0 flex-col bg-sidebar outline-none"
       {...aiVaultPanelKeyboardRootProps(keyboardRows ? listKeyboardRef : undefined)}
     >
-      <AiVaultPanelHeader
+      <Header
+        sessions={history}
         query={query}
         searching={searching}
         loading={searching ? search.loading : loading}
@@ -332,9 +346,9 @@ export default function AiVaultPanel({
                 onChange={setSearchSort}
               />
             )
-          : sessions.length > 0 && (
+          : listedSessions.length > 0 && (
               <AiVaultSessionListBar
-                label={aiVaultSessionCountLabel(filteredSessions.length, sessions.length, t)}
+                label={aiVaultSessionCountLabel(filteredSessions.length, listedSessions.length, t)}
                 value={sort}
                 menu={aiVaultBrowseSortMenu(t)}
                 onChange={setSort}
@@ -353,7 +367,7 @@ export default function AiVaultPanel({
             loading={searching ? search.loading : loading}
             scopePending={!searching && scopePending}
             scanProgressShown={stripProgress !== null}
-            sessionsCount={searching ? filteredSessions.length : sessions.length}
+            sessionsCount={searching ? filteredSessions.length : listedSessions.length}
             filteredSessionsCount={filteredSessions.length}
             noAgentsSelected={agents.length === 0}
             error={error}
