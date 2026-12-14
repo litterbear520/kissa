@@ -78,7 +78,7 @@ const TERMINAL_LOOKS: Record<ThemeLookBase, readonly string[]> = {
   ]
 }
 
-// Why literal colors: previews show the built-in tokens (dark: passero-dark.css) while the other mode is painted.
+// Why literal colors: previews show main.css's built-in tokens while the other mode is painted.
 const BUILT_IN_CHROME: Record<ThemeLookBase, Omit<ThemeLookPalette, 'terminal'>> = {
   dark: {
     background: '#1e1e1e',

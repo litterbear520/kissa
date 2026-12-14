@@ -4,7 +4,6 @@ export const DEFAULT_TERMINAL_THEMES: TerminalThemeMap = {
   // Most colors come from Ghostty. Orca raises dark selection contrast because Ghostty's
   // original #3e4451 blends into Codex-style gray instruction blocks.
   'Ghostty Default Style Dark': {
-    // Passero: the dark app surface, so terminals and the main area read as one.
     background: '#1e1e1e',
     foreground: '#ffffff',
     cursor: '#ffffff',

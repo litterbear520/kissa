@@ -1,5 +1,3 @@
-/* Passero's dark palette. :root.dark outranks main.css's .dark from an early @import, while plugin
-   themes (inline on the root) and later :root[...] rules such as reduce-effects still win. */
 :root.dark {
   --background: #1e1e1e;
   --editor-surface: #1e1e1e;

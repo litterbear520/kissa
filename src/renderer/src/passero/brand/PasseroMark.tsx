@@ -3,7 +3,6 @@ import { cn } from '@/lib/class-names'
 
 const MARK_PATH = /\sd="([^"]+)"/.exec(markSvg)?.[1] ?? ''
 
-/** The Passero bird as plain lines in the surrounding text color, with no tile behind it. */
 export function PasseroMark({
   className,
   label
