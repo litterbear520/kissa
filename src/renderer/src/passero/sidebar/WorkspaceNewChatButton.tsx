@@ -7,7 +7,6 @@ import type { WorktreeCardController } from '@/components/sidebar/workspace-card
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { startNewChatInWorkspace } from './new-chat-targets'
 
-/** New chat at the end of a workspace card's title row; shows while the card is hovered or focused. */
 export function WorkspaceNewChatButton({
   card
 }: {

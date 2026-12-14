@@ -20,14 +20,13 @@ import { getLocalPathOpenOwnerForRoute } from '@/lib/files/os-open/local-path-op
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import type { RepoHeaderProjectActions } from '@/components/sidebar/worktree-list/rows/repo-header-project-actions'
-import { REPO_HEADER_ACTION_BUTTON_CLASS } from '@/components/sidebar/worktree-list/rows/repo-header-action-button-class'
 import { getRepoHeaderCreateState } from '@/components/sidebar/worktree-list/rows/repo-header-create-state'
 import {
   handleRepoHeaderActionPointerDown,
   stopRepoHeaderKeyboardToggle
 } from '@/components/sidebar/worktree-list/rows/header-event-guards'
 import { ProjectFolderIcon } from './ProjectFolderIcon'
-import { startNewChatInProject } from './new-chat-targets'
+import { findProjectChatWorkspace, startNewChatInWorkspace } from './new-chat-targets'
 import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
@@ -50,12 +49,10 @@ type Props = {
   hostLocalized: boolean
 }
 
-/** Project row hover actions: `⋯` (every project action, led by new chat and new workspace) and new chat. */
 export const ProjectRowActions = React.memo(function ProjectRowActions(
   props: Props
 ): React.JSX.Element {
   const t = useTranslate()
-  // Memoized: subscribe so a language change still repaints its labels.
   useTranslation()
   const newChatLabel = t('passero.sidebar.newChat', 'New chat')
   return (
@@ -65,9 +62,9 @@ export const ProjectRowActions = React.memo(function ProjectRowActions(
         <TooltipTrigger asChild>
           <Button
             type="button"
-            variant="ghost"
+            variant="ghost-muted"
             size="icon-xs"
-            className={REPO_HEADER_ACTION_BUTTON_CLASS}
+            className="size-5 shrink-0"
             data-repo-header-action=""
             aria-label={newChatLabel}
             onKeyDown={stopRepoHeaderKeyboardToggle}
@@ -89,14 +86,16 @@ export const ProjectRowActions = React.memo(function ProjectRowActions(
   )
 })
 
-// Before the project's worktrees load, New chat falls back to New workspace for the project.
 function startNewChat({
   repo,
   actions,
   pinHost,
   hostLocalized
 }: Pick<Props, 'repo' | 'actions' | 'pinHost' | 'hostLocalized'>): void {
-  if (!startNewChatInProject(repo)) {
+  const target = findProjectChatWorkspace(repo)
+  if (target) {
+    void startNewChatInWorkspace(target.worktreeId, target.executionHostId)
+  } else {
     actions.onCreateForRepo(repo, { pinHost, hostLocalized })
   }
 }
@@ -120,19 +119,21 @@ function ProjectMenu({
     repo.executionHostId ?? getLocalPathOpenOwnerForRoute({ connectionId: repo.connectionId })
   const leading = (
     <>
-      <DropdownMenuLabel className="flex w-64 min-w-0 flex-col gap-1 py-1.5">
-        <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground">
-          <ProjectFolderIcon open />
-          <span className="truncate">{label}</span>
-        </span>
-        {/* rtl ellipsizes the start, so the project's own folder stays readable. */}
-        <span
-          dir="rtl"
-          className="truncate text-left font-mono text-xs font-normal"
-          title={repo.path}
-        >
-          <bdi>{repo.path}</bdi>
-        </span>
+      <DropdownMenuLabel className="w-64 min-w-0">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground">
+            <ProjectFolderIcon open />
+            <span className="truncate">{label}</span>
+          </span>
+          {/* rtl ellipsizes the start, so the project's own folder stays readable. */}
+          <span
+            dir="rtl"
+            className="truncate text-left font-mono text-xs font-normal"
+            title={repo.path}
+          >
+            <bdi>{repo.path}</bdi>
+          </span>
+        </div>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={() => startNewChat({ repo, actions, pinHost, hostLocalized })}>
@@ -162,9 +163,9 @@ function ProjectMenu({
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
+              variant="ghost-muted"
               size="icon-xs"
-              className={REPO_HEADER_ACTION_BUTTON_CLASS}
+              className="size-5 shrink-0"
               data-repo-header-action=""
               aria-label={t(
                 'auto.components.sidebar.WorktreeList.609633a9e6',
@@ -191,7 +192,7 @@ function ProjectMenu({
             label={label}
             projectGroups={projectGroups}
             actions={actions}
-            leading={leading}
+            leadingItems={leading}
           />
         </React.Suspense>
       ) : null}

@@ -30,7 +30,6 @@ import './passero-sidebar.css'
 
 type Props = React.ComponentProps<typeof CompactAgentRow>
 
-/** One session under its workspace: the agent's own logo, the title, and its state at the end. Sub-agents are not listed. */
 export const SessionRow = React.memo(function SessionRow({
   agent,
   showModel = true,
@@ -120,7 +119,6 @@ export const SessionRow = React.memo(function SessionRow({
   )
 })
 
-/** Running, waiting for you and done take the same 14px box so the three read apart at a glance. */
 function SessionState({
   state,
   progress,

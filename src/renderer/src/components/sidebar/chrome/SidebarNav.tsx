@@ -17,7 +17,7 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 import { useBotsEnabled } from '@/lib/bot-catalog'
 import { selectAppRailVisible } from '../../app-rail/app-rail-layout'
 import { appStoreActions } from '@/store/actions'
-import { NewChatNavRow } from '@/passero/sidebar/NewChatNavRow'
+import { NewSessionNavRow } from '@/passero/sidebar/NewSessionNavRow'
 
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
@@ -105,7 +105,7 @@ const SidebarNav = React.memo(function SidebarNav() {
       className="flex flex-col gap-0.5 px-2 pt-2 pb-1"
       data-contextual-tour-target="sidebar-navigation"
     >
-      <NewChatNavRow />
+      <NewSessionNavRow />
       <button
         type="button"
         onClick={() => openModal('worktree-palette')}

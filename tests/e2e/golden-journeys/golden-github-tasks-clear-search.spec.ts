@@ -24,7 +24,6 @@ test('@golden clears the GitHub Tasks search on the first pointer click', async 
     })
   })
 
-  // Passero has no app rail; Tasks opens from its row in the sidebar.
   await orcaPage.locator('[data-contextual-tour-target="sidebar-tasks"]').click()
   const search = orcaPage.locator('[data-github-items-search-input]')
   await expect(search).toHaveValue('assignee:@me is:issue is:open')

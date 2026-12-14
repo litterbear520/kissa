@@ -134,7 +134,10 @@ const HOOKS = [
   },
   {
     file: 'src/renderer/src/components/settings/advanced/experimental-search.ts',
-    contains: ["key !== 'appRail' &&", "key !== 'activityCenter' &&"],
+    contains: [
+      "new Set(['appRail', 'activityCenter'])",
+      '!PASSERO_REMOVED_EXPERIMENT_KEYS.has(key)'
+    ],
     why: 'Settings search must not list the removed App rail and Activity Center switches.',
     onConflict:
       "Keep upstream's version, then filter the appRail and activityCenter keys out of getAvailableExperimentalSearchEntries again."
@@ -148,13 +151,13 @@ const HOOKS = [
   {
     file: 'src/renderer/src/components/sidebar/chrome/SidebarNav.tsx',
     contains: [
-      "import { NewChatNavRow } from '@/passero/sidebar/NewChatNavRow'",
-      '<NewChatNavRow />',
+      "import { NewSessionNavRow } from '@/passero/sidebar/NewSessionNavRow'",
+      '<NewSessionNavRow />',
       'className="group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground/60'
     ],
     why: 'The sidebar list starts with New session, then Search as a plain row like Tasks and Automations (no filled pill). Row text strength comes from src/renderer/src/passero/sidebar/passero-sidebar.css.',
     onConflict:
-      "Keep upstream's version, then render <NewChatNavRow /> first inside the sidebar-navigation div and drop the background class from the Search button."
+      "Keep upstream's version, then render <NewSessionNavRow /> first inside the sidebar-navigation div and drop the background class from the Search button."
   },
   {
     file: 'src/renderer/src/components/sidebar/worktree-list/rows/SectionHeader.tsx',
@@ -168,10 +171,10 @@ const HOOKS = [
   },
   {
     file: 'src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx',
-    contains: ['leading?: React.ReactNode', '      {leading}\n'],
+    contains: ['leadingItems?: React.ReactNode', '      {leadingItems}\n'],
     why: "ProjectRowActions puts Passero's items above the project's own actions in the same menu.",
     onConflict:
-      "Keep upstream's version, then add the optional leading prop and render it first inside DropdownMenuContent."
+      "Keep upstream's version, then add the optional leadingItems prop and render it first inside DropdownMenuContent."
   },
   {
     file: 'src/renderer/src/components/sidebar/workspace-card/template/card-element-registry.ts',

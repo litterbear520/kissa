@@ -7,8 +7,7 @@ import { openWorkspaceCreationComposerWithTourHandoff } from '@/components/conte
 import { SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from '@/components/sidebar/chrome/sidebar-nav-controls'
 import './passero-sidebar.css'
 
-/** First row of the sidebar list: starts a new session the way ⌘N does. */
-export function NewChatNavRow(): React.JSX.Element {
+export function NewSessionNavRow(): React.JSX.Element {
   const t = useTranslate()
   const combos = useShortcutKeyComboDetails('workspace.create')
   return (
