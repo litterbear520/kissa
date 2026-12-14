@@ -29126,6 +29126,7 @@
       "worktreePalette": "Search everything",
       "worktreeNavigateUp": "Previous worktree",
       "worktreeNavigateDown": "Next worktree",
+      "chatNew": "New chat",
       "workspaceCreate": "Create worktree",
       "workspaceRename": "Rename worktree",
       "voiceDictation": "Dictation",
@@ -34931,5 +34932,48 @@
     "skillSourceClaudePlugin": "Claude plugin {{plugin}}",
     "skillSourceAntigravityPlugin": "Antigravity plugin {{plugin}}",
     "skillSourceClaudePlugins": "Claude plugins"
+  },
+  "passero": {
+    "home": {
+      "newChat": "New chat",
+      "modeChat": "Chat",
+      "modeTerminal": "Terminal",
+      "placeholderChat": "What should we do? @ to reference files, / for commands",
+      "placeholderTerminal": "Type a command; Enter runs it in a new terminal",
+      "placeholderCli": "First message for {{agent}}; starts {{command}} in a terminal",
+      "add": "Add",
+      "addFiles": "Add files or images",
+      "openTerminal": "Open terminal",
+      "openBrowser": "Open browser",
+      "viewChanges": "View changes",
+      "send": "Send",
+      "addProject": "Add project",
+      "newWorkspace": "New workspace",
+      "defaultShell": "Default shell",
+      "greet": {
+        "goodMorning": "Good morning",
+        "morning": "Morning",
+        "coffee": "Coffee and code?",
+        "newDay": "A new day. Where to start?",
+        "goodNoon": "Good afternoon",
+        "lunch": "Had lunch yet?",
+        "noonBreak": "Quick break, or keep going?",
+        "goodAfternoon": "Good afternoon",
+        "backAgain": "Back at it",
+        "whatsNew": "What's new today?",
+        "keepGoing": "Let's keep going",
+        "goodEvening": "Good evening",
+        "howWasDay": "How was your day?",
+        "wrapUp": "Time to wrap up?",
+        "lateNight": "It's late",
+        "moonlight": "A chat by moonlight",
+        "nightOwl": "Hello, night owl",
+        "onYourMind": "What's on your mind tonight?",
+        "sunday": "Writing on a Sunday?",
+        "monday": "Happy Monday",
+        "friday": "It's Friday",
+        "weekend": "Happy weekend"
+      }
+    }
   }
 }

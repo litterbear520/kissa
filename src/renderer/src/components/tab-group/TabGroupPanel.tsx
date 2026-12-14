@@ -26,6 +26,7 @@ import { useBotForWorkspace } from '../bots/bot-workspace'
 import { BotPausedBanner } from '../bots/BotPausedBanner'
 import { useWindowBackdropActive } from '@/app-shell/appearance/window-backdrop'
 import { SplitPaneLanding } from './landing/SplitPaneLanding'
+import { EmptyWorkspaceNewChat } from '@/passero/home/EmptyWorkspaceNewChat'
 import { isSplitLandingGroup } from '@/store/slices/tabs/split-landing-groups'
 import { TabGroupEditorSlot } from './TabGroupEditorSlot'
 import { useIsQuickCommandEditorOpen } from '../tab-bar/quick-commands/quick-command-editor-presence'
@@ -294,6 +295,9 @@ export default function TabGroupPanel({
             />
           )}
 
+        {isVisible && !showsSplitLanding && !hasSplitGroups && !activeTabId ? (
+          <EmptyWorkspaceNewChat worktreeId={worktreeId} groupId={groupId} />
+        ) : null}
         {isVisible && showsSplitLanding ? (
           <SplitPaneLanding
             worktreeId={worktreeId}

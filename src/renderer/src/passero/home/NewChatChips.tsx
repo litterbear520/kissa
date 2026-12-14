@@ -1,0 +1,185 @@
+import type { ReactNode } from 'react'
+import {
+  Check,
+  ChevronDown,
+  Folder,
+  FolderPlus,
+  GitBranch,
+  Laptop,
+  Plus,
+  Server
+} from 'lucide-react'
+import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
+import { useTranslate } from '@/i18n/use-translate'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
+import { getTranslatedExecutionHostLabel } from '@/runtime/hosts/display/execution-host-label'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  type ExecutionHostId
+} from '../../../../shared/execution-host/execution-host'
+import type { NewChatLocation } from './new-chat-target'
+
+const ICON = 'size-3.5'
+
+function Chip({ icon, label }: { icon: ReactNode; label: string }): React.JSX.Element {
+  return (
+    <DropdownMenuTrigger asChild>
+      <Button type="button" variant="ghost-muted" size="xs" className="min-w-0">
+        {icon}
+        <span className="truncate">{label}</span>
+        <ChevronDown className="size-3 opacity-60" />
+      </Button>
+    </DropdownMenuTrigger>
+  )
+}
+
+const checked = (on: boolean): ReactNode => (on ? <Check className="ml-auto size-3.5" /> : null)
+
+export function ProjectChip({
+  repoId,
+  onChange
+}: {
+  repoId: string | null
+  onChange: (repoId: string) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const repos = useAppStore((state) => state.repos)
+  const addProject = (): void => appStoreActions.openModal('add-repo')
+  const addLabel = t('passero.home.addProject', 'Add project')
+  if (repos.length === 0) {
+    return (
+      <Button type="button" variant="ghost-muted" size="xs" onClick={addProject}>
+        <FolderPlus className={ICON} />
+        {addLabel}
+      </Button>
+    )
+  }
+  const current = repos.find((repo) => repo.id === repoId)
+  return (
+    <DropdownMenu modal={false}>
+      <Chip icon={<Folder className={ICON} />} label={current?.displayName ?? addLabel} />
+      <DropdownMenuContent align="start" className="w-60">
+        {repos.map((repo) => (
+          <DropdownMenuItem key={repo.id} onSelect={() => onChange(repo.id)}>
+            <Folder />
+            <span className="truncate">{repo.displayName}</span>
+            {checked(repo.id === repoId)}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={addProject}>
+          <FolderPlus />
+          {addLabel}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+export function LocationChip({
+  repoId,
+  location,
+  onChange
+}: {
+  repoId: string
+  location: NewChatLocation
+  onChange: (location: NewChatLocation) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const worktrees = useAppStore((state) => selectWorktreesByRepo(state)[repoId])
+  const newLabel = t('passero.home.newWorkspace', 'New workspace')
+  const current =
+    location.kind === 'workspace'
+      ? worktrees?.find((worktree) => worktree.id === location.worktreeId)
+      : undefined
+  return (
+    <DropdownMenu modal={false}>
+      <Chip
+        icon={current ? <GitBranch className={ICON} /> : <Plus className={ICON} />}
+        label={current?.displayName ?? newLabel}
+      />
+      <DropdownMenuContent align="start" className="w-64">
+        {(worktrees ?? []).map((worktree) => (
+          <DropdownMenuItem
+            key={worktree.id}
+            onSelect={() => onChange({ kind: 'workspace', worktreeId: worktree.id })}
+          >
+            <GitBranch />
+            <span className="truncate">{worktree.displayName}</span>
+            {checked(location.kind === 'workspace' && location.worktreeId === worktree.id)}
+          </DropdownMenuItem>
+        ))}
+        {worktrees?.length ? <DropdownMenuSeparator /> : null}
+        <DropdownMenuItem onSelect={() => onChange({ kind: 'new-workspace' })}>
+          <Plus />
+          {newLabel}
+          {checked(location.kind === 'new-workspace')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function hostIcon(hostId: ExecutionHostId | null | undefined): ReactNode {
+  return hostId && hostId !== LOCAL_EXECUTION_HOST_ID ? (
+    <Server className={ICON} />
+  ) : (
+    <Laptop className={ICON} />
+  )
+}
+
+/** An existing workspace's host: shown, not chosen, since the workspace lives there. */
+export function WorkspaceHostChip({
+  hostId
+}: {
+  hostId: ExecutionHostId | undefined
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <span className="inline-flex h-6 min-w-0 items-center gap-1.5 px-2 text-xs text-muted-foreground">
+      {hostIcon(hostId)}
+      <span className="truncate">{getTranslatedExecutionHostLabel(hostId, t)}</span>
+    </span>
+  )
+}
+
+export type HostOption = { id: string; hostId: ExecutionHostId; label: string }
+
+/** A new workspace's host: where it is created. */
+export function NewWorkspaceHostChip({
+  options,
+  selectedId,
+  onChange
+}: {
+  options: readonly HostOption[]
+  selectedId: string | null
+  onChange: (id: string) => void
+}): React.JSX.Element | null {
+  const current = options.find((option) => option.id === selectedId) ?? options[0]
+  if (!current) {
+    return null
+  }
+  return (
+    <DropdownMenu modal={false}>
+      <Chip icon={hostIcon(current.hostId)} label={current.label} />
+      <DropdownMenuContent align="start" className="w-60">
+        {options.map((option) => (
+          <DropdownMenuItem key={option.id} onSelect={() => onChange(option.id)}>
+            {hostIcon(option.hostId)}
+            <span className="truncate">{option.label}</span>
+            {checked(option.id === current.id)}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

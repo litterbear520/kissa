@@ -154,6 +154,43 @@ const HOOKS = [
     why: 'On desktop, closing or exiting the last terminal keeps the workspace selected so its empty content area shows the new chat page.',
     onConflict:
       "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() in front of the renderableTabCount === 0 check that picks a file, a browser tab or no workspace after the last terminal closes."
+  },
+  {
+    file: 'src/renderer/src/app-shell/AppWorkspaceShell.tsx',
+    contains: ["const Landing = lazy(() => import('@/passero/home/NewChatPage'))"],
+    why: 'With no workspace selected the main area shows the Passero new chat page (greeting, composer, project, location, host and model chips) instead of the Orca landing. Landing.tsx stays in place, unused here.',
+    onConflict:
+      "Keep upstream's version, then make the lazy Landing import load '@/passero/home/NewChatPage' again. If upstream renames the slot, lazy-load NewChatPage wherever the no-workspace landing renders."
+  },
+  {
+    file: 'src/renderer/src/components/tab-group/TabGroupPanel.tsx',
+    contains: [
+      "import { EmptyWorkspaceNewChat } from '@/passero/home/EmptyWorkspaceNewChat'",
+      '<EmptyWorkspaceNewChat worktreeId={worktreeId} groupId={groupId} />'
+    ],
+    why: 'A workspace with no tabs shows the new chat page under its tab bar, preselected to that workspace, instead of a blank pane.',
+    onConflict:
+      "Keep upstream's version, then render EmptyWorkspaceNewChat in the tab group body when the group is visible, is not a split landing, the workspace has no split groups and no tab is active."
+  },
+  {
+    file: 'src/renderer/src/components/onboarding/landing/Landing.tsx',
+    contains: ['export function GitHubStarButton(', 'export function PreflightBanner('],
+    why: 'The new chat page reuses the landing preflight banner and GitHub star button.',
+    onConflict: "Keep upstream's version, then export GitHubStarButton and PreflightBanner again."
+  },
+  {
+    file: 'src/renderer/src/components/agent/AgentLaunchPromptComposer.tsx',
+    contains: ['placeholder?: string', 'placeholder ??'],
+    why: "The new chat page's composer shows its own placeholder per mode (chat, a CLI, terminal).",
+    onConflict:
+      "Keep upstream's version, then add an optional placeholder prop that, when given, replaces the launch prompt's default placeholder."
+  },
+  {
+    file: 'src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx',
+    contains: ['data-composer-actions=""'],
+    why: "Marks the composer's attach and dictation row: the new chat page hides it and its + menu clicks that row's attach button.",
+    onConflict:
+      'Keep upstream\'s version, then put data-composer-actions="" back on the div that wraps NativeChatComposerActions.'
   }
 ]
 

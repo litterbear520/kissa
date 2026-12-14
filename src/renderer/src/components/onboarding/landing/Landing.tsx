@@ -33,7 +33,7 @@ type StarButtonProps = {
   setState: React.Dispatch<React.SetStateAction<LandingStarState>>
 }
 
-function GitHubStarButton({
+export function GitHubStarButton({
   hasRepos,
   state,
   setState
@@ -147,7 +147,7 @@ function dismissedPreflightIssueIds(issues: PreflightIssue[], repos: readonly Re
   )
 }
 
-function PreflightBanner({
+export function PreflightBanner({
   issues,
   repos
 }: {
