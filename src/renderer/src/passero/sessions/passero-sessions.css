@@ -73,9 +73,86 @@
   border-color: var(--ring);
 }
 
-[data-passero-sessions-page] .ai-vault-session-row > .group\/session-row {
-  border-radius: 10px;
+[data-passero-session-row] {
+  display: flex;
+  gap: 12px;
   padding: 12px 10px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+[data-passero-session-row]:hover {
+  background: var(--accent);
+}
+
+[data-passero-session-row-icon] {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+[data-passero-session-row-main] {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+[data-passero-session-row-title] {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-passero-session-row-last] {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-passero-session-row-meta] {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--muted-foreground) 80%, transparent);
+  font-size: 11.5px;
+}
+
+[data-passero-session-row-side] {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+[data-passero-session-row-actions] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+}
+
+[data-passero-session-row]:hover [data-passero-session-row-actions],
+[data-passero-session-row]:focus-within [data-passero-session-row-actions] {
+  opacity: 1;
+}
+
+[data-passero-session-row-resume] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary);
 }
 
 [data-passero-recent] {
@@ -118,4 +195,13 @@
 [data-passero-recent-row][aria-current='page'] {
   background: var(--worktree-sidebar-accent);
   color: var(--worktree-sidebar-accent-foreground);
+}
+
+[data-passero-sessions-page] .ai-vault-session-row[data-selected='true'] {
+  border-radius: 10px;
+}
+
+[data-passero-sessions-page]:not(:focus-within) .ai-vault-session-row[data-selected='true'] {
+  background: none;
+  box-shadow: none;
 }

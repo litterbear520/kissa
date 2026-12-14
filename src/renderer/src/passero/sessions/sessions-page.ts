@@ -1,18 +1,16 @@
-import { createContext, useContext } from 'react'
+import { createContext } from 'react'
 import { useAppStore } from '@/store/index'
 
-export const RowClickOpensSessionContext = createContext(false)
-
-export function useRowClickOpensSession(): boolean {
-  return useContext(RowClickOpensSessionContext)
-}
+export const OnSessionsPageContext = createContext(false)
 
 export type SessionsWorkspaceStatus = 'active' | 'archived'
 
-export const SessionsWorkspaceStatusContext = createContext<{
+export const SessionsPageStateContext = createContext<{
   status: SessionsWorkspaceStatus
   setStatus: (status: SessionsWorkspaceStatus) => void
-}>({ status: 'active', setStatus: () => {} })
+  ungrouped: boolean
+  setUngrouped: (ungrouped: boolean) => void
+}>({ status: 'active', setStatus: () => {}, ungrouped: true, setUngrouped: () => {} })
 
 export function openSessionsPage(): void {
   useAppStore.getState().setActiveView('sessions')

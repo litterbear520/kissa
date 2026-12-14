@@ -11,19 +11,35 @@ import type { AiVaultPanelHandle } from '@/components/right-sidebar/ai-vault/sco
 import { useAiVaultSearchFocusRequest } from '@/components/right-sidebar/ai-vault/search/use-ai-vault-search-focus-request'
 import { SessionsPageHeader } from './SessionsPageHeader'
 import {
-  RowClickOpensSessionContext,
-  SessionsWorkspaceStatusContext,
+  OnSessionsPageContext,
+  SessionsPageStateContext,
   type SessionsWorkspaceStatus
 } from './sessions-page'
 import './passero-sessions.css'
 
 let scopeChosen = false
+let ungroupedChoice = true
+
+const leaveForWorkspace = (): void => useAppStore.getState().setActiveView('terminal')
 
 export default function AllSessionsPage(): React.JSX.Element {
   const t = useTranslate()
   const panelRef = useRef<AiVaultPanelHandle>(null)
   const [status, setStatus] = useState<SessionsWorkspaceStatus>('active')
-  const workspaceStatus = useMemo(() => ({ status, setStatus }), [status])
+  const [ungrouped, setUngroupedState] = useState(ungroupedChoice)
+  const pageState = useMemo(
+    () => ({
+      status,
+      setStatus,
+      ungrouped,
+      setUngrouped: (next: boolean) => {
+        ungroupedChoice = next
+        setUngroupedState(next)
+      }
+    }),
+    [status, ungrouped]
+  )
+  const sessionsPage = useMemo(() => ({ ungrouped }), [ungrouped])
   const [newSessionCombo] = useShortcutKeyComboDetails('workspace.create')
   useAiVaultSearchFocusRequest(() => panelRef.current?.focusSearch('all'))
   useEffect(() => {
@@ -32,21 +48,6 @@ export default function AllSessionsPage(): React.JSX.Element {
       panelRef.current?.setScope('all')
     }
   }, [])
-  // Resuming, jumping to a pane or opening a log changes what the workspace shows; show it.
-  useEffect(
-    () =>
-      useAppStore.subscribe((state, previous) => {
-        if (
-          state.activeView === 'sessions' &&
-          (state.activeTabId !== previous.activeTabId ||
-            state.activeFileId !== previous.activeFileId ||
-            state.activeTabType !== previous.activeTabType)
-        ) {
-          state.setActiveView('terminal')
-        }
-      }),
-    []
-  )
 
   return (
     <div data-passero-sessions-page="">
@@ -72,11 +73,17 @@ export default function AllSessionsPage(): React.JSX.Element {
             ) : null}
           </Button>
         </div>
-        <SessionsWorkspaceStatusContext.Provider value={workspaceStatus}>
-          <RowClickOpensSessionContext.Provider value={true}>
-            <AiVaultPanel ref={panelRef} Header={SessionsPageHeader} workspaceStatus={status} />
-          </RowClickOpensSessionContext.Provider>
-        </SessionsWorkspaceStatusContext.Provider>
+        <SessionsPageStateContext.Provider value={pageState}>
+          <OnSessionsPageContext.Provider value={true}>
+            <AiVaultPanel
+              ref={panelRef}
+              Header={SessionsPageHeader}
+              workspaceStatus={status}
+              sessionsPage={sessionsPage}
+              onSessionOpened={leaveForWorkspace}
+            />
+          </OnSessionsPageContext.Provider>
+        </SessionsPageStateContext.Provider>
       </div>
     </div>
   )

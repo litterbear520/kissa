@@ -34940,7 +34940,9 @@
       "title": "全部會話",
       "active": "進行中",
       "archived": "已封存",
-      "allAgents": "全部 agent"
+      "allAgents": "全部 agent",
+      "sortBy": "排序方式",
+      "noGrouping": "不分組"
     }
   }
 }

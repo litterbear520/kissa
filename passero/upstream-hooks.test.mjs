@@ -229,19 +229,29 @@ const HOOKS = [
     contains: [
       'Header = AiVaultPanelHeader,',
       'workspaceStatus',
-      "(getSessionWorktreeInfo(session)?.status === 'archived') === (workspaceStatus === 'archived')",
+      "import { usePageGroups, useWorkspaceStatusSessions } from '@/passero/sessions/page-session-lists'",
+      'useWorkspaceStatusSessions(\n    sessions,\n    titleFallback,\n    workspaceStatus,\n    getSessionWorktreeInfo\n  )',
       'titleFallback: listedTitleFallback',
       'useAiVaultPanelSessions(listedSessions, listMode, group, {',
+      'const shownGroups = usePageGroups(groups, filteredSessions, sessionsPage)',
+      'groups={shownGroups}',
+      'scanProgress={stripProgress}',
+      '{stripProgress && !sessionsPage ? <AiVaultScanProgressStrip {...stripProgress} /> : null}',
+      '{sessionsPage\n          ? null',
       '<Header\n        sessions={history}'
     ],
     why: "Passero's All sessions page (src/renderer/src/passero/sessions/AllSessionsPage.tsx) shows this panel with its own header and an Active / Archived split: the header slot takes SessionsPageHeader, and workspaceStatus keeps only sessions whose workspace is archived, or only the others.",
     onConflict:
-      "Keep upstream's version, then take a Header prop that defaults to AiVaultPanelHeader and render <Header sessions={history} … /> where the panel renders its header. Filter the sessions handed to useAiVaultPanelSessions by workspaceStatus through getSessionWorktreeInfo, filter titleFallback the same way, and use the filtered sessions for the session count label, its guard, and sessionsCount."
+      "Keep upstream's version, then take a Header prop that defaults to AiVaultPanelHeader and render <Header sessions={history} … /> where the panel renders its header. Filter the sessions and titleFallback handed to useAiVaultPanelSessions through useWorkspaceStatusSessions. With sessionsPage, hand the scan status to the Header instead of rendering the scan strip, leave out the count-and-sort bar (the page header's view menu sorts), and pass the list usePageGroups returns as groups."
   },
   {
     file: 'src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelHeader.tsx',
-    contains: ['export type AiVaultPanelHeaderProps = {', 'sessions?: readonly AiVaultSession[]'],
-    why: "Passero's SessionsPageHeader takes the same props as this header, plus the scanned sessions for its per-agent filter buttons.",
+    contains: [
+      'export type AiVaultPanelHeaderProps = {',
+      'sessions?: readonly AiVaultSession[]',
+      'scanProgress?: ComponentProps<typeof AiVaultScanProgressStrip> | null'
+    ],
+    why: "Passero's SessionsPageHeader takes the same props as this header, plus the scanned sessions for its per-agent filter buttons, and the scan status that the page shows from its refresh button.",
     onConflict:
       "Keep upstream's version, then export the props type again and keep the optional sessions prop. If upstream adds a prop, check whether SessionsPageHeader should show it."
   },
@@ -250,23 +260,22 @@ const HOOKS = [
     contains: [
       'Header?: ComponentType<AiVaultPanelHeaderProps>',
       "workspaceStatus?: 'active' | 'archived'",
-      'setScope: changeScope'
+      'setScope: changeScope',
+      'sessionsPage?: { ungrouped: boolean }'
     ],
     why: "The panel props Passero's All sessions page sets (see the AiVaultPanel.tsx entry).",
     onConflict:
-      "Keep upstream's version, then add the Header and workspaceStatus props and the handle's setScope back."
+      "Keep upstream's version, then add the Header, workspaceStatus and sessionsPage props and the handle's setScope back."
   },
   {
-    file: 'src/renderer/src/components/right-sidebar/ai-vault/session-list/AiVaultSessionRow.tsx',
+    file: 'src/renderer/src/components/right-sidebar/ai-vault/session-list/AiVaultVirtualRow.tsx',
     contains: [
-      "import { useRowClickOpensSession } from '@/passero/sessions/sessions-page'",
-      'const clickOpensSession = useRowClickOpensSession()',
-      'openSessionOnClick()',
-      'const draggable = !resumeDisabled && !onPick && !clickOpensSession'
+      "import { SessionRowSwitch } from '@/passero/sessions/SessionRowSwitch'",
+      '<SessionRowSwitch\n          session={row.session}'
     ],
-    why: 'On the All sessions page a click on a session opens it: it jumps to the pane that already shows it, or resumes it. Clicks inside the expanded details and the Show Details button keep their sidebar behavior. The title is not draggable there, since the page hides the panes it would drop on; Resume in New Tab stays in the details.',
+    why: "The All sessions page draws each session with Passero's SessionPageRow (src/renderer/src/passero/sessions/SessionPageRow.tsx), laid out like the prototype; the sidebar and the /resume dialog keep VaultSessionRow.",
     onConflict:
-      "Keep upstream's version, then in the row's click handler call openSessionOnClick() when useRowClickOpensSession() is true and the click is outside the details element, before the onToggleDetails fallback."
+      "Keep upstream's version, then render SessionRowSwitch where the row renders VaultSessionRow, with the same props, and drop the VaultSessionRow import; SessionRowSwitch picks SessionPageRow on the page and VaultSessionRow elsewhere. If upstream adds props to VaultSessionRow, check whether SessionPageRow should use them."
   },
   {
     file: 'src/renderer/src/app-shell/AppWorkspaceShell.tsx',

@@ -1,5 +1,6 @@
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
-import type { KeyboardEvent, ReactNode, Ref } from 'react'
+import type { ComponentProps, KeyboardEvent, ReactNode, Ref } from 'react'
+import type { AiVaultScanProgressStrip } from '../scanning/AiVaultScanProgressStrip'
 import { LoaderCircle, RefreshCw, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -16,6 +17,7 @@ import type { AiVaultSessionLimit } from '../session-list/ai-vault-session-limit
 
 export type AiVaultPanelHeaderProps = {
   sessions?: readonly AiVaultSession[]
+  scanProgress?: ComponentProps<typeof AiVaultScanProgressStrip> | null
   searching?: boolean
   query: string
   loading: boolean

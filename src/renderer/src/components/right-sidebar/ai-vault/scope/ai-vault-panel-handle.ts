@@ -36,6 +36,7 @@ export type AiVaultPanelProps = {
   resumeHere?: AiVaultResumeHere
   Header?: ComponentType<AiVaultPanelHeaderProps>
   workspaceStatus?: 'active' | 'archived'
+  sessionsPage?: { ungrouped: boolean }
 }
 
 export function useAiVaultPanelHandle(

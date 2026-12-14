@@ -39,7 +39,6 @@ import { AiVaultSearchEvidence } from '../search/AiVaultSearchEvidence'
 import { useAiVaultSessionDisplayTitle } from './use-ai-vault-session-display-title'
 import { ForkMarkedName } from '@/components/native-chat/fork/ForkMarkedName'
 import type { AiVaultOriginalPaneTarget } from '../session-actions/ai-vault-original-pane'
-import { useRowClickOpensSession } from '@/passero/sessions/sessions-page'
 
 export function VaultSessionRow({
   session,
@@ -115,7 +114,6 @@ export function VaultSessionRow({
   onPick?: () => void
 }) {
   const t = useTranslate()
-  const clickOpensSession = useRowClickOpensSession()
   const resumeLabel = isAntigravityReferenceSession(session)
     ? t('aiVault.continueInCli', 'Continue in CLI')
     : defaultResumeLabel
@@ -142,16 +140,7 @@ export function VaultSessionRow({
           'The transcript source is unavailable.'
         )
   const requestDelete = (): void => onRequestDelete?.(session)
-  const openSessionOnClick = (): void => {
-    if (onJumpToOriginalPane) {
-      onJumpToOriginalPane()
-    } else if (!resumeDisabled && !resumeHidden) {
-      onResume()
-    } else {
-      onToggleDetails()
-    }
-  }
-  const draggable = !resumeDisabled && !onPick && !clickOpensSession
+  const draggable = !resumeDisabled && !onPick
   const detailsTooltip = detailsExpanded
     ? t('auto.components.right.sidebar.AiVaultSessionRow.hideDetails', 'Hide Details')
     : t('auto.components.right.sidebar.AiVaultSessionRow.showDetails', 'Show Details')
@@ -197,11 +186,6 @@ export function VaultSessionRow({
         }
         if (onPick) {
           onPick()
-        } else if (
-          clickOpensSession &&
-          !(target instanceof Element && target.closest(`#${detailsId}`))
-        ) {
-          openSessionOnClick()
         } else {
           onToggleDetails()
         }

@@ -5,7 +5,7 @@ import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-c
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
 import { useRepos } from '@/store/repos/use-repository-catalog'
 import { useAiVaultPanelSessions } from '../session-list/ai-vault-session-filters'
-import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
+import { usePageGroups, useWorkspaceStatusSessions } from '@/passero/sessions/page-session-lists'
 import {
   deriveAiVaultScopeSessionPaths,
   deriveAiVaultWorkspaceScopePaths
@@ -70,7 +70,8 @@ export default function AiVaultPanel({
   onSessionOpened,
   resumeHere,
   Header = AiVaultPanelHeader,
-  workspaceStatus
+  workspaceStatus,
+  sessionsPage
 }: AiVaultPanelProps): React.JSX.Element {
   const t = useTranslate()
   const {
@@ -236,14 +237,12 @@ export default function AiVaultPanel({
     sessionLimit
   })
 
-  const [listedSessions, listedTitleFallback] = useMemo(() => {
-    if (workspaceStatus === undefined) {
-      return [sessions, titleFallback] as const
-    }
-    const listed = (session: AiVaultSession) =>
-      (getSessionWorktreeInfo(session)?.status === 'archived') === (workspaceStatus === 'archived')
-    return [sessions.filter(listed), titleFallback?.filter(listed) ?? null] as const
-  }, [getSessionWorktreeInfo, sessions, titleFallback, workspaceStatus])
+  const [listedSessions, listedTitleFallback] = useWorkspaceStatusSessions(
+    sessions,
+    titleFallback,
+    workspaceStatus,
+    getSessionWorktreeInfo
+  )
   const { filteredSessions, groups } = useAiVaultPanelSessions(listedSessions, listMode, group, {
     query,
     agents,
@@ -260,6 +259,7 @@ export default function AiVaultPanel({
     // A group room's member rows list once, in the group's home.
     roomRows: useAiVaultGroupRoomRows()
   })
+  const shownGroups = usePageGroups(groups, filteredSessions, sessionsPage)
   const searchHitHostLabels = useMemo(
     () => (searching ? aiVaultSearchHitHostLabels(filteredSessions, hostScopeOptions, t) : null),
     [filteredSessions, hostScopeOptions, searching, t]
@@ -319,9 +319,10 @@ export default function AiVaultPanel({
         onSessionLimitChange={setSessionLimit}
         onReset={resetViewOptions}
         onRefresh={() => (searching ? search.retry() : void refresh({ force: true }))}
+        scanProgress={stripProgress}
       />
 
-      {stripProgress ? <AiVaultScanProgressStrip {...stripProgress} /> : null}
+      {stripProgress && !sessionsPage ? <AiVaultScanProgressStrip {...stripProgress} /> : null}
 
       {!searching && error ? (
         <div className="border-b border-sidebar-border px-3 py-2 text-xs text-destructive wrap-anywhere">
@@ -335,23 +336,25 @@ export default function AiVaultPanel({
         noAgents={agents.length === 0}
         listed={filteredSessions.length > 0}
       >
-        {searching
-          ? filteredSessions.length > 0 && (
-              <AiVaultSessionListBar
-                label={aiVaultResultCountLabel(filteredSessions.length, t)}
-                value={searchSort}
-                menu={aiVaultSearchSortMenu(t)}
-                onChange={setSearchSort}
-              />
-            )
-          : listedSessions.length > 0 && (
-              <AiVaultSessionListBar
-                label={aiVaultSessionCountLabel(filteredSessions.length, listedSessions.length, t)}
-                value={sort}
-                menu={aiVaultBrowseSortMenu(t)}
-                onChange={setSort}
-              />
-            )}
+        {sessionsPage
+          ? null
+          : searching
+            ? filteredSessions.length > 0 && (
+                <AiVaultSessionListBar
+                  label={aiVaultResultCountLabel(filteredSessions.length, t)}
+                  value={searchSort}
+                  menu={aiVaultSearchSortMenu(t)}
+                  onChange={setSearchSort}
+                />
+              )
+            : sessions.length > 0 && (
+                <AiVaultSessionListBar
+                  label={aiVaultSessionCountLabel(filteredSessions.length, sessions.length, t)}
+                  value={sort}
+                  menu={aiVaultBrowseSortMenu(t)}
+                  onChange={setSort}
+                />
+              )}
         {(!searching || filteredSessions.length > 0 || search.loading) && (
           <AiVaultSessionVirtualList
             key={searching ? 'search' : 'history'}
@@ -360,12 +363,12 @@ export default function AiVaultPanel({
             stale={stale}
             searchHits={searching ? searchHits : undefined}
             searchHitHostLabels={searchHitHostLabels}
-            groups={groups}
+            groups={shownGroups}
             collapsedGroups={collapsedGroups}
             loading={searching ? search.loading : loading}
             scopePending={!searching && scopePending}
             scanProgressShown={stripProgress !== null}
-            sessionsCount={searching ? filteredSessions.length : listedSessions.length}
+            sessionsCount={searching ? filteredSessions.length : sessions.length}
             filteredSessionsCount={filteredSessions.length}
             noAgentsSelected={agents.length === 0}
             error={error}

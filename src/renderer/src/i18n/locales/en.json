@@ -34943,7 +34943,9 @@
       "title": "All sessions",
       "active": "Active",
       "archived": "Archived",
-      "allAgents": "All agents"
+      "allAgents": "All agents",
+      "sortBy": "Sort by",
+      "noGrouping": "No grouping"
     }
   }
 }

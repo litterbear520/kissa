@@ -5,10 +5,10 @@ import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  VaultHostScopeMenu,
-  VaultViewMenu
-} from '@/components/right-sidebar/ai-vault/panel/AiVaultPanelControls'
+import { VaultHostScopeMenu } from '@/components/right-sidebar/ai-vault/panel/AiVaultPanelControls'
+import { AiVaultScanProgressStrip } from '@/components/right-sidebar/ai-vault/scanning/AiVaultScanProgressStrip'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { SessionsViewMenu } from './SessionsViewMenu'
 import type { AiVaultPanelHeaderProps } from '@/components/right-sidebar/ai-vault/panel/AiVaultPanelHeader'
 import {
   AI_VAULT_AGENTS,
@@ -16,7 +16,7 @@ import {
   type AiVaultScope,
   type AiVaultSession
 } from '../../../../shared/ai-vault/contracts/ai-vault-types'
-import { SessionsWorkspaceStatusContext } from './sessions-page'
+import { SessionsPageStateContext } from './sessions-page'
 import { agentLabel } from '../../../../shared/ai-vault/session-display/ai-vault-session-filters'
 
 const SCOPES: readonly AiVaultScope[] = ['workspace', 'project', 'all']
@@ -26,7 +26,7 @@ export function SessionsPageHeader({
   searchInputRef,
   ...header
 }: AiVaultPanelHeaderProps): React.JSX.Element {
-  const { status, setStatus } = useContext(SessionsWorkspaceStatusContext)
+  const { status, setStatus } = useContext(SessionsPageStateContext)
   const sessions = header.sessions ?? NO_SESSIONS
   const t = useTranslate()
   const scopeLabels: Record<AiVaultScope, string> = {
@@ -122,43 +122,35 @@ export function SessionsPageHeader({
             hostOptions={header.hostScopeOptions}
             onExecutionHostScopeChange={header.onExecutionHostScopeChange}
           />
-          <VaultViewMenu
-            searching={header.searching}
-            agents={header.agents}
-            group={header.group}
-            hideEmptySessions={header.hideEmptySessions}
-            sessionLimit={header.sessionLimit}
-            adjustmentCount={header.adjustmentCount}
-            onAgentEnabledChange={header.onAgentEnabledChange}
-            onAllAgentsEnabledChange={header.onAllAgentsEnabledChange}
-            onGroupChange={header.onGroupChange}
-            onHideEmptySessionsChange={header.onHideEmptySessionsChange}
-            onSessionLimitChange={header.onSessionLimitChange}
-            onReset={header.onReset}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className="size-6"
-            title={t(
-              'auto.components.right.sidebar.AiVaultPanel.refreshSessionHistory',
-              'Refresh Session History'
-            )}
-            aria-label={t(
-              'auto.components.right.sidebar.AiVaultPanel.refreshSessionHistory',
-              'Refresh Session History'
-            )}
-            onClick={header.onRefresh}
-            disabled={header.searching && header.loading}
-            aria-busy={header.loading}
-          >
-            {header.loading ? (
-              <LoaderCircle className="size-3 animate-spin" />
-            ) : (
-              <RefreshCw className="size-3" />
-            )}
-          </Button>
+          <SessionsViewMenu header={header} />
+          <HoverCard openDelay={300}>
+            <HoverCardTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className="size-6"
+                aria-label={t(
+                  'auto.components.right.sidebar.AiVaultPanel.refreshSessionHistory',
+                  'Refresh Session History'
+                )}
+                onClick={header.onRefresh}
+                disabled={header.searching && header.loading}
+                aria-busy={header.loading}
+              >
+                {header.loading ? (
+                  <LoaderCircle className="size-3 animate-spin" />
+                ) : (
+                  <RefreshCw className="size-3" />
+                )}
+              </Button>
+            </HoverCardTrigger>
+            {header.scanProgress ? (
+              <HoverCardContent align="end">
+                <AiVaultScanProgressStrip {...header.scanProgress} />
+              </HoverCardContent>
+            ) : null}
+          </HoverCard>
         </div>
       </div>
       <label data-passero-sessions-search="">
