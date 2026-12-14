@@ -196,8 +196,7 @@ const DECLARED_NAMES = {
   'src/main/claude-accounts/sign-in/claude-sign-in-browser.ts': /HELPER_NAME = '([^']+)'/g,
   'src/main/mcp-servers/agent-configs/agent-config-held-recovery.ts': /HELD_MARKER = '([^']+)'/g,
   'src/shared/agent-hook-listener/transport/wsl-hook-relay-contract.ts': /RELAY_DIR = '([^']+)'/g,
-  'src/wsl-guest/agent-hooks/server/agent-hook-endpoint-coordinates.ts': /RELAY_HOOKS_DIR_NAME = '([^']+)'/g,
-  'src/main/skills/bundled-skill-install/bundled-skill-folder-swap.ts': /_MARKER = '([^']+)'|'\.agents', '([^']+)'/g
+  'src/wsl-guest/agent-hooks/server/agent-hook-endpoint-coordinates.ts': /RELAY_HOOKS_DIR_NAME = '([^']+)'/g
 }
 const declaredNames = (tree) =>
   Object.entries(DECLARED_NAMES).flatMap(([file, pattern]) => {
@@ -232,30 +231,4 @@ test("Passero's agent hook files, plugins, markers, staging names and WSL relay 
   const orcaNames = await names('orca')
   const shared = (await names('passero')).filter((name) => orcaNames.includes(name))
   assert.deepEqual(shared, [])
-})
-
-const SKILL_SOURCES = 'src/main/skills/bundled-skill-install/bundled-skill-sources.ts'
-const SKILL_NAMES = 'src/renderer/src/lib/skills/installation/agent-feature-skill-names.ts'
-
-test("Passero installs its bundled skills under its own names and counts only those as installed", async () => {
-  const sources = {}
-  const shown = {}
-  for (const tree of ['orca', 'passero']) {
-    sources[tree] = (await importFromTree(tree, SKILL_SOURCES)).BUNDLED_SKILL_SOURCES
-    shown[tree] = Object.values(await importFromTree(tree, SKILL_NAMES)).flat()
-  }
-  const orcaFolders = sources.orca.map((source) => source.name)
-  for (const source of sources.passero) {
-    assert.match(source.name, /^passero-/, `${source.name} is installed as its own folder`)
-    assert.equal(/^name: (\S+)$/m.exec(source.text)?.[1], source.name, `${source.name}'s SKILL.md names its folder`)
-    assert.equal(source.aliases, undefined, `${source.name} claims no former name`)
-    assert.ok(!orcaFolders.includes(source.name), `${source.name} is not one of official Orca's folders`)
-  }
-  assert.equal(sources.passero.length, sources.orca.length)
-  const passeroFolders = sources.passero.map((source) => source.name)
-  for (const name of shown.passero) {
-    assert.ok(passeroFolders.includes(name), `the app checks ${name}, a folder Passero installs`)
-    assert.ok(!orcaFolders.includes(name), `the app never counts official Orca's ${name} as installed`)
-  }
-
 })

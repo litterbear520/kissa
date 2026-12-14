@@ -1,17 +1,15 @@
 #!/usr/bin/env node
-// Finds Orca-named files, folders, markers, plugin ids, owner tags and skill folders in the applied
+// Finds Orca-named files, folders, markers, plugin ids and owner tags in the applied
 // source that Passero could write into the user's home, so Passero never shares one with official Orca.
 // Every hit must be renamed by a rule or listed in HOME_NAME_ALLOW with the reason it can stay.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { IDENTITY } from '../identity.mjs'
 
 const SCANNED = ['src/main', 'src/shared', 'src/cli', 'src/wsl-guest', 'native', 'config/nsis', 'resources/darwin', 'resources/linux', 'resources/win32']
 const SOURCE_FILE = /\.(?:ts|mts|cts|js|mjs|cjs|rs|nsh|sh|ps1|cmd)$/
-const NOT_SOURCE = /\.(?:test|spec)\.|test-support|fixture|\/__fixtures__\/|\/testing\/|test-harness|\.d\.ts$|^src\/cli\/skills\//
+const NOT_SOURCE = /\.(?:test|spec)\.|test-support|fixture|\/__fixtures__\/|\/testing\/|test-harness|\.d\.ts$/
 const SKIPPED_DIRS = new Set(['.git', 'node_modules', 'out', 'dist', '.build', 'target', '.worktrees'])
-const SKILL_SOURCES = 'src/main/skills/bundled-skill-install/bundled-skill-sources.ts'
 
 // An Orca name used as a path segment, file name, marker, plugin id or owner tag.
 const ORCA_NAME =
@@ -65,30 +63,10 @@ function kindOf(token, literal, before) {
   return null
 }
 
-function bundledSkillHits(root) {
-  if (!existsSync(join(root, SKILL_SOURCES))) return []
-  const prefix = `${IDENTITY.packageName}-`
-  return readFileSync(join(root, SKILL_SOURCES), 'utf8')
-    .split('\n')
-    .flatMap((line, n) => {
-      const source = /^\s*(\{"name":.*\}),?$/.exec(line)
-      if (!source) return []
-      const { name, text, aliases } = JSON.parse(source[1])
-      const declared = /^name:\s*(\S+)/m.exec(text)?.[1]
-      const problems = [
-        !name.startsWith(prefix) && `skill folder ${name}`,
-        declared !== name && `SKILL.md name ${declared} differs from folder ${name}`,
-        aliases?.length && `aliases ${aliases.join(', ')} would claim another app's folders`
-      ].filter(Boolean)
-      return problems.map((problem) => ({ file: SKILL_SOURCES, line: n + 1, token: name, kind: 'skill', text: problem }))
-    })
-}
-
-/** Each hit is one Orca name in one literal that reads as a path, file name, marker or skill folder. */
+/** Each hit is one Orca name in one literal that reads as a path, file name or marker. */
 export function scanHomeNames(root) {
-  const hits = bundledSkillHits(root)
+  const hits = []
   for (const file of listSource(root)) {
-    if (file === SKILL_SOURCES) continue
     readFileSync(join(root, file), 'utf8')
       .split('\n')
       .forEach((line, n) => {
@@ -115,8 +93,7 @@ export function checkHomeNames(root, allow) {
   )
   const unexplained = []
   for (const hit of scanHomeNames(root)) {
-    // A bundled skill folder is always written into the home, so no allow entry can excuse it.
-    const entry = hit.kind !== 'skill' && entries.find((e) => e.name === hit.token && e.files.some((re) => re.test(hit.file)))
+    const entry = entries.find((e) => e.name === hit.token && e.files.some((re) => re.test(hit.file)))
     if (entry) entry.used = true
     else unexplained.push(hit)
   }

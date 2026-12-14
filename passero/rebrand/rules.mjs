@@ -43,9 +43,6 @@ const OWN_FILE_NAMES = [
   'prefill.ts'
 ]
 
-const SKILL_SOURCES = 'src/main/skills/bundled-skill-install/bundled-skill-sources.ts'
-const passeroSkillName = (name) => `${IDENTITY.packageName}-${name.replace(/^orca-/, '')}`
-
 const SELF_NAME_KEYS = [
   'about',
   'hide',
@@ -808,44 +805,19 @@ export const RULES = [
   },
   {
     id: 'home-name-staging',
-    why: 'Short-lived files and folders Passero leaves beside agent files while it writes them (credential switch, Claude sign-in helper, held agent configs, skill swaps, backups, digests, placements, extractions, deletes and downloads, CLI command installs, the theme temp file) are named for Passero, so neither app mistakes the other\'s for a crashed one of its own and removes it.',
+    why: 'Short-lived files and folders Passero leaves beside agent files while it writes them (credential switch, Claude sign-in helper, held agent configs, CLI command installs, the theme temp file) are named for Passero, so neither app mistakes the other\'s for a crashed one of its own and removes it. Skill staging names stay Orca\'s, with the bundled skills (HOME_NAME_ALLOW bundled-skills).',
     files: [
       'src/main/antigravity/native-file-credential-stage.ts',
       'src/main/claude-accounts/sign-in/claude-sign-in-browser.ts',
       'src/main/mcp-servers/agent-configs/agent-config-held-recovery.ts',
-      'src/main/skills/bundled-skill-install/bundled-skill-folder-swap.ts',
-      'src/main/skills/skill-delete/skill-delete-staging-names.ts',
-      'src/main/skills/package-download/skill-package-download.ts',
-      'src/main/skills/bundled-skill-install/bundled-skill-written-digests.ts',
-      'src/main/skills/transaction-state/skill-extraction-recovery.ts',
-      'src/main/skills/install/skill-install-recovery.ts',
-      'src/main/skills/provider-placement/skill-placement-transaction-controller.ts',
-      'src/main/skills/provider-placement/skill-placement-recovery-journal.ts',
       'src/main/cli/installation/cli-command-filesystem-transaction.ts',
       'src/main/cli/launchers/linux-bare-orca-dispatcher.ts',
-      'src/shared/skills/bundled/bundled-skill-locations.ts',
-      'src/cli/discovery/command-scoped-flag-help.ts',
-      'src/cli/specs/skills.ts',
       'src/main/claude/theme-sync/claude-code-theme-sync.ts'
     ],
-    find: /\.orca-(?=credential-switch|sign-in-browser|publishing|stage-|old-|skill-|placement-|cli-\$|dispatcher-|\$\{randomUUID\(\)\}\.tmp)/g,
+    find: /\.orca-(?=credential-switch|sign-in-browser|publishing|cli-\$|dispatcher-|\$\{randomUUID\(\)\}\.tmp)/g,
     replace: `.${IDENTITY.packageName}-`,
-    expect: { exact: 25 },
+    expect: { exact: 7 },
     onConflict: 'A staging file or folder name moved; Passero\'s must start with .passero-, never .orca-.'
-  },
-  {
-    id: 'bundled-skill-names',
-    why: 'Passero installs its bundled skills as passero-<name> in ~/.agents/skills and the agents\' skill folders, with the SKILL.md name to match, and counts only those as installed; it claims no former names, so it never updates, retires or reports official Orca\'s copies.',
-    files: [SKILL_SOURCES, 'src/renderer/src/lib/skills/installation/agent-feature-skill-names.ts'],
-    find: /"name":"([\w-]+)"|\\nname: ([\w-]+)\\n|"aliases":\[[^\]]*\],|(SKILL_NAME = )'([\w-]+)'/g,
-    replace: (_match, sourceName, frontmatterName, constant, constantName) => {
-      if (sourceName) return `"name":"${passeroSkillName(sourceName)}"`
-      if (frontmatterName) return `\\nname: ${passeroSkillName(frontmatterName)}\\n`
-      if (constant) return `${constant}${quote(passeroSkillName(constantName))}`
-      return ''
-    },
-    expect: { exact: 29 },
-    onConflict: 'The bundled skill list or the renderer\'s skill names moved; every bundled skill must install as passero-<name> with no former names.'
   },
   {
     id: 'wsl-hook-relay-home',
@@ -1048,6 +1020,23 @@ export const HOME_NAME_ALLOW = [
     reason: 'The Claude theme-sync lock ~/.orca/managed-hook-install.lock is shared on purpose, so Passero and Orca never edit ~/.claude/settings.json at the same moment.',
     files: ['src/main/agent-hooks/installation/locking/managed-hook-install-lock.ts'],
     names: ['.orca']
+  },
+  {
+    id: 'bundled-skills',
+    reason: 'Passero installs upstream Orca\'s own bundled skills unchanged, in the same folders in ~/.agents/skills and the agents\' skill folders, with the same staging, backup and digest names around them. Passero-branded skills are a separate change. Passero sees Orca\'s copy of a skill as installed and does not overwrite it.',
+    files: ['src/main/skills/**', 'src/cli/specs/skills.ts', 'src/cli/discovery/command-scoped-flag-help.ts'],
+    names: [
+      '.orca-stage-', '.orca-old-', '.orca-skill-backups', '.orca-skill-digests', '.orca-skill-download-process-',
+      '.orca-placement-staging-', '.orca-placement-backup-', '.orca-skill-delete-', '.orca-skill-extract-',
+      'orca-cli', 'orca-computer-use', 'orca-emulator', 'orca-emulator-android', 'orca-jira', 'orca-linear',
+      'orca-per-workspace-env', 'orca-plugin-authoring'
+    ]
+  },
+  {
+    id: 'bundled-skill-text',
+    reason: 'The text of those same bundled skills (bundled-skills), installed unchanged: it names Orca\'s CLI, project files and examples, not a path Passero writes.',
+    files: ['src/main/skills/bundled-skill-install/bundled-skill-sources.ts', 'src/cli/skills/bundled-skill-guides.ts'],
+    names: ['orca-cli', 'orca', '.orca', 'orca-vm', 'orca-base', 'orca-pairing-code-or-url', 'orca-docker-ssh-entrypoint', 'orca-dev']
   },
   {
     id: 'wsl-and-remote-server-data',
