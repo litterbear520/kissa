@@ -40,8 +40,9 @@ function lastUsedRepoId(state: PlaceState): string | null {
 }
 
 function defaultRepoId(state: PlaceState): string | null {
+  const activeRepoId = repoOfWorktree(state, state.activeWorktreeId)
   return (
-    repoOfWorktree(state, state.activeWorktreeId) ??
+    (state.repos.some((repo) => repo.id === activeRepoId) ? activeRepoId : null) ??
     lastUsedRepoId(state) ??
     state.repos[0]?.id ??
     null

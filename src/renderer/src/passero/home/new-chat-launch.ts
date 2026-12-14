@@ -57,17 +57,23 @@ export function pickLaunchInputs(
     : {}
 }
 
+// `activate: false` starts it in a workspace the user has since left, without taking them back there.
 export async function launchInWorkspace(
   worktreeId: string,
-  launch: NewChatLaunch
+  launch: NewChatLaunch,
+  activate = true
 ): Promise<boolean> {
   const focusIntent = captureNativeChatComposerFocusIntent()
-  if (!(await openWorkspace(worktreeId))) {
+  if (activate && !(await openWorkspace(worktreeId))) {
     return false
   }
   if (launch.kind === 'terminal') {
-    createNewTerminalTab(worktreeId, undefined, launch.command ? { command: launch.command } : {})
-    return true
+    return new Promise((resolve) =>
+      createNewTerminalTab(worktreeId, undefined, {
+        ...(launch.command ? { command: launch.command } : {}),
+        onSettled: resolve
+      })
+    )
   }
   const result = launchAgentInNewTabWithOutcome({
     requestId: createNonSecureContextUuid(),
@@ -77,7 +83,8 @@ export async function launchInWorkspace(
     agent: launch.agent,
     ...pickLaunchInputs(launch.pick, launch.surface, launch.executionHostId),
     worktreeId,
-    ...(launch.prompt ? { prompt: launch.prompt } : {})
+    ...(launch.prompt ? { prompt: launch.prompt } : {}),
+    ...(activate ? {} : { activate: false })
   })
   return Boolean(result && !('refused' in result))
 }
@@ -97,19 +104,4 @@ export async function runPlusAction(worktreeId: string, action: NewChatPlusActio
     state.setRightSidebarTab('source-control')
     state.setRightSidebarOpen(true)
   }
-}
-
-export function whenWorkspaceCreated(creationId: string, run: (worktreeId: string) => void): void {
-  let worktreeId = useAppStore.getState().pendingWorktreeCreations[creationId]?.worktreeId
-  const unsubscribe = useAppStore.subscribe((state) => {
-    const entry = state.pendingWorktreeCreations[creationId]
-    if (entry) {
-      worktreeId = entry.worktreeId ?? worktreeId
-      return
-    }
-    unsubscribe()
-    if (worktreeId && state.getKnownWorktreeById(worktreeId)) {
-      run(worktreeId)
-    }
-  })
 }

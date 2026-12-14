@@ -153,6 +153,16 @@ const HOOKS = [
       "Keep upstream's version, then OR keybindingMatchesAction('chat.new', input, platform, keybindings) onto what matchesGuestTabShortcut returns."
   },
   {
+    file: 'src/renderer/src/lib/workspace/creation/worktree-creation-flow-execute.ts',
+    contains: [
+      "import { notifyPasseroWorkspaceCreated } from '@/passero/home/created-workspaces'",
+      'notifyPasseroWorkspaceCreated(creationId, worktree.id, shouldActivateOnCompletion)'
+    ],
+    why: "Tells the new chat page that the workspace it asked for exists, with its id and whether the user is still looking at it, so the page's first message or command starts there. Cancelled and failed creations never reach this line.",
+    onConflict:
+      "Keep upstream's version, then call notifyPasseroWorkspaceCreated(creationId, <created worktree id>, <whether completion activates it>) after the success path's completeWorktreeCreation."
+  },
+  {
     file: 'src/renderer/src/store/slices/tabs/tabs-empty-workspace.ts',
     contains: [
       "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
@@ -174,10 +184,10 @@ const HOOKS = [
   },
   {
     file: 'src/renderer/src/app-shell/AppWorkspaceShell.tsx',
-    contains: ["const Landing = lazy(() => import('@/passero/home/NewChatPage'))"],
-    why: 'With no workspace selected the main area shows the Passero new chat page (greeting, composer, project, location, host and model chips) instead of the Orca landing. Landing.tsx stays in place, unused here.',
+    contains: ["const Landing = lazy(() => import('@/passero/home/HomeOrLanding'))"],
+    why: 'With no workspace selected the desktop main area shows the Passero new chat page (greeting, composer, project, location, host and model chips) instead of the Orca landing; paired web clients still get Landing through HomeOrLanding.',
     onConflict:
-      "Keep upstream's version, then make the lazy Landing import load '@/passero/home/NewChatPage' again. If upstream renames the slot, lazy-load NewChatPage wherever the no-workspace landing renders."
+      "Keep upstream's version, then make the lazy Landing import load '@/passero/home/HomeOrLanding' again. If upstream renames the slot, lazy-load HomeOrLanding wherever the no-workspace landing renders."
   },
   {
     file: 'src/renderer/src/components/tab-group/TabGroupPanel.tsx',

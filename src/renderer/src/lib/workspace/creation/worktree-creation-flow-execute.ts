@@ -33,6 +33,7 @@ import {
   showWorktreeCreationError
 } from '@/lib/workspace/creation/worktree-creation-surface'
 import { prepareCreatedWorktreeActivation } from '@/lib/workspace/creation/worktree-creation-initial-tabs'
+import { notifyPasseroWorkspaceCreated } from '@/passero/home/created-workspaces'
 import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 
 export async function executeWorktreeCreation(
@@ -314,4 +315,5 @@ export async function executeWorktreeCreation(
     hostPlannedStartup: result.hostPlannedStartup === true,
     focusOnCompletion: shouldActivateOnCompletion
   })
+  notifyPasseroWorkspaceCreated(creationId, worktree.id, shouldActivateOnCompletion)
 }

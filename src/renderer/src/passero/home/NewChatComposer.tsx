@@ -58,7 +58,11 @@ function defaultAgent(
   rows: readonly NewTabAgentMenuRow[],
   saved: TuiAgent | 'blank' | null | undefined
 ): TuiAgent {
-  if (saved && saved !== 'blank') {
+  if (
+    saved &&
+    saved !== 'blank' &&
+    (rows.length === 0 || rows.some((row) => row.agent === saved))
+  ) {
     return saved
   }
   return rows.find((row) => row.kind === 'chat')?.agent ?? rows[0]?.agent ?? 'claude'
@@ -150,10 +154,7 @@ export function NewChatComposer({
   const cardRef = useRef<HTMLDivElement>(null)
   const commandRef = useRef<HTMLTextAreaElement>(null)
   const [command, setCommand] = useState('')
-  const cliAgents = useMemo(
-    () => [...new Set(rows.filter((row) => row.kind === 'cli').map((row) => row.agent))],
-    [rows]
-  )
+  const cliAgents = useMemo(() => [...new Set(rows.map((row) => row.agent))], [rows])
 
   useEffect(() => {
     if (mode.kind === 'terminal') {
@@ -170,11 +171,12 @@ export function NewChatComposer({
       setCommand(text)
     } else {
       const next = promptEntry(nextAgent, rows, filesWorktreeId, executionHostId)
-      if (
-        agentLaunchPromptScopeKey(next) !== agentLaunchPromptScopeKey(entry) ||
-        mode.kind === 'terminal'
-      ) {
+      const moves = agentLaunchPromptScopeKey(next) !== agentLaunchPromptScopeKey(entry)
+      if ((moves || mode.kind === 'terminal') && text) {
         writePrompt(next, text)
+      }
+      if (moves && mode.kind !== 'terminal' && text) {
+        writePrompt(entry, '')
       }
     }
     if (nextPick) {
@@ -377,12 +379,17 @@ export function NewChatComposer({
               value={pick?.agent === agent ? pick.draft : undefined}
               cli={mode.kind === 'cli'}
               worktreeId={filesWorktreeId}
-              onPick={(picked, draft, pickedEntry) =>
-                changeAgent(mode.kind === 'cli' ? { kind: 'cli', agent: picked } : mode, {
-                  agent: picked,
-                  ...(draft ? { draft } : {}),
-                  ...(pickedEntry ? { entry: pickedEntry } : {})
-                })
+              onPick={(picked, draft, pickedEntry, pickedSurface) =>
+                changeAgent(
+                  pickedSurface === 'terminal' || (!pickedSurface && mode.kind === 'cli')
+                    ? { kind: 'cli', agent: picked }
+                    : { kind: 'chat' },
+                  {
+                    agent: picked,
+                    ...(draft ? { draft } : {}),
+                    ...(pickedEntry ? { entry: pickedEntry } : {})
+                  }
+                )
               }
             />
           </div>

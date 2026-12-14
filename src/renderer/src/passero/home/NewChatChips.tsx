@@ -87,20 +87,35 @@ export function ProjectChip({
 
 export function LocationChip({
   repoId,
+  allowNew,
   location,
   onChange
 }: {
   repoId: string
+  allowNew: boolean
   location: NewChatLocation
   onChange: (location: NewChatLocation) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const worktrees = useAppStore((state) => selectWorktreesByRepo(state)[repoId])
+  const fixedName = useAppStore((state) =>
+    location.kind === 'workspace'
+      ? state.getKnownWorktreeById(location.worktreeId)?.displayName
+      : undefined
+  )
   const newLabel = t('passero.home.newWorkspace', 'New workspace')
   const current =
     location.kind === 'workspace'
       ? worktrees?.find((worktree) => worktree.id === location.worktreeId)
       : undefined
+  if (!allowNew) {
+    return (
+      <Button type="button" variant="ghost-muted" size="xs" className="pointer-events-none">
+        <GitBranch className={ICON} />
+        <span className="truncate">{fixedName}</span>
+      </Button>
+    )
+  }
   return (
     <DropdownMenu modal={false}>
       <Chip

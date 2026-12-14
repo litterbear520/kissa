@@ -14,6 +14,7 @@ import { useAgentDetectionTargetForWorktree } from '@/lib/agent-session/launch/i
 import { useComposerState } from '@/hooks/useComposerState'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { pickGreeting } from './greeting'
+import { whenWorkspaceCreated } from './created-workspaces'
 import {
   projectChatPlace,
   projectChatWorkspaceId,
@@ -25,7 +26,6 @@ import {
 } from './new-chat-target'
 import {
   launchInWorkspace,
-  whenWorkspaceCreated,
   runPlusAction,
   type AgentPick,
   type NewChatLaunch,
@@ -118,20 +118,27 @@ function NewWorkspaceDraft({
   )
   const submitLatest = useLatestHandler(submitQuick)
 
-  const launch = (request: NewChatLaunch): boolean => {
+  const launch = (request: NewChatLaunch): Promise<boolean> => {
     const before = new Set(Object.keys(useAppStore.getState().pendingWorktreeCreations))
-    void submitLatest(null, { setupOnly: true }).then(() => {
+    return submitLatest(null, { setupOnly: true }).then(() => {
       const creationId = Object.keys(useAppStore.getState().pendingWorktreeCreations).find(
         (id) => !before.has(id)
       )
-      if (creationId) {
-        whenWorkspaceCreated(
-          creationId,
-          (worktreeId) => void launchInWorkspace(worktreeId, request)
-        )
+      if (!creationId) {
+        // The quick create stopped before creating (e.g. a setup script that asks first); its window can ask.
+        useAppStore
+          .getState()
+          .openModal('new-workspace-composer', {
+            initialRepoId: repoId,
+            telemetrySource: 'unknown'
+          })
+        return false
       }
+      whenWorkspaceCreated(creationId, (worktreeId, inView) => {
+        void launchInWorkspace(worktreeId, request, inView)
+      })
+      return true
     })
-    return true
   }
 
   const hostOptions = useMemo(
@@ -166,7 +173,7 @@ function NewWorkspaceDraft({
       launch={launch}
       onPlusAction={(action: NewChatPlusAction) => {
         if (action === 'terminal') {
-          launch({ kind: 'terminal', command: '' })
+          void launch({ kind: 'terminal', command: '' })
         }
       }}
       plusDisabled={{ browser: true, changes: true }}
@@ -191,15 +198,20 @@ export function NewChatSurface({ target }: { target: NewChatTarget }): React.JSX
       ? { kind: 'workspace' as const, worktreeId: targetWorktreeId }
       : { kind: 'new-workspace' as const }
   }
+  // A folder workspace's id is not a project: it can neither switch project nor add a workspace.
+  const repoKnown = useAppStore((state) => state.repos.some((repo) => repo.id === repoId))
   const placeChips = (
     <>
-      <ProjectChip
-        repoId={repoId}
-        onChange={(next) => setChosen(projectChatPlace(useAppStore.getState(), next))}
-      />
+      {repoId === null || repoKnown ? (
+        <ProjectChip
+          repoId={repoId}
+          onChange={(next) => setChosen(projectChatPlace(useAppStore.getState(), next))}
+        />
+      ) : null}
       {repoId ? (
         <LocationChip
           repoId={repoId}
+          allowNew={repoKnown}
           location={location}
           onChange={(next: NewChatLocation) => setChosen({ repoId, location: next })}
         />

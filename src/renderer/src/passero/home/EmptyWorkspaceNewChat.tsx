@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useAppStore } from '@/store'
 import { isBotPage } from '@/components/bots/bot-workspace'
+import { passeroKeepsEmptyWorkspaces } from './empty-workspace-policy'
 import { isFloatingWorkspaceId } from '../../../../shared/workspace/identity/floating-workspace-worktree'
 
 const NewChatSurface = lazy(() =>
@@ -20,7 +21,12 @@ export function EmptyWorkspaceNewChat({
       (state.groupsByWorktree[worktreeId] ?? []).find((group) => group.id === groupId)?.tabOrder
         .length === 0
   )
-  if (!empty || isFloatingWorkspaceId(worktreeId) || isBotPage(worktreeId)) {
+  if (
+    !empty ||
+    !passeroKeepsEmptyWorkspaces() ||
+    isFloatingWorkspaceId(worktreeId) ||
+    isBotPage(worktreeId)
+  ) {
     return null
   }
   return (
