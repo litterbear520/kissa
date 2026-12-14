@@ -37,10 +37,14 @@ const HOOKS = [
   },
   {
     file: 'src/renderer/src/app-shell/appearance/document-theme.ts',
-    contains: ["root.toggleAttribute?.('data-plugin-app-theme', true)"],
-    why: 'passero-dark.css steps aside under data-plugin-app-theme, so the plugin contrast check must read the built-in colors with that attribute on; otherwise it judges Passero colors while main.css colors paint.',
+    contains: [
+      "root.toggleAttribute?.('data-plugin-app-theme', true)",
+      "import { withReadableChatFaint } from '@/passero/theme/readable-chat-faint'",
+      'const safe = withReadableChatFaint('
+    ],
+    why: 'passero-dark.css steps aside under data-plugin-app-theme, so the plugin contrast check must read the built-in colors with that attribute on; otherwise it judges Passero colors while main.css colors paint. withReadableChatFaint then lifts faint chat text a theme leaves to main.css to 4.5:1, which the check never judges.',
     onConflict:
-      "Keep upstream's version, then turn data-plugin-app-theme on again right after paintPluginTokens clears the previous theme and before it reads the built-in colors."
+      "Keep upstream's version, then turn data-plugin-app-theme on again right after paintPluginTokens clears the previous theme and before it reads the built-in colors, and wrap the safePluginThemeTokens result in withReadableChatFaint before anything else uses it."
   },
   {
     file: 'src/shared/terminal-themes/defaults.ts',
