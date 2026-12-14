@@ -27786,7 +27786,7 @@
       "remoteServers": "Serveurs distants Orca",
       "showMore": "Afficher {{count}} plus",
       "showFewer": "Afficher moins",
-      "openInSidebar": "Ouvrir dans la barre latérale",
+      "openInSidebar": "Ouvrir toutes les sessions",
       "openInSidebarCopy": "Tapez ce dont vous vous souvenez ou demandez à un agent : « recherchez la session où nous avons corrigé le délai d'expiration de la connexion ».",
       "open": "Ouvrir",
       "enableOnAll": "Activer partout"

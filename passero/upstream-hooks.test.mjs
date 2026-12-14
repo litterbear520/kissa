@@ -383,6 +383,7 @@ const HOOKS = [
       '"title": "全部會話"',
       '"openInSidebar": "打開全部會話"'
     ],
+    absent: ['"aiVaultSessionHistory"'],
     why: 'Traditional Chinese strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
     onConflict:
       "Keep upstream's version, add the passero block back at the end, and set sessionHistory.settings.openInSidebar back to the All sessions wording."
@@ -395,10 +396,28 @@ const HOOKS = [
       '"title": "全部会话"',
       '"openInSidebar": "打开全部会话"'
     ],
+    absent: ['"aiVaultSessionHistory"'],
     why: 'Chinese strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
     onConflict:
       "Keep upstream's version, add the passero block back at the end, and set sessionHistory.settings.openInSidebar back to the All sessions wording."
-  }
+  },
+  ...Object.entries({
+    de: 'Alle Sitzungen öffnen',
+    es: 'Abrir todas las sesiones',
+    fr: 'Ouvrir toutes les sessions',
+    ja: 'すべてのセッションを開く',
+    ko: '모든 세션 열기',
+    pt: 'Abrir todas as sessões',
+    ru: 'Открыть все сеансы',
+    tr: 'Tüm oturumları aç'
+  }).map(([locale, openAllSessions]) => ({
+    file: `src/renderer/src/i18n/locales/${locale}.json`,
+    contains: [`"openInSidebar": "${openAllSessions}"`],
+    absent: ['"aiVaultSessionHistory"'],
+    why: "Settings' sessionHistory.settings.openInSidebar names the All sessions page it now opens, and the Agents tab title aiVaultSessionHistory is gone with the tab.",
+    onConflict:
+      "Keep upstream's version, set openInSidebar back to this translation of Open All sessions, and delete aiVaultSessionHistory again."
+  }))
 ]
 
 for (const hook of HOOKS) {

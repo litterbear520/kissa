@@ -27850,7 +27850,7 @@
       "remoteServers": "Servidores remotos de Orca",
       "showMore": "Mostrar {{count}} más",
       "showFewer": "Mostrar menos",
-      "openInSidebar": "Abrir en la barra lateral",
+      "openInSidebar": "Abrir todas las sesiones",
       "openInSidebarCopy": "Escribe lo que recuerdes o pídele a un agente: «encuentra la sesión donde arreglamos el tiempo de espera de inicio de sesión».",
       "enableOnAll": "Activar en todos los equipos",
       "computersConsent": "Cada equipo mantiene su propio índice de búsqueda de conversaciones de agentes. Los clientes emparejados autenticados pueden recibir resultados de búsqueda."

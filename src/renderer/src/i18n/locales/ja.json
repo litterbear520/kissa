@@ -27293,7 +27293,7 @@
       "remoteServers": "Orca リモートサーバー",
       "showMore": "{{count}} をもっと見る",
       "showFewer": "表示数を減らす",
-      "openInSidebar": "サイドバーで開く",
+      "openInSidebar": "すべてのセッションを開く",
       "openInSidebarCopy": "覚えていることを入力するか、Agent に「ログインタイムアウトを修正したセッションを見つけてください」と尋ねます。",
       "open": "オープン",
       "enableOnAll": "すべての端末で有効化"

@@ -97,6 +97,7 @@ export function RecentSessions(): React.JSX.Element {
 
   const open = (session: AiVaultSession): void => {
     if (panes.getOriginalPaneTarget(session) || panes.isStructuredSessionOpen(session)) {
+      useAppStore.getState().setActiveView('terminal')
       void panes.jumpToOriginalPane(session)
       return
     }
@@ -109,6 +110,7 @@ export function RecentSessions(): React.JSX.Element {
       searchHit: undefined
     })
     if (resumeWorktreeId) {
+      useAppStore.getState().setActiveView('terminal')
       launch.handleResume(session, resumeWorktreeId)
     } else {
       openSessionsPage()
