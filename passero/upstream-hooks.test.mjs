@@ -31,16 +31,16 @@ const HOOKS = [
   {
     file: 'src/renderer/src/assets/main.css',
     contains: ["@import '../passero/theme/passero-dark.css';"],
-    why: "Loads the Passero dark palette (src/renderer/src/passero/theme/passero-dark.css) for every renderer entry and the component fixtures. Its :root.dark:not([data-plugin-app-theme]) selector outranks the .dark rules main.css declares after the import, and steps aside under plugin and Match Terminal themes so they keep main.css's dark fallbacks.",
+    why: "Loads the Passero dark palette (src/renderer/src/passero/theme/passero-dark.css) for every renderer entry and the component fixtures. Its :root.dark selector outranks the .dark rules main.css declares after the import. The chat mixes and the selected-row colors sit under :not([data-plugin-app-theme]) because the plugin contrast check derives those from main.css's own values.",
     onConflict:
       "Keep upstream's version, then put the import back right after the last @import of a stylesheet. If upstream adds a dark token that a Passero surface should paint, set it in passero-dark.css, not here."
   },
   {
     file: 'src/shared/terminal-themes/defaults.ts',
-    contains: ["background: '#1e1e1e'", "cursorAccent: '#1e1e1e'"],
+    contains: ["background: '#1e1e1e'", "cursorAccent: '#1e1e1e'", "black: '#000000'"],
     why: "The default dark terminal sits on the same #1e1e1e as Passero's main area, so terminals and chat read as one surface.",
     onConflict:
-      "Keep upstream's version of the Ghostty Default Style Dark palette, then set its background and cursorAccent back to #1e1e1e. If upstream renames or replaces the default dark theme, do the same to the new default."
+      "Keep upstream's version of the Ghostty Default Style Dark palette, then set its background and cursorAccent back to #1e1e1e and its black to #000000, which stays visible on that background. If upstream renames or replaces the default dark theme, do the same to the new default."
   },
   {
     file: 'src/main/runtime/client/settings/runtime-client-settings-terminal-themes.test.ts',
