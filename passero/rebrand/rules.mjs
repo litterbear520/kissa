@@ -674,6 +674,27 @@ export const RULES = [
     onConflict: 'A hook ownership matcher changed; it must accept only scripts in .passero/hooks, so Passero never claims or removes official Orca\'s entries.'
   },
   {
+    id: 'codex-own-saved-hashes',
+    why: "Passero 1.4.309-passero.1 and older wrote official Orca's Codex command, so the Codex answers they saved hold Orca's hashes. Passero counts a saved answer only when its command runs a script in .passero/hooks, so it never drops official Orca's Codex approvals as its own stale ones.",
+    files: ['src/main/codex/trust/hooks/codex-hook-trust-memo.ts'],
+    ...swaps([
+      [
+        "import { CODEX_MANAGED_EVENT_LABELS } from '../../hooks/definitions/codex-hook-definition'",
+        [
+          "import { CODEX_MANAGED_EVENT_LABELS } from '../../hooks/definitions/codex-hook-definition'",
+          "import { getCodexManagedScriptFileName } from '../../hooks/definitions/codex-hook-identity'",
+          "import { createManagedCommandMatcher } from '../../../agent-hooks/installation/commands/managed-hook-command-matching'"
+        ].join('\n')
+      ],
+      [
+        "  return Object.values(readMemoSync().versions).flatMap((record) =>\n    'hashes' in record ? [record.hashes] : []",
+        "  const isOwnCommand = createManagedCommandMatcher(getCodexManagedScriptFileName())\n  return Object.values(readMemoSync().versions).flatMap((record) =>\n    'hashes' in record && isOwnCommand(record.command) ? [record.hashes] : []"
+      ]
+    ]),
+    expect: { exact: 2 },
+    onConflict: "Upstream changed how the saved Codex answers are read back; keep only answers whose command createManagedCommandMatcher(getCodexManagedScriptFileName()) accepts, so official Orca's hashes never count as Passero's."
+  },
+  {
     id: 'agent-hook-env-names',
     why: 'Passero terminals and endpoint files carry PASSERO_AGENT_HOOK_*; official Orca\'s scripts find no coordinates there and report nothing, and Passero\'s scripts stay silent in Orca\'s terminals.',
     files: [...HOOK_SOURCE, 'native/windows-agent-hook/src/*.rs'],

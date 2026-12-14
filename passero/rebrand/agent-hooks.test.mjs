@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { after, before, test } from 'node:test'
-import { importFromTree, REPO, rewritten } from './tree-loader.mjs'
+import { importFromTree, treeFunction, treeText } from './tree-loader.mjs'
 
 const COMMANDS = 'src/main/agent-hooks/installation/commands'
 const app = {}
@@ -134,7 +134,6 @@ test("uninstall treats only another Passero as sharing its hooks and never offer
   assert.deepEqual(seen, ['Passero 2', 'Passero in C:\\Program Files\\Passero', 'Passero (system package)'])
 })
 
-const treeText = (tree, file) => (tree === 'passero' && rewritten.get(file)) || readFileSync(join(REPO, file), 'utf8')
 // These modules import npm packages or TypeScript the loader cannot strip, so the names are read where they are declared.
 const DECLARED_NAMES = {
   'src/main/opencode/status-hooks/hook-service.ts': /pluginFileName: '([^']+)'/g,
@@ -215,4 +214,25 @@ test("a crashed agent config write is put back only by the app that held it, Pas
     assert.equal(existsSync(target), writer === reader)
     assert.equal(existsSync(held), writer !== reader)
   }
+})
+
+const savedCodexHashes = async (tree, versions) => {
+  const { createManagedCommandMatcher } = await importFromTree(tree, `${COMMANDS}/managed-hook-command-matching.ts`)
+  const { getCodexManagedScriptFileName } = await importFromTree(tree, 'src/main/codex/hooks/definitions/codex-hook-identity.ts')
+  const readEveryMemoizedCodexHookHashes = treeFunction(tree, 'src/main/codex/trust/hooks/codex-hook-trust-memo.ts', 'readEveryMemoizedCodexHookHashes', {
+    readMemoSync: () => ({ binaries: {}, versions }),
+    createManagedCommandMatcher,
+    getCodexManagedScriptFileName
+  })
+  return readEveryMemoizedCodexHookHashes()
+}
+
+test("Passero counts only its own saved Codex answers as its approvals, so it never drops official Orca's Codex approvals as stale", async () => {
+  const orcaAnswerSavedByOldPassero = { command: orca.codex, hashes: { session_start: 'orca-hash' } }
+  const versions = {
+    'codex-cli 0.171.0': orcaAnswerSavedByOldPassero,
+    'codex-cli 0.177.3': { command: passero.codex, hashes: { session_start: 'passero-hash' } }
+  }
+  assert.deepEqual(await savedCodexHashes('passero', versions), [{ session_start: 'passero-hash' }])
+  assert.ok((await savedCodexHashes('orca', versions)).some((hashes) => hashes.session_start === 'orca-hash'), 'official Orca still counts its own saved answers')
 })
