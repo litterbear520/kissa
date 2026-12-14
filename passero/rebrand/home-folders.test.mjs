@@ -42,3 +42,18 @@ test('new projects and workspaces default to ~/passero, and the project dialog s
     assert.equal(dialog.formatCreateProjectParentSummary({ parent, defaultParent: parent }), '~/passero/projects', home)
   }
 })
+
+test('settings and bot screens name ~/.passero, the folder where Passero keeps keybindings, bot homes and runtime keys', async () => {
+  const { getUserKeybindingsPath } = await importFromTree('passero', 'src/main/keybindings/keybinding-file.ts')
+  const botFolderDisplay = appliedFunction('src/renderer/src/components/bots/bot-presentation.ts', 'botFolderDisplay')
+  assert.equal(botFolderDisplay('ada', false), '~/.passero/bots/ada')
+  assert.equal(botFolderDisplay('ada', true), '%USERPROFILE%\\.passero\\bots\\ada')
+  const locales = readdirSync(join(REPO, 'src/renderer/src/i18n/locales')).filter((name) => name.endsWith('.json'))
+  assert.ok(locales.length > 1)
+  for (const name of locales) {
+    const file = `src/renderer/src/i18n/locales/${name}`
+    const settings = JSON.parse(rewritten.get(file) ?? readFileSync(join(REPO, file), 'utf8')).auto.components.settings
+    assert.equal(settings.ShortcutsPane.d8c988dab4, getUserKeybindingsPath('~'), `${name} names the keybindings file`)
+    assert.match(settings.OpenAiTranscriptionKeyDialog.d246b2bdb3, /~\/\.passero(?![\w-])/, `${name} names the runtime key folder`)
+  }
+})

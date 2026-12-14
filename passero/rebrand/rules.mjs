@@ -820,6 +820,21 @@ export const RULES = [
     onConflict: 'A staging file or folder name moved; Passero\'s must start with .passero-, never .orca-.'
   },
   {
+    id: 'ui-home-dir-paths',
+    why: 'Settings and bot screens name the folders where Passero really keeps keybindings, bot homes and local runtime keys: ~/.passero, in every language. Text about ~/.orca-remote on a server stays, because that folder is not separated yet.',
+    files: [
+      'src/renderer/src/components/settings/shortcuts/ShortcutsPane.tsx',
+      'src/renderer/src/components/bots/bot-presentation.ts',
+      'src/renderer/src/components/settings/voice/OpenAiTranscriptionKeyDialog.tsx',
+      'src/renderer/src/components/settings/voice/OpenAiCompatibleProviderDialog.tsx',
+      'src/renderer/src/i18n/locales/*.json'
+    ],
+    find: /(?<=~\/|%USERPROFILE%\\\\)\.orca(?![\w-])/g,
+    replace: IDENTITY.homeDirName,
+    expect: { exact: 27 },
+    onConflict: 'A settings or bot screen names a ~/.orca path again; make it say ~/.passero and check that Passero really keeps that file under ~/.passero.'
+  },
+  {
     id: 'default-project-folders',
     why: 'New projects and workspaces default to ~/passero/projects and ~/passero/workspaces, also inside WSL, and the code that recognizes those defaults reads the same folders; a folder a person picked and existing projects stay where they are.',
     files: [
@@ -921,6 +936,12 @@ export const LEFTOVERS = [
     id: 'home-dir-orca',
     files: ['src/**', ...NOT_TESTS],
     pattern: /\(\s*(?:homedir\(\)|os\.homedir\(\)|home|homePath|paths\.home)\s*,\s*'\.orca'/,
+    allow: []
+  },
+  {
+    id: 'ui-home-dir-orca',
+    files: ['src/renderer/**', ...NOT_TESTS],
+    pattern: /(?:~\/|%USERPROFILE%\\\\)\.orca(?![\w-])/,
     allow: []
   },
   {
