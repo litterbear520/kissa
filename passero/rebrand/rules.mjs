@@ -7,7 +7,6 @@ const RELEASE_REPO = `${owner}/${repo}`
 const NOT_TESTS = ['!**/*.test.*', '!**/*fixture*', '!**/__fixtures__/**', '!**/testing/**']
 const quote = (value) => `'${value}'`
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-// One rule for several exact source snippets, each with its own replacement.
 const swaps = (pairs) => {
   const to = new Map(pairs)
   return { find: new RegExp(pairs.map(([from]) => escapeRegExp(from)).join('|'), 'g'), replace: (match) => to.get(match) }
@@ -28,8 +27,6 @@ const SELF_NAME_HASHED_KEYS = {
   updateReady: '9d13213a56',
   crashReportAppName: '835037edc9'
 }
-// Agent hooks: Passero keeps its scripts in ~/.passero/hooks and its terminals export PASSERO_AGENT_HOOK_*,
-// so neither app claims, rewrites or receives events from the other's hook entries.
 const HOOK_SOURCE = ['src/**/*.{ts,tsx}', ...NOT_TESTS, '!**/*test-harness*']
 const { homeDirName: HOME_DIR, agentHookDirName: HOOK_DIR, agentHookEnvPrefix: HOOK_ENV } = IDENTITY
 const HOOK_HOME = `${HOME_DIR}/${HOOK_DIR}`
@@ -761,6 +758,14 @@ export const RETIRED_FILES = [
 ]
 
 const SOURCE = ['src/**', 'native/**', 'config/**', 'resources/**', ...NOT_TESTS]
+const ORCA_HOOK_FOLDER_SPELLINGS = {
+  joinArguments: String.raw`'\.orca',\s*'agent-hooks'`,
+  slashPath: String.raw`\.orca\\*\/agent-hooks`,
+  backslashPath: String.raw`\.orca\\+agent-hooks`,
+  regexCharacterClass: String.raw`\.orca\[\\\\\/\]agent-hooks`,
+  regexWildcard: String.raw`\.orca\.\{1,2\}agent-hooks`
+}
+
 export const LEFTOVERS = [
   {
     id: 'orca-logo-drawing',
@@ -799,8 +804,7 @@ export const LEFTOVERS = [
   {
     id: 'orca-agent-hook-folder',
     files: [...HOOK_SOURCE, 'native/windows-agent-hook/src/**'],
-    // Every spelling upstream uses: path.join, slashes, escaped slashes, backslashes, regex classes.
-    pattern: /'\.orca',\s*'agent-hooks'|\.orca(?:\\*\/|\\+|\[\\\\\/\]|\.\{1,2\})agent-hooks/,
+    pattern: new RegExp(Object.values(ORCA_HOOK_FOLDER_SPELLINGS).join('|')),
     allow: []
   },
   {

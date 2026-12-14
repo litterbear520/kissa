@@ -8,8 +8,8 @@ export const IDENTITY = Object.freeze({
   // ~/Library/Application Support/passero, %APPDATA%\passero).
   packageName: 'passero',
   homeDirName: '.passero',
-  // Agent hook scripts live in ~/.passero/hooks. The folder must not be named agent-hooks: official
-  // Orca claims every hook entry whose script sits in a folder of that name.
+  // Must not be named agent-hooks: official Orca claims every hook entry whose script sits in a
+  // folder of that name.
   agentHookDirName: 'hooks',
   agentHookEnvPrefix: 'PASSERO_AGENT_HOOK_',
   orcadXdgDirName: 'Passero',

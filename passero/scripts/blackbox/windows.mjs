@@ -51,10 +51,13 @@ writeFileSync(
   `${JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: ORCA_CLAUDE_HOOK, shell: 'powershell', timeout: 10 }] }] } }, null, 2)}\n`
 )
 const orcaHookEntries = sharedHookEntries()
-// Seeded so the folder is never empty; Passero must leave every file here byte for byte.
-const orcaHooks = join(process.env.USERPROFILE, UPSTREAM.homeDirName, 'agent-hooks')
-mkdirSync(orcaHooks, { recursive: true })
-if (!existsSync(join(orcaHooks, 'claude-hook.cmd'))) writeFileSync(join(orcaHooks, 'claude-hook.cmd'), '@echo off\r\nexit /b 0\r\n')
+function seedOrcaHookScript() {
+  const folder = join(process.env.USERPROFILE, UPSTREAM.homeDirName, 'agent-hooks')
+  mkdirSync(folder, { recursive: true })
+  if (!existsSync(join(folder, 'claude-hook.cmd'))) writeFileSync(join(folder, 'claude-hook.cmd'), '@echo off\r\nexit /b 0\r\n')
+  return folder
+}
+const orcaHooks = seedOrcaHookScript()
 const before = {
   hooks: snapshotTree(orcaHooks, { byContent: true }),
   data: snapshotTree(orcaData),

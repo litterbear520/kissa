@@ -180,7 +180,6 @@ export function powershell(script) {
   return run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { timeout: 120_000 })
 }
 
-// byContent compares file bytes, for folders whose owner may rewrite identical files.
 export function snapshotTree(dir, { byContent = false } = {}) {
   if (!existsSync(dir)) {
     return null

@@ -9,44 +9,47 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { runRules } from './rebrand.mjs'
 import { RULES } from './rules.mjs'
 
-// Loads upstream's TypeScript twice: as official Orca ships it, and with Passero's rules applied.
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const { rewritten } = runRules(REPO, RULES)
 const PROCESS_HOST = '@orca/process-host/'
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const tree = context.parentURL && new URL(context.parentURL).searchParams.get('tree')
-    const base = !tree
-      ? null
-      : specifier.startsWith('.')
-        ? fileURLToPath(new URL(specifier, context.parentURL))
-        : specifier.startsWith(PROCESS_HOST)
-          ? join(REPO, 'src/packages/process-host/src', specifier.slice(PROCESS_HOST.length))
-          : null
-    if (base === null) return nextResolve(specifier, context)
-    const file = [`${base}.ts`, join(base, 'index.ts'), base].find((path) => path.endsWith('.ts') && existsSync(path))
-    return { url: `${pathToFileURL(file).href}?tree=${tree}`, shortCircuit: true }
-  },
-  load(url, context, nextLoad) {
-    const parsed = new URL(url)
-    const tree = parsed.searchParams.get('tree')
-    if (!tree) return nextLoad(url, context)
-    const path = fileURLToPath(parsed)
-    const applied = tree === 'passero' ? rewritten.get(relative(REPO, path).split(sep).join('/')) : undefined
-    return { format: 'module-typescript', source: applied ?? readFileSync(path, 'utf8'), shortCircuit: true }
-  }
-})
+function serveUpstreamTreeByQuery() {
+  registerHooks({
+    resolve(specifier, context, nextResolve) {
+      const tree = context.parentURL && new URL(context.parentURL).searchParams.get('tree')
+      const base = !tree
+        ? null
+        : specifier.startsWith('.')
+          ? fileURLToPath(new URL(specifier, context.parentURL))
+          : specifier.startsWith(PROCESS_HOST)
+            ? join(REPO, 'src/packages/process-host/src', specifier.slice(PROCESS_HOST.length))
+            : null
+      if (base === null) return nextResolve(specifier, context)
+      const file = [`${base}.ts`, join(base, 'index.ts'), base].find((path) => path.endsWith('.ts') && existsSync(path))
+      return { url: `${pathToFileURL(file).href}?tree=${tree}`, shortCircuit: true }
+    },
+    load(url, context, nextLoad) {
+      const parsed = new URL(url)
+      const tree = parsed.searchParams.get('tree')
+      if (!tree) return nextLoad(url, context)
+      const path = fileURLToPath(parsed)
+      const applied = tree === 'passero' ? rewritten.get(relative(REPO, path).split(sep).join('/')) : undefined
+      return { format: 'module-typescript', source: applied ?? readFileSync(path, 'utf8'), shortCircuit: true }
+    }
+  })
+}
 
-const load = (tree, file) => import(`${pathToFileURL(join(REPO, file)).href}?tree=${tree}`)
+serveUpstreamTreeByQuery()
+
+const importFromTree = (tree, file) => import(`${pathToFileURL(join(REPO, file)).href}?tree=${tree}`)
 const COMMANDS = 'src/main/agent-hooks/installation/commands'
 const app = {}
 for (const tree of ['orca', 'passero']) {
   app[tree] = {
-    ...(await load(tree, `${COMMANDS}/managed-hook-command-ownership.ts`)),
-    ...(await load(tree, `${COMMANDS}/runtime-home-hook-command.ts`)),
-    ...(await load(tree, 'src/main/codex/hooks/definitions/codex-hook-command-form.ts')),
-    ...(await load(tree, 'src/main/uninstall/orca-install-identity.ts'))
+    ...(await importFromTree(tree, `${COMMANDS}/managed-hook-command-ownership.ts`)),
+    ...(await importFromTree(tree, `${COMMANDS}/runtime-home-hook-command.ts`)),
+    ...(await importFromTree(tree, 'src/main/codex/hooks/definitions/codex-hook-command-form.ts')),
+    ...(await importFromTree(tree, 'src/main/uninstall/orca-install-identity.ts'))
   }
 }
 
@@ -54,14 +57,13 @@ const CLAUDE = new Set(['claude-hook.sh', 'claude-hook.cmd'])
 const CODEX = new Set(['codex-hook.sh', 'codex-hook.cmd'])
 const owns = (tree, command, names = CLAUDE, agent = 'claude') => app[tree].isOwnedManagedHookCommand(command, names, agent)
 
-// Entries each app writes into ~/.claude/settings.json and ~/.codex/hooks.json.
-const entries = (tree) => ({
+const writtenHookEntries = (tree) => ({
   claude: app[tree].wrapRuntimeHomeHookCommand('claude-hook', { neutralJsonWhenMissing: true }),
   claudeCompact: app[tree].wrapRuntimeHomePosixHookCommand('claude-hook'),
   codex: app[tree].buildCodexHookCommand('', 'linux')
 })
-const orca = entries('orca')
-const passero = entries('passero')
+const orca = writtenHookEntries('orca')
+const passero = writtenHookEntries('passero')
 const ORCA_LITERALS = [
   '"${HOME-}/.orca/agent-hooks/claude-hook.sh"',
   '/bin/sh "/Users/u/.orca/agent-hooks/claude-hook.sh"',
@@ -116,7 +118,6 @@ before(() => {
   }
 })
 
-// Codex runs every entry in every terminal; only the app whose terminal it is may run its script.
 test('each app runs its Codex hook script only in its own terminals', { skip: process.platform === 'win32' }, () => {
   const orcaTerminal = { ORCA_PANE_KEY: 'pane', ORCA_AGENT_HOOK_PORT: '4000' }
   const passeroTerminal = { ORCA_PANE_KEY: 'pane', PASSERO_AGENT_HOOK_PORT: '4001' }
@@ -168,13 +169,12 @@ test("uninstall treats only another Passero as sharing its hooks and never offer
   assert.deepEqual(seen, ['Passero 2', 'Passero in C:\\Program Files\\Passero', 'Passero (system package)'])
 })
 
-// Agents load every file or named group here, so a shared name means one app overwrites the other's.
 test("Passero's agent hook files, plugins and hook groups never take official Orca's names", async () => {
   const names = async (tree) => {
-    const amp = await load(tree, 'src/main/amp/managed-plugin-install-status.ts')
-    const kiro = await load(tree, 'src/main/kiro/standalone-hook-settings.ts')
-    const hermes = await load(tree, 'src/main/hermes/hermes-managed-plugin-source.ts')
-    const antigravity = await load(tree, 'src/main/antigravity/hook-events.ts')
+    const amp = await importFromTree(tree, 'src/main/amp/managed-plugin-install-status.ts')
+    const kiro = await importFromTree(tree, 'src/main/kiro/standalone-hook-settings.ts')
+    const hermes = await importFromTree(tree, 'src/main/hermes/hermes-managed-plugin-source.ts')
+    const antigravity = await importFromTree(tree, 'src/main/antigravity/hook-events.ts')
     return [
       amp.getPluginPath(),
       kiro.getKiroStandaloneHooksFilePath(),
