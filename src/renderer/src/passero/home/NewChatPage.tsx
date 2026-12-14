@@ -1,5 +1,4 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
@@ -12,11 +11,8 @@ import {
   useAgentMenuObservation
 } from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
 import { useAgentDetectionTargetForWorktree } from '@/lib/agent-session/launch/inventory/useAgentDetectionTarget'
-import { quickWorkspacePickerInputs } from '@/lib/workspace/creation/quick-workspace-agent-selection'
 import { useComposerState } from '@/hooks/useComposerState'
-import type { QuickSubmitOptions } from '@/hooks/composer-state/submission/quick-creation-request'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { pickGreeting } from './greeting'
 import {
   projectChatPlace,
@@ -29,7 +25,7 @@ import {
 } from './new-chat-target'
 import {
   launchInWorkspace,
-  runCommandWhenCreated,
+  whenWorkspaceCreated,
   runPlusAction,
   type AgentPick,
   type NewChatLaunch,
@@ -95,12 +91,11 @@ function WorkspaceDraft({
   )
 }
 
-type QueuedCreate = { note: string; agent: TuiAgent | null; options: QuickSubmitOptions }
-
 const NEVER_CANCELLED = (): boolean => false
 
-/** A new workspace goes through the new-workspace composer's own quick create, which shows the
- *  chat before the worktree exists; the prompt is that composer's note, as there. */
+/** A new workspace is made by the new-workspace composer's own quick create with nothing in it;
+ *  once that creation ends, the launch runs there as it does in an existing workspace. The
+ *  composer's note is only saved as the workspace's comment, so it cannot carry the prompt. */
 function NewWorkspaceDraft({
   repoId,
   choices
@@ -124,43 +119,21 @@ function NewWorkspaceDraft({
     (state) => projectChatWorkspaceId(state, repoId) ?? undefined
   )
   const submitLatest = useLatestHandler(submitQuick)
-  const { onNoteChange } = cardProps
 
-  // The note is composer state: commit it first so the submit reads the prompt.
-  const create = (next: QueuedCreate, command?: string): boolean => {
-    flushSync(() => onNoteChange(next.note))
+  const launch = (request: NewChatLaunch): boolean => {
     const before = new Set(Object.keys(useAppStore.getState().pendingWorktreeCreations))
-    void submitLatest(next.agent, next.options).then(() => {
+    void submitLatest(null, { setupOnly: true }).then(() => {
       const creationId = Object.keys(useAppStore.getState().pendingWorktreeCreations).find(
         (id) => !before.has(id)
       )
-      if (command && creationId) {
-        runCommandWhenCreated(creationId, command)
+      if (creationId) {
+        whenWorkspaceCreated(
+          creationId,
+          (worktreeId) => void launchInWorkspace(worktreeId, request)
+        )
       }
     })
     return true
-  }
-
-  const launch = (request: NewChatLaunch): boolean => {
-    if (request.kind === 'terminal') {
-      return create(
-        { note: '', agent: null, options: { setupOnly: Boolean(request.command) } },
-        request.command || undefined
-      )
-    }
-    const { choice } = observation.selectionFor(request.agent, request.surface)
-    const draft =
-      request.pick?.draft && request.pick.draft.agent === request.agent
-        ? { ...request.pick.draft, surface: request.surface }
-        : undefined
-    return create({
-      note: request.prompt,
-      agent: request.agent,
-      options: {
-        launchChoice: choice,
-        ...quickWorkspacePickerInputs(draft, request.pick?.entry, choice?.executionHostId)
-      }
-    })
   }
 
   const hostOptions = useMemo(
@@ -195,7 +168,7 @@ function NewWorkspaceDraft({
       launch={launch}
       onPlusAction={(action: NewChatPlusAction) => {
         if (action === 'terminal') {
-          create({ note: '', agent: null, options: {} })
+          launch({ kind: 'terminal', command: '' })
         }
       }}
       plusDisabled={{ browser: true, changes: true }}

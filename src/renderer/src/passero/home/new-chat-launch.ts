@@ -102,8 +102,8 @@ export async function runPlusAction(worktreeId: string, action: NewChatPlusActio
   }
 }
 
-/** Runs the command in a new terminal of the workspace this creation makes, once the creation ends. */
-export function runCommandWhenCreated(creationId: string, command: string): void {
+/** Runs once the workspace this creation makes exists; nothing when the creation fails. */
+export function whenWorkspaceCreated(creationId: string, run: (worktreeId: string) => void): void {
   let worktreeId = useAppStore.getState().pendingWorktreeCreations[creationId]?.worktreeId
   const unsubscribe = useAppStore.subscribe((state) => {
     const entry = state.pendingWorktreeCreations[creationId]
@@ -113,7 +113,7 @@ export function runCommandWhenCreated(creationId: string, command: string): void
     }
     unsubscribe()
     if (worktreeId && state.getKnownWorktreeById(worktreeId)) {
-      createNewTerminalTab(worktreeId, undefined, { command })
+      run(worktreeId)
     }
   })
 }
