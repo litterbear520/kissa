@@ -214,7 +214,6 @@ function PreflightBanner({
   )
 }
 
-/** Setup nudges for the active execution host, including remote runtimes; nothing when there are none. */
 export function LandingPreflight(): React.JSX.Element | null {
   const repos = useAppStore((s) => s.repos)
   const { preflightIssues } = useLandingPreflightRuntime()

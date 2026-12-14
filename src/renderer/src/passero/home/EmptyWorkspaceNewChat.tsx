@@ -8,7 +8,6 @@ const NewChatSurface = lazy(() =>
   import('./NewChatPage').then((module) => ({ default: module.NewChatSurface }))
 )
 
-/** A workspace with no tabs shows the new chat page in its content area, under its tab bar. */
 export function EmptyWorkspaceNewChat({
   worktreeId,
   groupId

@@ -5,7 +5,6 @@ import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 import { keybindingMatchesAction } from '../../../../shared/keybindings/matching'
 import { openNewChat } from './new-chat-target'
 
-// The app router listens in the window's capture phase, so this runs before a terminal or composer takes the key.
 function onKeyDown(event: KeyboardEvent): void {
   if (
     event.defaultPrevented ||

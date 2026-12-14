@@ -8,7 +8,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { openNewChat } from './new-chat-target'
 
-/** The tab bar + menu's first row: the new chat page for this workspace. */
 export function NewChatMenuItem({ worktreeId }: { worktreeId: string }): React.JSX.Element {
   const t = useTranslate()
   const shortcut = useOptionalShortcutLabel('chat.new')

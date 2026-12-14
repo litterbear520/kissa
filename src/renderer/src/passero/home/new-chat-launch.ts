@@ -16,7 +16,6 @@ import type { ExecutionHostId } from '../../../../shared/execution-host/executio
 
 export type AgentPick = { agent: TuiAgent; draft?: AgentPickerDraft; entry?: AgentPickerEntry }
 
-/** What the page's send starts. */
 export type NewChatLaunch =
   | {
       kind: 'agent'
@@ -28,7 +27,6 @@ export type NewChatLaunch =
     }
   | { kind: 'terminal'; command: string }
 
-/** The + menu's actions besides attaching a file. */
 export type NewChatPlusAction = 'terminal' | 'browser' | 'changes'
 
 async function openWorkspace(worktreeId: string): Promise<boolean> {
@@ -36,7 +34,6 @@ async function openWorkspace(worktreeId: string): Promise<boolean> {
     navigationIntent: 'user-open',
     showWorkspaceList: true,
     revealInSidebar: false,
-    // What the page starts is this workspace's first surface: nothing is seeded before it.
     providesInitialSurface: true
   })
   if (activated === false) {
@@ -102,7 +99,6 @@ export async function runPlusAction(worktreeId: string, action: NewChatPlusActio
   }
 }
 
-/** Runs once the workspace this creation makes exists; nothing when the creation fails. */
 export function whenWorkspaceCreated(creationId: string, run: (worktreeId: string) => void): void {
   let worktreeId = useAppStore.getState().pendingWorktreeCreations[creationId]?.worktreeId
   const unsubscribe = useAppStore.subscribe((state) => {

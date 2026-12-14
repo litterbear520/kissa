@@ -56,7 +56,6 @@ function slotOf(hour: number): Slot {
   return hour >= 17 && hour < 21 ? 'evening' : 'night'
 }
 
-/** Changes with the time of day; a weekday line leads the morning list on the days that have one. */
 export function pickGreeting(date: Date): Greeting {
   const slot = slotOf(date.getHours())
   const weekday = slot === 'morning' ? WEEKDAY_MORNING[date.getDay()] : undefined

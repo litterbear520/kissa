@@ -137,7 +137,6 @@ function hostIcon(hostId: ExecutionHostId | null | undefined): ReactNode {
   )
 }
 
-/** An existing workspace's host: shown, not chosen, since the workspace lives there. */
 export function WorkspaceHostChip({
   hostId
 }: {
@@ -154,7 +153,6 @@ export function WorkspaceHostChip({
 
 export type HostOption = { id: string; hostId: ExecutionHostId; label: string }
 
-/** A new workspace's host: where it is created. */
 export function NewWorkspaceHostChip({
   options,
   selectedId,

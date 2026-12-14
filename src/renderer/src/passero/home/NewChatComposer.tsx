@@ -11,6 +11,7 @@ import {
   SquareTerminal
 } from 'lucide-react'
 import { useAppStore } from '@/store'
+import { isWindowsDesktopClient } from '@/lib/files/os-open/windows-path-access'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import {
@@ -63,7 +64,6 @@ function defaultAgent(
   return rows.find((row) => row.kind === 'chat')?.agent ?? rows[0]?.agent ?? 'claude'
 }
 
-/** Only what the prompt composer reads: the agent, the workspace its @ files come from, and its host. */
 function promptEntry(
   agent: TuiAgent,
   rows: readonly NewTabAgentMenuRow[],
@@ -110,14 +110,12 @@ export function NewChatComposer({
   sendDisabled = false
 }: {
   model: NewTabAgentMenuModel
-  /** The workspace whose files @ lists; for a new workspace, the project's own checkout. */
   filesWorktreeId: string | undefined
   executionHostId: ExecutionHostId | undefined
   mode: NewChatMode
   onModeChange: (mode: NewChatMode) => void
   pick: AgentPick | undefined
   onPickChange: (pick: AgentPick) => void
-  /** Project, location and host chips. */
   chips: ReactNode
   launch: (launch: NewChatLaunch) => boolean | Promise<boolean>
   onPlusAction: (action: NewChatPlusAction) => void
@@ -127,7 +125,7 @@ export function NewChatComposer({
   const t = useTranslate()
   const savedDefault = useAppStore((state) => state.settings?.defaultTuiAgent)
   const configuredShell = useAppStore((state) =>
-    navigator.userAgent.includes('Windows')
+    isWindowsDesktopClient()
       ? state.settings?.terminalWindowsShell
       : state.settings?.terminalDefaultShell
   )
@@ -165,7 +163,6 @@ export function NewChatComposer({
     }
   }, [mode.kind])
 
-  // Switching agent or mode keeps what was typed.
   const changeAgent = (nextMode: NewChatMode, nextPick: AgentPick | undefined): void => {
     const nextAgent = nextMode.kind === 'cli' ? nextMode.agent : (nextPick?.agent ?? chatAgent)
     const text = mode.kind === 'terminal' ? command : readPrompt(entry)

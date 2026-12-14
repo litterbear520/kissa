@@ -93,9 +93,7 @@ function WorkspaceDraft({
 
 const NEVER_CANCELLED = (): boolean => false
 
-/** A new workspace is made by the new-workspace composer's own quick create with nothing in it;
- *  once that creation ends, the launch runs there as it does in an existing workspace. The
- *  composer's note is only saved as the workspace's comment, so it cannot carry the prompt. */
+// The composer's note never reaches the agent, so the workspace is created empty and the launch runs there afterwards.
 function NewWorkspaceDraft({
   repoId,
   choices
@@ -178,7 +176,6 @@ function NewWorkspaceDraft({
 }
 
 export function NewChatSurface({ target }: { target: NewChatTarget }): React.JSX.Element {
-  // Until the user picks, follow the target as projects and workspaces load.
   const targetRepoId = useAppStore((state) => resolveNewChatPlace(state, target).repoId)
   const targetWorktreeId = useAppStore((state) => {
     const { location } = resolveNewChatPlace(state, target)
@@ -251,7 +248,6 @@ function GitHubFooter(): React.JSX.Element | null {
   ) : null
 }
 
-/** The main area with no workspace selected: a fresh draft for each New chat. */
 export default function NewChatPage(): React.JSX.Element {
   const { target, seq } = useNewChatRequest()
   return (
