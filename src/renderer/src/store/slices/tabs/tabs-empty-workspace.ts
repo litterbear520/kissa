@@ -1,6 +1,7 @@
 import type { AppState } from '../../types'
 import { workspaceEditorFiles } from '../editor/tabs/workspace-editor-files'
 import { hasSplitLandingGroup } from './split-landing-groups'
+import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'
 
 // Last user-close lands on welcome; failed-create cleanup preserves selection.
 type LandingState = Pick<
@@ -24,6 +25,7 @@ export function landsOnEmptiedWorktree(
   remainingTabs: number
 ): boolean {
   return (
+    !passeroKeepsEmptyWorkspaces() &&
     current.activeWorktreeId === worktreeId &&
     remainingTabs === 0 &&
     (current.tabsByWorktree[worktreeId] ?? []).length === 0 &&

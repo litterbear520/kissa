@@ -145,6 +145,16 @@ const HOOKS = [
       "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() in front of the empty check that calls setActiveWorktree(null)."
   },
   {
+    file: 'src/renderer/src/store/slices/tabs/tabs-empty-workspace.ts',
+    contains: [
+      "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
+      '!passeroKeepsEmptyWorkspaces() &&'
+    ],
+    why: "On desktop, the store's close actions (terminal, agent and browser tabs) keep an emptied workspace selected instead of landing on the welcome page, so its content area shows the new chat page.",
+    onConflict:
+      "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() first in landsOnEmptiedWorktree's condition."
+  },
+  {
     file: 'src/renderer/src/components/terminal/tab-lifecycle/terminal-tab-actions.ts',
     contains: [
       "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
