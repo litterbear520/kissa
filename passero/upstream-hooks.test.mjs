@@ -55,6 +55,57 @@ const HOOKS = [
     why: "The onboarding dark preview shows Passero's dark palette from passero-dark.css.",
     onConflict:
       "Keep upstream's version, then copy background, sidebar, foreground, mutedForeground, border, accent and primary for dark from passero-dark.css into BUILT_IN_CHROME.dark."
+  },
+  {
+    file: 'src/renderer/src/components/onboarding/landing/landing-layout.tsx',
+    contains: [
+      "import { PasseroMark } from '@/passero/brand/PasseroMark'",
+      '<div className="flex items-center gap-4 text-foreground">',
+      '<PasseroMark'
+    ],
+    why: 'The no-workspace landing draws the Passero bird as lines in the text color, on the same row as its heading and with no tile behind it.',
+    onConflict:
+      "Keep upstream's version, then replace the tile and logo image in LandingBrand with one row holding PasseroMark (size-10, labeled with the logo alt text) and the heading, and drop the logo import."
+  },
+  {
+    file: 'src/renderer/src/components/onboarding/OnboardingFlow.tsx',
+    contains: [
+      "import { PasseroMark } from '@/passero/brand/PasseroMark'",
+      '<PasseroMark className="size-7" />'
+    ],
+    why: 'The onboarding header draws the Passero bird as lines in the text color, not the logo image.',
+    onConflict:
+      "Keep upstream's version, then draw PasseroMark with the same classes where it draws resources/logo.svg, and drop the logo import."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/chrome/HelpMenuItems.tsx',
+    contains: [
+      "import { PasseroMark } from '@/passero/brand/PasseroMark'",
+      '<PasseroMark className="size-3.5 opacity-55" />'
+    ],
+    why: 'The Milestones help menu item draws the Passero bird as lines in the text color, not the logo image.',
+    onConflict:
+      "Keep upstream's version, then draw PasseroMark with the same classes where it draws resources/logo.svg, and drop the logo import."
+  },
+  {
+    file: 'src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx',
+    contains: [
+      "import { PasseroMark } from '@/passero/brand/PasseroMark'",
+      '<PasseroMark className="ml-2.5 mr-1 size-4 opacity-75" />'
+    ],
+    why: 'The Windows and Linux titlebar draws the Passero bird as lines in the text color, not the logo image.',
+    onConflict:
+      "Keep upstream's version, then draw PasseroMark with the same classes where it draws resources/logo.svg, and drop the logo import."
+  },
+  {
+    file: 'src/renderer/src/components/settings/page/orca-logo-settings-icon.tsx',
+    contains: [
+      "import { PasseroMark } from '@/passero/brand/PasseroMark'",
+      '<PasseroMark className={className} />'
+    ],
+    why: 'The settings nav icon draws the Passero bird as lines in the text color, not the logo image.',
+    onConflict:
+      "Keep upstream's version, then draw PasseroMark with the same classes where it draws resources/logo.svg, and drop the logo import."
   }
 ]
 
