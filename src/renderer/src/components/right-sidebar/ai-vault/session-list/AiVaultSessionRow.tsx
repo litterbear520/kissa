@@ -151,7 +151,7 @@ export function VaultSessionRow({
       onToggleDetails()
     }
   }
-  const draggable = !resumeDisabled && !onPick
+  const draggable = !resumeDisabled && !onPick && !clickOpensSession
   const detailsTooltip = detailsExpanded
     ? t('auto.components.right.sidebar.AiVaultSessionRow.hideDetails', 'Hide Details')
     : t('auto.components.right.sidebar.AiVaultSessionRow.showDetails', 'Show Details')

@@ -5,6 +5,7 @@ import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-c
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
 import { useRepos } from '@/store/repos/use-repository-catalog'
 import { useAiVaultPanelSessions } from '../session-list/ai-vault-session-filters'
+import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import {
   deriveAiVaultScopeSessionPaths,
   deriveAiVaultWorkspaceScopePaths
@@ -235,17 +236,14 @@ export default function AiVaultPanel({
     sessionLimit
   })
 
-  const listedSessions = useMemo(
-    () =>
-      workspaceStatus === undefined
-        ? sessions
-        : sessions.filter(
-            (session) =>
-              (getSessionWorktreeInfo(session)?.status === 'archived') ===
-              (workspaceStatus === 'archived')
-          ),
-    [getSessionWorktreeInfo, sessions, workspaceStatus]
-  )
+  const [listedSessions, listedTitleFallback] = useMemo(() => {
+    if (workspaceStatus === undefined) {
+      return [sessions, titleFallback] as const
+    }
+    const listed = (session: AiVaultSession) =>
+      (getSessionWorktreeInfo(session)?.status === 'archived') === (workspaceStatus === 'archived')
+    return [sessions.filter(listed), titleFallback?.filter(listed) ?? null] as const
+  }, [getSessionWorktreeInfo, sessions, titleFallback, workspaceStatus])
   const { filteredSessions, groups } = useAiVaultPanelSessions(listedSessions, listMode, group, {
     query,
     agents,
@@ -258,7 +256,7 @@ export default function AiVaultPanel({
     hideEmptySessions,
     alwaysHideEmptySessions,
     searchHits,
-    titleFallback,
+    titleFallback: listedTitleFallback,
     // A group room's member rows list once, in the group's home.
     roomRows: useAiVaultGroupRoomRows()
   })

@@ -1,8 +1,9 @@
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { SquarePen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store/index'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { openWorkspaceCreationComposerWithTourHandoff } from '@/components/contextual-tours/workspace-creation-tour-handoff'
 import AiVaultPanel from '@/components/right-sidebar/ai-vault/panel/AiVaultPanel'
@@ -16,6 +17,8 @@ import {
 } from './sessions-page'
 import './passero-sessions.css'
 
+let scopeChosen = false
+
 export default function AllSessionsPage(): React.JSX.Element {
   const t = useTranslate()
   const panelRef = useRef<AiVaultPanelHandle>(null)
@@ -23,6 +26,27 @@ export default function AllSessionsPage(): React.JSX.Element {
   const workspaceStatus = useMemo(() => ({ status, setStatus }), [status])
   const [newSessionCombo] = useShortcutKeyComboDetails('workspace.create')
   useAiVaultSearchFocusRequest(() => panelRef.current?.focusSearch('all'))
+  useEffect(() => {
+    if (!scopeChosen) {
+      scopeChosen = true
+      panelRef.current?.setScope('all')
+    }
+  }, [])
+  // Resuming, jumping to a pane or opening a log changes what the workspace shows; show it.
+  useEffect(
+    () =>
+      useAppStore.subscribe((state, previous) => {
+        if (
+          state.activeView === 'sessions' &&
+          (state.activeTabId !== previous.activeTabId ||
+            state.activeFileId !== previous.activeFileId ||
+            state.activeTabType !== previous.activeTabType)
+        ) {
+          state.setActiveView('terminal')
+        }
+      }),
+    []
+  )
 
   return (
     <div className="passero-sessions-page">

@@ -182,7 +182,12 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
         }
       }),
     // Settings sends the user here; the panel owns scope, so this asks rather than writes.
-    showAiVaultSearch: () => set({ activeView: 'sessions', aiVaultSearchFocusRequested: true }),
+    showAiVaultSearch: () =>
+      set({
+        activeView: 'sessions',
+        previousViewBeforeSettings: 'sessions',
+        aiVaultSearchFocusRequested: true
+      }),
     clearAiVaultSearchFocusRequest: () => set({ aiVaultSearchFocusRequested: false }),
     setRightSidebarEffectiveTab: (tab) =>
       set((s) => (s.rightSidebarEffectiveTab === tab ? {} : { rightSidebarEffectiveTab: tab })),

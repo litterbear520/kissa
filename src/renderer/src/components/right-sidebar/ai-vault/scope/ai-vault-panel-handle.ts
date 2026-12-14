@@ -18,6 +18,7 @@ export type AiVaultPanelHandle = {
   focusSearch: (scope?: AiVaultScope) => void
   /** Clears a non-empty search; false when there was nothing to clear. */
   clearSearch: () => boolean
+  setScope: (scope: AiVaultScope) => void
 }
 
 export type AiVaultPanelProps = {
@@ -60,7 +61,8 @@ export function useAiVaultPanelHandle(
       clearSearch: () => {
         setQuery('')
         return query !== ''
-      }
+      },
+      setScope: changeScope
     }),
     [changeScope, query, searchInputRef, setQuery]
   )

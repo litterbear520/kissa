@@ -229,13 +229,14 @@ const HOOKS = [
     contains: [
       'Header = AiVaultPanelHeader,',
       'workspaceStatus',
-      "(getSessionWorktreeInfo(session)?.status === 'archived') ===",
+      "(getSessionWorktreeInfo(session)?.status === 'archived') === (workspaceStatus === 'archived')",
+      'titleFallback: listedTitleFallback',
       'useAiVaultPanelSessions(listedSessions, listMode, group, {',
       '<Header\n        sessions={history}'
     ],
     why: "Passero's All sessions page (src/renderer/src/passero/sessions/AllSessionsPage.tsx) shows this panel with its own header and an Active / Archived split: the header slot takes SessionsPageHeader, and workspaceStatus keeps only sessions whose workspace is archived, or only the others.",
     onConflict:
-      "Keep upstream's version, then take a Header prop that defaults to AiVaultPanelHeader and render <Header sessions={history} … /> where the panel renders its header. Filter the sessions handed to useAiVaultPanelSessions by workspaceStatus through getSessionWorktreeInfo, and use that filtered list for the session count label, its guard, and sessionsCount."
+      "Keep upstream's version, then take a Header prop that defaults to AiVaultPanelHeader and render <Header sessions={history} … /> where the panel renders its header. Filter the sessions handed to useAiVaultPanelSessions by workspaceStatus through getSessionWorktreeInfo, filter titleFallback the same way, and use the filtered sessions for the session count label, its guard, and sessionsCount."
   },
   {
     file: 'src/renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanelHeader.tsx',
@@ -248,19 +249,22 @@ const HOOKS = [
     file: 'src/renderer/src/components/right-sidebar/ai-vault/scope/ai-vault-panel-handle.ts',
     contains: [
       'Header?: ComponentType<AiVaultPanelHeaderProps>',
-      "workspaceStatus?: 'active' | 'archived'"
+      "workspaceStatus?: 'active' | 'archived'",
+      'setScope: changeScope'
     ],
     why: "The panel props Passero's All sessions page sets (see the AiVaultPanel.tsx entry).",
-    onConflict: "Keep upstream's version, then add the Header and workspaceStatus props back."
+    onConflict:
+      "Keep upstream's version, then add the Header and workspaceStatus props and the handle's setScope back."
   },
   {
     file: 'src/renderer/src/components/right-sidebar/ai-vault/session-list/AiVaultSessionRow.tsx',
     contains: [
       "import { useRowClickOpensSession } from '@/passero/sessions/sessions-page'",
       'const clickOpensSession = useRowClickOpensSession()',
-      'openSessionOnClick()'
+      'openSessionOnClick()',
+      'const draggable = !resumeDisabled && !onPick && !clickOpensSession'
     ],
-    why: 'On the All sessions page a click on a session opens it: it jumps to the pane that already shows it, or resumes it. Clicks inside the expanded details and the Show Details button keep their sidebar behavior.',
+    why: 'On the All sessions page a click on a session opens it: it jumps to the pane that already shows it, or resumes it. Clicks inside the expanded details and the Show Details button keep their sidebar behavior. The title is not draggable there, since the page hides the panes it would drop on; Resume in New Tab stays in the details.',
     onConflict:
       "Keep upstream's version, then in the row's click handler call openSessionOnClick() when useRowClickOpensSession() is true and the click is outside the details element, before the onToggleDetails fallback."
   },
@@ -322,12 +326,10 @@ const HOOKS = [
   },
   {
     file: 'src/renderer/src/store/slices/right-sidebar/right-sidebar-state.ts',
-    contains: [
-      "showAiVaultSearch: () => set({ activeView: 'sessions', aiVaultSearchFocusRequested: true })"
-    ],
-    why: "Settings' session search and the session search tip open the All sessions page, which takes the focus request and searches all sessions.",
+    contains: ["activeView: 'sessions',\n        previousViewBeforeSettings: 'sessions',"],
+    why: "Settings' session search and the session search tip open the All sessions page, which takes the focus request and searches all sessions. Settings closes itself right after, so its return view is the page too.",
     onConflict:
-      "Keep upstream's version, then make showAiVaultSearch set activeView 'sessions' and aiVaultSearchFocusRequested instead of opening the right sidebar."
+      "Keep upstream's version, then make showAiVaultSearch set activeView and previousViewBeforeSettings to 'sessions' and aiVaultSearchFocusRequested, instead of opening the right sidebar."
   },
   {
     file: 'src/renderer/src/components/sidebar/index.tsx',
@@ -355,21 +357,39 @@ const HOOKS = [
   },
   {
     file: 'src/renderer/src/i18n/locales/en.json',
-    contains: ['"passero": {', '"newSession": "New session"', '"title": "All sessions"'],
-    why: 'Strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*).',
-    onConflict: "Keep upstream's version and add the passero block back at the end."
+    contains: [
+      '"passero": {',
+      '"newSession": "New session"',
+      '"title": "All sessions"',
+      '"openInSidebar": "Open All sessions"'
+    ],
+    why: 'Strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
+    onConflict:
+      "Keep upstream's version, add the passero block back at the end, and set sessionHistory.settings.openInSidebar back to the All sessions wording."
   },
   {
     file: 'src/renderer/src/i18n/locales/zh-Hant.json',
-    contains: ['"newSession": "新會話"', '"newChat": "新對話"', '"title": "全部會話"'],
-    why: 'Traditional Chinese strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*).',
-    onConflict: "Keep upstream's version and add the passero block back at the end."
+    contains: [
+      '"newSession": "新會話"',
+      '"newChat": "新對話"',
+      '"title": "全部會話"',
+      '"openInSidebar": "打開全部會話"'
+    ],
+    why: 'Traditional Chinese strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
+    onConflict:
+      "Keep upstream's version, add the passero block back at the end, and set sessionHistory.settings.openInSidebar back to the All sessions wording."
   },
   {
     file: 'src/renderer/src/i18n/locales/zh.json',
-    contains: ['"newSession": "新会话"', '"newChat": "新对话"', '"title": "全部会话"'],
-    why: 'Chinese strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*).',
-    onConflict: "Keep upstream's version and add the passero block back at the end."
+    contains: [
+      '"newSession": "新会话"',
+      '"newChat": "新对话"',
+      '"title": "全部会话"',
+      '"openInSidebar": "打开全部会话"'
+    ],
+    why: 'Chinese strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
+    onConflict:
+      "Keep upstream's version, add the passero block back at the end, and set sessionHistory.settings.openInSidebar back to the All sessions wording."
   }
 ]
 

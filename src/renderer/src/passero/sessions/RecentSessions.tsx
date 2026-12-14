@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { History } from 'lucide-react'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
@@ -22,6 +22,7 @@ import { useAiVaultPanelSessionResume } from '@/components/right-sidebar/ai-vaul
 import { useAiVaultSessionLaunchActions } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-session-launch-actions'
 import { useAiVaultOriginalPaneActions } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-original-pane-actions'
 import { resolveAiVaultSessionRowChatActions } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-session-chat-action'
+import { useAiVaultGroupRoomRows } from '@/components/right-sidebar/ai-vault/panel/use-ai-vault-group-room-rows'
 import { useAiVaultSessionDisplayTitle } from '@/components/right-sidebar/ai-vault/session-list/use-ai-vault-session-display-title'
 import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import { isAiVaultSessionEmpty } from '../../../../shared/ai-vault/session-display/ai-vault-session-filters'
@@ -52,7 +53,7 @@ export function RecentSessions(): React.JSX.Element {
   )
   const { executionHostScope } = useAiVaultPanelHostScope(workspaceId, resumeTargetState)
   useAiVaultResumeCatalogs(executionHostScope)
-  const { sessions } = useAiVaultSessionRefresh(
+  const { sessions, refresh } = useAiVaultSessionRefresh(
     NO_SCOPE_PATHS,
     executionHostScope,
     DEFAULT_AI_VAULT_SESSION_LIMIT
@@ -71,10 +72,20 @@ export function RecentSessions(): React.JSX.Element {
     agentCmdOverrides: resumeTargetState.settings?.agentCmdOverrides
   })
   const panes = useAiVaultOriginalPaneActions()
+  const roomRows = useAiVaultGroupRoomRows()
   const { getSessionWorktreeInfo } = resume
+  // A session deleted on the page leaves this list when the page closes.
+  const pageWasOpen = useRef(pageOpen)
+  useEffect(() => {
+    if (pageWasOpen.current && !pageOpen) {
+      void refresh()
+    }
+    pageWasOpen.current = pageOpen
+  }, [pageOpen, refresh])
   const recent = useMemo(
     () =>
-      sessions
+      roomRows
+        .fold(sessions)
         .filter(
           (session) =>
             !isAiVaultSessionEmpty(session) &&
@@ -82,7 +93,7 @@ export function RecentSessions(): React.JSX.Element {
         )
         .toSorted((a, b) => updatedAtOf(b).localeCompare(updatedAtOf(a)))
         .slice(0, RECENT_COUNT),
-    [getSessionWorktreeInfo, sessions]
+    [getSessionWorktreeInfo, roomRows, sessions]
   )
 
   const open = (session: AiVaultSession): void => {
