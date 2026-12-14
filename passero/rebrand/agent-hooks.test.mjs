@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, sep } from 'node:path'
@@ -231,4 +231,15 @@ test("Passero's agent hook files, plugins, markers, staging names and WSL relay 
   const orcaNames = await names('orca')
   const shared = (await names('passero')).filter((name) => orcaNames.includes(name))
   assert.deepEqual(shared, [])
+})
+
+test('the lock around agent settings edits lives in each app\'s own home folder, so Passero creates no ~/.orca', async () => {
+  const lock = 'src/main/agent-hooks/installation/locking/managed-hook-install-lock.ts'
+  for (const [tree, folder] of [['orca', '.orca'], ['passero', '.passero']]) {
+    const home = join(scratch, `lock-${tree}`)
+    mkdirSync(home)
+    const { withManagedHookInstallLock } = await importFromTree(tree, lock)
+    const held = await withManagedHookInstallLock(home, undefined, async () => readdirSync(home))
+    assert.deepEqual(held, [folder], `${tree} holds the lock in ~/${folder}`)
+  }
 })

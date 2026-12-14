@@ -91,7 +91,7 @@ export const RULES = [
   },
   {
     id: 'home-dir-local-state',
-    why: 'Credentials, bots, keybindings and orcad data move from ~/.orca to ~/.passero; each app encrypts them with its own key.',
+    why: 'Credentials, bots, keybindings, orcad data and the lock around agent settings edits move from ~/.orca to ~/.passero, so Passero never creates ~/.orca; each app encrypts its data with its own key.',
     files: [
       'src/main/linear/accounts/linear-credential-paths.ts',
       'src/main/bitbucket/credential-store.ts',
@@ -103,6 +103,7 @@ export const RULES = [
       'src/main/bots/bot-tool-credentials.ts',
       'src/main/google/google-credential-store.ts',
       'src/main/claude/theme-sync/claude-code-theme-ownership.ts',
+      'src/main/agent-hooks/installation/locking/managed-hook-install-lock.ts',
       'src/main/keybindings/keybinding-file.ts',
       'src/main/bots/profile-state-root.ts',
       'src/main/speech/openai-api-key-store.ts',
@@ -112,9 +113,8 @@ export const RULES = [
     ],
     find: /(join\((?:homedir\(\)|home|homePath|paths\.home), )'\.orca'/g,
     replace: (_match, head) => `${head}${quote(IDENTITY.homeDirName)}`,
-    expect: { exact: 19 },
-    onConflict:
-      'A local state file moved; point the rule at its new path. The Claude theme-sync lock (managed-hook-install-lock.ts) stays in ~/.orca on purpose, so the two apps never edit ~/.claude/settings.json at the same moment.'
+    expect: { exact: 20 },
+    onConflict: 'A local state file moved; point the rule at its new path. Passero keeps no state in ~/.orca.'
   },
   {
     id: 'data-dir-name-copies',
@@ -906,12 +906,7 @@ export const LEFTOVERS = [
     id: 'home-dir-orca',
     files: ['src/**', ...NOT_TESTS],
     pattern: /\(\s*(?:homedir\(\)|os\.homedir\(\)|home|homePath|paths\.home)\s*,\s*'\.orca'/,
-    allow: [
-      {
-        file: 'src/main/agent-hooks/installation/locking/managed-hook-install-lock.ts',
-        reason: 'The Claude theme-sync lock stays in ~/.orca so Passero and Orca never edit ~/.claude/settings.json at the same moment.'
-      }
-    ]
+    allow: []
   },
   {
     id: 'orca-agent-hook-folder',
@@ -977,8 +972,8 @@ export const LEFTOVERS = [
 ]
 
 // What passero/rebrand/home-names.mjs may still find in the applied tree, and why each can keep an Orca name.
-// Only the first group is shared with official Orca on purpose and the second is shared until a later
-// change; every other group never reaches the user's home.
+// Groups whose reason says "shared" name what Passero and official Orca still share; every other group never
+// reaches the user's home.
 const WSL_AND_REMOTE_DATA = [
   'src/main/managed-server/**',
   'src/main/wsl/**',
@@ -1015,12 +1010,6 @@ const PROJECT_FILES = [
   'src/shared/workspace-setup/**'
 ]
 export const HOME_NAME_ALLOW = [
-  {
-    id: 'theme-sync-lock',
-    reason: 'The Claude theme-sync lock ~/.orca/managed-hook-install.lock is shared on purpose, so Passero and Orca never edit ~/.claude/settings.json at the same moment.',
-    files: ['src/main/agent-hooks/installation/locking/managed-hook-install-lock.ts'],
-    names: ['.orca']
-  },
   {
     id: 'bundled-skills',
     reason: 'Passero installs upstream Orca\'s own bundled skills unchanged, in the same folders in ~/.agents/skills and the agents\' skill folders, with the same staging, backup and digest names around them. Passero-branded skills are a separate change. Passero sees Orca\'s copy of a skill as installed and does not overwrite it.',
