@@ -251,11 +251,7 @@ export function closeTerminalTab(tabId: string, options: CloseTerminalTabOptions
     if (current.activeWorktreeId === owningWorktreeId) {
       // Only unified renderable count includes agent-session/simulator tabs when proving the worktree empty.
       const { renderableTabCount } = current.reconcileWorktreeTabModel(owningWorktreeId)
-      if (
-        !passeroKeepsEmptyWorkspaces() &&
-        renderableTabCount === 0 &&
-        !hasSplitLandingGroup(current, owningWorktreeId)
-      ) {
+      if (renderableTabCount === 0 && !hasSplitLandingGroup(current, owningWorktreeId)) {
         const worktreeFile = current.openFiles.find((f) => f.worktreeId === owningWorktreeId)
         if (worktreeFile) {
           current.setActiveFile(worktreeFile.id)
@@ -265,6 +261,8 @@ export function closeTerminalTab(tabId: string, options: CloseTerminalTabOptions
           if (browserTab) {
             current.setActiveBrowserTab(browserTab.id)
             current.setActiveTabType('browser', owningWorktreeId)
+          } else if (passeroKeepsEmptyWorkspaces()) {
+            // Passero: the emptied desktop workspace stays selected and shows the new chat page.
           } else if (options?.reason === 'pty-exit') {
             runAsAutomaticDeselection(() => current.setActiveWorktree(null))
           } else {

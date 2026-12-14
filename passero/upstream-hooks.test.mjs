@@ -118,11 +118,12 @@ const HOOKS = [
     file: 'src/renderer/src/lib/workspace/activation/initial-surface/worktree-initial-terminal-seeding.ts',
     contains: [
       "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
-      '!(opts?.seedUserDefaultSurface === true && passeroKeepsEmptyWorkspaces()) &&'
+      'passeroKeepsEmptyWorkspaces() &&',
+      '!defaultTabs?.tabs.length'
     ],
     why: 'On desktop, a plain user open of an empty workspace (sidebar, keyboard, palette) no longer seeds a bare terminal or the default agent chat; the workspace shows the new chat page. Startup, setup, issue commands and default tabs still open, and creates that chose Blank Terminal keep their terminal because they do not pass seedUserDefaultSurface.',
     onConflict:
-      "Keep upstream's version, then put !(opts?.seedUserDefaultSurface === true && passeroKeepsEmptyWorkspaces()) first in shouldAutoCreate. If upstream renames seedUserDefaultSurface, gate on whatever marks a deliberate user open with no surface choice."
+      "Keep upstream's version, then put !(opts?.seedUserDefaultSurface === true && passeroKeepsEmptyWorkspaces() && !defaultTabs?.tabs.length) first in shouldAutoCreate. If upstream renames seedUserDefaultSurface, gate on whatever marks a deliberate user open with no surface choice."
   },
   {
     file: 'src/renderer/src/components/terminal/workspace-mounting/use-terminal-startup-activation.ts',
@@ -165,11 +166,11 @@ const HOOKS = [
     file: 'src/renderer/src/components/terminal/tab-lifecycle/terminal-tab-actions.ts',
     contains: [
       "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
-      '!passeroKeepsEmptyWorkspaces() &&'
+      '} else if (passeroKeepsEmptyWorkspaces()) {'
     ],
-    why: 'On desktop, closing or exiting the last terminal keeps the workspace selected so its empty content area shows the new chat page.',
+    why: 'On desktop, closing or exiting the last terminal keeps the workspace selected so its empty content area shows the new chat page. An open file or browser tab of the workspace is still picked first.',
     onConflict:
-      "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() in front of the renderableTabCount === 0 check that picks a file, a browser tab or no workspace after the last terminal closes."
+      "Keep upstream's version, then put an empty `else if (passeroKeepsEmptyWorkspaces())` branch in front of the branches that call setActiveWorktree(null) after the last terminal closes."
   },
   {
     file: 'src/renderer/src/app-shell/AppWorkspaceShell.tsx',

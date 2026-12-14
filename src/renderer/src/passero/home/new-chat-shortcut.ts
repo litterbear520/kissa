@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 import { keybindingMatchesAction } from '../../../../shared/keybindings/matching'
 import { openNewChat } from './new-chat-target'
 
@@ -10,6 +11,7 @@ function onKeyDown(event: KeyboardEvent): void {
     event.defaultPrevented ||
     event.repeat ||
     event.isComposing ||
+    isModalBackdropShown() ||
     !keybindingMatchesAction(
       'chat.new',
       event,
