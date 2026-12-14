@@ -2,8 +2,9 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { checkHomeNames } from './home-names.mjs'
 import { decodePng, sha256 } from './images.mjs'
-import { ICON_DIR, ICON_FILES, ICON_SOURCES, LEFTOVERS, RULES } from './rules.mjs'
+import { HOME_NAME_ALLOW, ICON_DIR, ICON_FILES, ICON_SOURCES, LEFTOVERS, RULES } from './rules.mjs'
 
 const SKIPPED_DIRS = new Set(['.git', 'node_modules', 'out', 'dist', '.build', 'target', '.worktrees'])
 
@@ -226,6 +227,15 @@ function printLeftovers(results) {
   }
 }
 
+function printHomeNames({ unexplained, unused }) {
+  console.log(`leftover home-names: ${unexplained.length === 0 ? 'ok' : `FAIL (${unexplained.length})`}`)
+  for (const hit of unexplained) console.log(`    ${hit.file}:${hit.line}: ${hit.token} (${hit.kind}) ${hit.text}`)
+  if (unexplained.length > 0) {
+    console.log('    fix: rename it with a rule in passero/rebrand/rules.mjs, or add it to HOME_NAME_ALLOW with the reason it never reaches the home')
+  }
+  for (const { name, group } of unused) console.log(`    note: HOME_NAME_ALLOW ${group.id} entry ${name} matches nothing now`)
+}
+
 function main(argv) {
   const command = argv[0]
   const rootFlag = argv.indexOf('--root')
@@ -262,7 +272,9 @@ function main(argv) {
   }
   const leftovers = findLeftovers(root)
   printLeftovers(leftovers)
-  return leftovers.every((r) => r.ok) ? 0 : 1
+  const homeNames = checkHomeNames(root, HOME_NAME_ALLOW)
+  printHomeNames(homeNames)
+  return leftovers.every((r) => r.ok) && homeNames.unexplained.length === 0 ? 0 : 1
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

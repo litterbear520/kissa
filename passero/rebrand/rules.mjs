@@ -1004,3 +1004,187 @@ export const LEFTOVERS = [
   }
 ]
 
+// What passero/rebrand/home-names.mjs may still find in the applied tree, and why each can keep an Orca name.
+// Only the first group is shared with official Orca on purpose and the second is shared until a later
+// change; every other group never reaches the user's home.
+const WSL_AND_REMOTE_DATA = [
+  'src/main/managed-server/**',
+  'src/main/wsl/**',
+  'src/main/cli/wsl/**',
+  'src/main/codex-accounts/managed-homes/**',
+  'src/main/codex/configuration/settings/codex-config-sync-wsl-pass.ts',
+  'src/main/codex/history/shared-store/codex-account-history-wsl-entry.ts',
+  'src/main/claude-accounts/profiles/wsl/**',
+  'src/main/ai-vault/scanners/opencode/reader-transport/opencode-wsl-runtime-preparation.ts',
+  'src/main/pty/history/worktree-history-file-path.ts',
+  'src/main/ssh/**',
+  'src/shared/remote-runtime/serve-supervisor/**'
+]
+const PROJECT_FILES = [
+  'src/cli/plugins/**',
+  'src/cli/specs/**',
+  'src/cli/hosts/**',
+  'src/main/workspace-hooks/**',
+  'src/main/runtime/repositories/**',
+  'src/main/runtime/workspaces/**',
+  'src/main/runtime/project-context/**',
+  'src/main/runtime/browser/downloads/**',
+  'src/main/git/**',
+  'src/main/ipc/hooks/**',
+  'src/main/ipc/worktrees/**',
+  'src/main/environment-doctor/**',
+  'src/main/native-chat/checkpoints/**',
+  'src/main/acp/launch/acp-instructions.ts',
+  'src/main/workspaces/**',
+  'src/shared/project/**',
+  'src/shared/worktree/**',
+  'src/shared/file-import/**',
+  'src/shared/remote-runtime/ephemeral-vm-recipes/**',
+  'src/shared/workspace-setup/**'
+]
+export const HOME_NAME_ALLOW = [
+  {
+    id: 'theme-sync-lock',
+    reason: 'The Claude theme-sync lock ~/.orca/managed-hook-install.lock is shared on purpose, so Passero and Orca never edit ~/.claude/settings.json at the same moment.',
+    files: ['src/main/agent-hooks/installation/locking/managed-hook-install-lock.ts'],
+    names: ['.orca']
+  },
+  {
+    id: 'wsl-and-remote-server-data',
+    reason: 'Not separated yet: the server, CLI and Codex and Claude account data that Passero keeps in an SSH host\'s or a WSL distro\'s home (~/.orca-remote, ~/.orca, ~/.local/share/orca, ~/.cache/orca). Moving them moves an existing Passero server and its pairing key, so it is its own change, tested on a real SSH host and WSL distro.',
+    files: WSL_AND_REMOTE_DATA,
+    names: ['.orca-remote', '.orca', 'orca', 'orca-wsl-bridge', 'managed by Orca', 'orca-wsl-distro-holder', '.orca-upload-', 'orca-script-', 'orca-relay-', '.orca-fence-owner', 'orca-wsl-hosts-kept-for-peers', 'orca-wsl-host-wake']
+  },
+  {
+    id: 'own-data',
+    reason: 'Inside Passero\'s own data: its userData folder, ~/.passero (bots, MCP host lists), the Codex homes and history store it keeps under userData, and the agent overlays it builds there.',
+    names: [
+      'orca-data', 'orca-profile-index', 'orca-github-cache', 'orca-claude-usage', 'orca-codex-usage', 'orca-opencode-usage',
+      '.orca-managed-home', '.orca-managed-home-linked', 'orca-text-generation', 'orca-secret-protection', 'orca-devices', 'orca-e2ee-keypair',
+      'orca-environments', 'orca-environment-sidecar', 'orca-ephemeral-vm-runtime-features', 'orca-ephemeral-vm-runtimes',
+      'orca-ephemeral-vm-runtimes-write-ahead', 'orca-local-build', 'orca-runtime', 'orca-runtime-restarting', 'orca-wsl-host-deployments',
+      'orca-relay-region-preference', 'orca-terminal-attribution', 'orca-identity-backups', 'orca-host-instance',
+      'orca-workspace-cleanup-progress', 'orca-workspace-cleanup-runs', 'orca-workspace-cleanup-scan', 'orca-workspace-space-analysis',
+      'orca-worktree-removals',
+      '.orca-users', '.orca-history-cleanup', '.orca-history-cleanup-stamp', '.orca-history-copies-kept',
+      '.orca-history-copies-oversized', '.orca-history-copies-quiet', '.orca-history-settled-conflicts', '.orca-pre-share-db',
+      '.orca-set-aside-rollouts', '.orca-session-copies', '.orca-resource-copies', '.orca-hook-trust-provenance',
+      '.orca-config-settings-baseline', '.orca-reauth-login', '.orca-import-', 'orca-status-hooks', 'orca-mimocode-status',
+      '.orca-opencode-overlay-manifest', '.orca-omp-overlay-migration-complete', '.orca-pi-overlay-manifest', 'orca-bot-tools',
+      'orca-background-work', '.orca-memory-pilot', '.orca-shell-wrapper', 'orca-shell-integration', 'orca-extension-api',
+      'orca-extension-api-token', 'orca-original-manifest', 'orca-original-worker', 'orca-content-script-api', 'orca-background',
+      'orca-uninstalled', 'orca-claude-statusline-', 'orca-claude-statusline-last-',
+      'orca-checkout-identity', 'orca-diagnostic-bundle-previews', 'orca-antigravity-prompts', 'orca-browser-', '.orca-web-client-files'
+    ]
+  },
+  {
+    id: 'own-data-ambiguous',
+    reason: 'An .orca or orca-managed name inside a Passero-owned folder: a bot home or MCP host folder under ~/.passero, Passero\'s own Claude agent view folder (~/.claude/skills/passero-agent-view), or bot skill copies in a bot home.',
+    files: [
+      'src/main/bots/**',
+      'src/main/mcp-servers/agent-files/mcp-agent-file-sync.ts',
+      'src/main/runtime/rpc/methods/mcp-servers.ts',
+      'src/main/claude/agent-view/agent-view-install.ts',
+      'src/main/cli/launchers/linux-terminal-orca-cli-shim.ts',
+      'src/main/cli/launchers/orca-cli-child-path.ts'
+    ],
+    names: ['.orca', 'orca-managed', '.orca-stage-', 'orca']
+  },
+  {
+    id: 'dev-builds',
+    reason: 'Upstream\'s development-build names (pnpm dev). A released Passero never writes them, and Command Code\'s scan of those folders only accepts PASSERO_AGENT_HOOK_ endpoint lines.',
+    files: [
+      'src/main/command-code/command-code-managed-script.ts',
+      'src/main/bots/profile-state-root.ts',
+      'src/main/runtime/terminal/launch/claude-agent-teams-shim-env.ts'
+    ],
+    names: ['orca-dev', 'orca-dev-wt']
+  },
+  {
+    id: 'per-instance-markers',
+    reason: 'The MCP server block in an agent\'s config file carries a hash of the app\'s userData path, so Passero\'s block and official Orca\'s never match each other.',
+    files: ['src/main/mcp-servers/agent-files/mcp-agent-file-entry.ts'],
+    names: ['BEGIN ORCA', 'END ORCA']
+  },
+  {
+    id: 'temp',
+    reason: 'In the system temp folder (or /var/tmp), named per process or per random id, and swept only by the process that made it.',
+    names: [
+      'orca-ab-', 'orca-agent-', 'orca-bot-eval-home-', 'orca-checkpoint-index-', 'orca-clipboard-file-', 'orca-clipboard-files',
+      'orca-daemon-', 'orca-drop-', 'orca-drops', 'orca-export-', 'orca-history-import-', 'orca-jcode-hook-', 'orca-launch-',
+      'orca-managed-hooks-', 'orca-napi-', '.orca-owner', 'orca-paste-', 'orca-pdf-', 'orca-plugin-git-', 'orca-plugin-ls-remote-',
+      'orca-port-scan-', 'orca-pty-host-v1-', 'orca-rate-limit-pty-cwd', 'orca-rewind-backup-', 'orca-tab-', 'orca-terminal-host-',
+      '.orca-default-codex-home'
+    ]
+  },
+  {
+    id: 'cli-temp-output',
+    reason: 'Folders the CLI makes under the system temp folder for screenshots it saves.',
+    files: ['src/cli/browser/**', 'src/cli/computer/**'],
+    names: ['orca-browser-screenshots', 'orca-computer-use']
+  },
+  {
+    id: 'project',
+    reason: 'Inside the user\'s repository, worktree, task folder or plugin project, as part of the project format both apps read the same way (orca.yaml, .orca/issue-command, .orca/types, refs/orca/*, the default ~/orca/projects and workspaces folders); not app state in the home.',
+    files: PROJECT_FILES,
+    names: [
+      '.orca', 'orca', '.orca-task-folder', '.orca-prep', '.orca-preparing', '.orca-trash-', '.orca-worktree-trash', '.orca-clone-',
+      'orca-instructions', 'orca-vm', 'orca-managed', 'orca-env-doctor-push-probe', 'orca_after', 'orca_m', 'orca_meta', 'orca_target'
+    ]
+  },
+  {
+    id: 'plugin-format',
+    reason: 'Orca\'s plugin format (orca-plugin.json, its catalog and marketplace files, the typings a plugin project gets), which Passero reads the same way so Orca plugins work in Passero; the files live in plugin projects or Passero\'s userData.',
+    names: [
+      'orca-plugin', 'orca-catalog', 'orca-marketplace', 'orca-components', 'orca-components-data', 'orca-components-layout',
+      'orca-frame', 'orca-host', 'orca-services', 'orca-testing', 'orca-test-hooks', 'orca-test-register', 'orca-worker', 'orca-dusk-theme'
+    ]
+  },
+  {
+    id: 'bundle-and-binaries',
+    reason: 'A file inside the app bundle, the server archive or a native binary\'s own resources, not in the home.',
+    names: [
+      'orca-agent-hook', 'orca-administrator-restart', 'orca-chat-visuals', 'orca-computer-use-macos', 'orca-provider-exec',
+      'orca-server-sha256sums', 'orca-sidecar', 'orca-sidecar-canary', 'orca-terminal-host', 'orca-terminal-host-v', 'orca-imessage',
+      'orca-ripgrep-unavailable', 'orca-definitely-missing-binary'
+    ]
+  },
+  {
+    id: 'not-a-file',
+    reason: 'Not a file name: a shell variable, process or pipe name, log tag, protocol id, crypto label, slash command, CLI help example or message text.',
+    names: [
+      'orca_agent_pid', 'orca_agent_ppid', 'orca_agent_start', 'orca_candidate_dir', 'orca_real', 'orca_context', 'orca_hook_metadata',
+      'orca_msys_restored', 'orca_relay_', 'orca_setup_script', 'orca_windows_registry', 'orca-shell-ready', 'orca-headless-secret-store',
+      'orca-plugin-marketplace-source-v1', 'orca-plugin-tree-v1', 'orca-lark-ws', 'orca-mention', 'orca-model', 'orca-oversized',
+      'orca-managed-device', 'orca-managed-policy', 'orca-plugins', 'orca-opencode2', 'orca-agent-cli-installed-only-on-windows',
+      'orca-terminal-daemon'
+    ]
+  },
+  {
+    id: 'not-a-file-in-place',
+    reason: 'Text that reads like a name but is an error message or a feature-tip id in this one file.',
+    files: ['src/main/plugins/catalog/plugin-marketplace-service.ts', 'src/shared/feature-education/explore/feature-wall-tiles.ts'],
+    names: ['managed by Orca', 'orca-cli']
+  },
+  {
+    id: 'not-a-file-ambiguous',
+    reason: 'A bare orca that is a module specifier, named pipe, label, SDK name, CLI command name or example text, not a path in the home.',
+    files: [
+      'src/main/plugins/**',
+      'src/shared/plugins/**',
+      'src/main/codex/app-server/**',
+      'src/main/lark/**',
+      'src/main/runtime/rpc/server/runtime-rpc-socket-metadata.ts',
+      'src/shared/agent-status/title/terminal-title-classification-corpus.ts',
+      'src/shared/cli/orca-cli-command-name.ts',
+      'src/shared/remote-runtime/orcad-distribution/**',
+      'src/main/orcad/serve-startup/orcad-cli-launcher.ts',
+      'src/main/cli/launchers/linux-bare-orca-dispatcher.ts',
+      'src/cli/bot-automation-eval/**',
+      'src/cli/bot-orchestration-eval/**',
+      'src/main/theme/external-palette-watcher.ts',
+      'native/orca-sidecar/src/filter.rs'
+    ],
+    names: ['orca']
+  }
+]

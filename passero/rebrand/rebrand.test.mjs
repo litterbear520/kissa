@@ -91,6 +91,18 @@ test('apply on a scratch copy leaves no forbidden token behind', () => {
   assert.match(read('src/main/keybindings/keybinding-file.ts'), /join\(homePath, '\.passero', 'keybindings\.json'\)/)
 })
 
+test('leftovers names an Orca marker Passero would write into an agent home, and drops it once its rule ran', () => {
+  const kimi = 'src/main/kimi/kimi-hook-config-toml.ts'
+  const root = copyIntoScratch('home-names', RULES.find((rule) => rule.id === 'home-name-markers').files)
+  const homeNames = () => /^leftover home-names:[\s\S]*/m.exec(run(['leftovers', '--root', root]).stdout)[0]
+  assert.match(homeNames(), /^leftover home-names: FAIL[\s\S]*kimi-hook-config-toml\.ts:28: orca-managed-kimi-hooks/)
+
+  const applied = run(['apply', '--root', root, '--only', 'home-name-markers'])
+
+  assert.match(applied.stdout, /^apply: wrote 9 files/m)
+  assert.doesNotMatch(homeNames(), new RegExp(kimi))
+})
+
 test('apply writes nothing when a count is off', () => {
   const file = 'src/main/startup/profile-startup/dev-instance-identity.ts'
   const root = copyIntoScratch('refuse', [file, 'src/main/runtime/rpc/server/runtime-rpc-pairing-types.ts'])
