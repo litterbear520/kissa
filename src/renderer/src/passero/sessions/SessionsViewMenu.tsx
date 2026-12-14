@@ -10,6 +10,9 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
@@ -87,45 +90,52 @@ export function SessionsViewMenu({
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        <div className="flex items-center justify-between px-2 py-1">
-          <span className="text-[11px] font-semibold text-muted-foreground">
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
             {t('auto.components.right.sidebar.AiVaultPanelControls.agents', 'Agents')}
-          </span>
-          <div className="flex items-center gap-1">
-            <DropdownMenuItem
-              disabled={allAgentsSelected}
-              onSelect={(event) => {
-                event.preventDefault()
-                header.onAllAgentsEnabledChange(true)
-              }}
-            >
-              {t(
-                'auto.components.right.sidebar.AiVaultPanelControls.selectAllAgents',
-                'Select all'
-              )}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={noAgentsSelected}
-              onSelect={(event) => {
-                event.preventDefault()
-                header.onAllAgentsEnabledChange(false)
-              }}
-            >
-              {t('auto.components.right.sidebar.AiVaultPanelControls.clearAgents', 'Clear')}
-            </DropdownMenuItem>
-          </div>
-        </div>
-        {AI_VAULT_AGENTS.map((agent) => (
-          <DropdownMenuCheckboxItem
-            key={agent}
-            checked={header.agents.includes(agent)}
-            onCheckedChange={(checked) => header.onAgentEnabledChange(agent, checked === true)}
-            onSelect={(event) => event.preventDefault()}
-          >
-            <AgentIcon agent={agent} size={14} />
-            {agentLabel(agent)}
-          </DropdownMenuCheckboxItem>
-        ))}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <div className="flex items-center justify-between px-2 py-1">
+              <span className="text-[11px] font-semibold text-muted-foreground">
+                {t('auto.components.right.sidebar.AiVaultPanelControls.agents', 'Agents')}
+              </span>
+              <div className="flex items-center gap-1">
+                <DropdownMenuItem
+                  disabled={allAgentsSelected}
+                  onSelect={(event) => {
+                    event.preventDefault()
+                    header.onAllAgentsEnabledChange(true)
+                  }}
+                >
+                  {t(
+                    'auto.components.right.sidebar.AiVaultPanelControls.selectAllAgents',
+                    'Select all'
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={noAgentsSelected}
+                  onSelect={(event) => {
+                    event.preventDefault()
+                    header.onAllAgentsEnabledChange(false)
+                  }}
+                >
+                  {t('auto.components.right.sidebar.AiVaultPanelControls.clearAgents', 'Clear')}
+                </DropdownMenuItem>
+              </div>
+            </div>
+            {AI_VAULT_AGENTS.map((agent) => (
+              <DropdownMenuCheckboxItem
+                key={agent}
+                checked={header.agents.includes(agent)}
+                onCheckedChange={(checked) => header.onAgentEnabledChange(agent, checked === true)}
+                onSelect={(event) => event.preventDefault()}
+              >
+                <AgentIcon agent={agent} size={14} />
+                {agentLabel(agent)}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
         {header.searching ? null : (
           <>
             <DropdownMenuSeparator />
@@ -137,6 +147,7 @@ export function SessionsViewMenu({
               onValueChange={(value) => {
                 if (value === 'none') {
                   setUngrouped(true)
+                  header.onGroupChange('project')
                 } else if (value === 'project' || value === 'folder' || value === 'agent') {
                   setUngrouped(false)
                   header.onGroupChange(value)
@@ -182,7 +193,12 @@ export function SessionsViewMenu({
         {header.adjustmentCount > 0 ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={header.onReset}>
+            <DropdownMenuItem
+              onSelect={() => {
+                setUngrouped(true)
+                header.onReset()
+              }}
+            >
               {t('auto.components.right.sidebar.AiVaultPanelControls.resetView', 'Reset view')}
             </DropdownMenuItem>
           </>

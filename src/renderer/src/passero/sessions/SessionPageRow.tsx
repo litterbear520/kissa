@@ -32,6 +32,7 @@ import { splitWorktreeIdForFilesystem } from '../../../../shared/worktree/id'
 import type { AiVaultSessionWorktreeInfo } from '../../../../shared/ai-vault/session-display/ai-vault-session-worktree'
 import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import { useAppStore } from '@/store/index'
+import { leaveWhenUserOpens } from './sessions-page'
 
 type SessionRowProps = React.ComponentProps<typeof VaultSessionRow>
 
@@ -160,37 +161,69 @@ export function SessionPageRow(props: SessionRowProps): React.JSX.Element {
             if (!(target instanceof Node) || !event.currentTarget.contains(target)) {
               return
             }
-            if (target instanceof Element && target.closest(`#${detailsId}`)) {
+            if (target instanceof Element && target.closest('[data-passero-session-row-details]')) {
               return
             }
             open()
           }}
         >
-          <span data-passero-session-row-icon="">
-            <AgentIcon agent={session.agent} size={18} />
-          </span>
-          <div data-passero-session-row-main="">
-            <div data-passero-session-row-title="">
-              {forked ? <ForkMarkedName name={title} /> : title}
-            </div>
-            {searchHit ? <AiVaultSearchEvidence hit={searchHit} /> : null}
-            {!searchHit && !detailsExpanded ? (
-              <div data-passero-session-row-last="">
-                {latestTurn
-                  ? latestTurn.text
-                  : t(
-                      'auto.components.right.sidebar.AiVaultSessionRow.noPreviewAvailable',
-                      'No conversation preview available'
-                    )}
+          <div data-passero-session-row-top="">
+            <span data-passero-session-row-icon="">
+              <AgentIcon agent={session.agent} size={18} />
+            </span>
+            <div data-passero-session-row-main="">
+              <div data-passero-session-row-title="">
+                {forked ? <ForkMarkedName name={title} /> : title}
               </div>
-            ) : null}
-            <SessionPageRowMeta
-              session={session}
-              worktreeInfo={worktreeInfo}
-              liveState={liveState}
-              sourceHostLabel={sourceHostLabel}
-            />
-            {detailsExpanded ? (
+              {searchHit ? <AiVaultSearchEvidence hit={searchHit} /> : null}
+              {!searchHit && !detailsExpanded ? (
+                <div data-passero-session-row-last="">
+                  {latestTurn
+                    ? latestTurn.text
+                    : t(
+                        'auto.components.right.sidebar.AiVaultSessionRow.noPreviewAvailable',
+                        'No conversation preview available'
+                      )}
+                </div>
+              ) : null}
+              <SessionPageRowMeta
+                session={session}
+                worktreeInfo={worktreeInfo}
+                liveState={liveState}
+                sourceHostLabel={sourceHostLabel}
+              />
+            </div>
+            <div data-passero-session-row-side="">
+              <SessionTime value={session.updatedAt ?? session.modifiedAt} />
+              <div data-passero-session-row-actions="">
+                {!resumeHidden && !resumeDisabled ? (
+                  <button
+                    type="button"
+                    data-passero-session-row-resume=""
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onResume()
+                    }}
+                  >
+                    {resumeLabel}
+                    <ArrowRight className="size-3.5" />
+                  </button>
+                ) : null}
+                <SessionRowTrailingActions
+                  session={session}
+                  detailsExpanded={detailsExpanded}
+                  detailsId={detailsId}
+                  detailsTooltip={detailsTooltip}
+                  worktreeInfo={worktreeInfo}
+                  onToggleDetails={onToggleDetails}
+                  onRequestDelete={requestDelete}
+                  {...menuActions}
+                />
+              </div>
+            </div>
+          </div>
+          {detailsExpanded ? (
+            <div data-passero-session-row-details="" onClickCapture={leaveWhenUserOpens}>
               <SessionInlineDetails
                 id={detailsId}
                 session={session}
@@ -205,37 +238,8 @@ export function SessionPageRow(props: SessionRowProps): React.JSX.Element {
                 onResumeInNewCli={onResumeInNewCli}
                 onOpenLog={onOpenLog}
               />
-            ) : null}
-          </div>
-          <div data-passero-session-row-side="">
-            <SessionTime value={session.updatedAt ?? session.modifiedAt} />
-            <div data-passero-session-row-actions="">
-              {!resumeHidden && !resumeDisabled ? (
-                <button
-                  type="button"
-                  data-passero-session-row-resume=""
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    onResume()
-                  }}
-                >
-                  {resumeLabel}
-                  <ArrowRight className="size-3.5" />
-                </button>
-              ) : null}
-              <SessionRowTrailingActions
-                session={session}
-                detailsExpanded={detailsExpanded}
-                detailsId={detailsId}
-                detailsTooltip={detailsTooltip}
-                worktreeInfo={worktreeInfo}
-                onToggleDetails={onToggleDetails}
-                onRequestDelete={requestDelete}
-                {...menuActions}
-                resumeHidden
-              />
             </div>
-          </div>
+          ) : null}
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent>

@@ -130,6 +130,14 @@ export function SessionsPageHeader({
                 variant="ghost"
                 size="icon-xs"
                 className="size-6"
+                title={
+                  header.scanProgress
+                    ? undefined
+                    : t(
+                        'auto.components.right.sidebar.AiVaultPanel.refreshSessionHistory',
+                        'Refresh Session History'
+                      )
+                }
                 aria-label={t(
                   'auto.components.right.sidebar.AiVaultPanel.refreshSessionHistory',
                   'Refresh Session History'
