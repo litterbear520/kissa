@@ -10,7 +10,7 @@ export const DEFAULT_TERMINAL_THEMES: TerminalThemeMap = {
     cursorAccent: '#1e1e1e',
     selectionBackground: '#5a7898',
     selectionForeground: '#ffffff',
-    black: '#1d1f21',
+    black: '#000000',
     red: '#cc6666',
     green: '#b5bd68',
     yellow: '#f0c674',
