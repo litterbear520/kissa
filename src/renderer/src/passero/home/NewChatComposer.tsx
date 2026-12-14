@@ -41,10 +41,10 @@ import {
   type AgentPickerEntry
 } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 import {
-  agentMenuRowReady,
   agentMenuRowSupportsChat,
   type NewTabAgentMenuRow
 } from '../../../../shared/agent-launch/picker/agent-launch-picker-rows'
+import { listAgentMenuRows } from '../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { TUI_AGENT_CONFIG } from '../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
@@ -71,7 +71,7 @@ function defaultAgent(
   }
   return (
     rows.find((row) => row.kind === 'chat' && !row.setup)?.agent ??
-    rows.find(agentMenuRowReady)?.agent ??
+    listAgentMenuRows(rows)[0]?.agent ??
     'claude'
   )
 }
@@ -164,7 +164,7 @@ export function NewChatComposer({
   const commandRef = useRef<HTMLTextAreaElement>(null)
   const [command, setCommand] = useState('')
   const cliAgents = useMemo(
-    () => [...new Set(rows.filter(agentMenuRowReady).map((row) => row.agent))],
+    () => [...new Set(listAgentMenuRows(rows).map((row) => row.agent))],
     [rows]
   )
 
