@@ -16,7 +16,6 @@ import { CHAT_HINT_MIX_TOKEN, chatHintMix } from './chat-hint-mix'
 import { noticeSurfaceTokens } from './notice-surface-tokens'
 import { tabContrastTokens } from './tab-contrast-mix'
 import { themeAccentButtonTokens } from './theme-accent-button-tokens'
-import { withReadableChatFaint } from '@/passero/theme/readable-chat-faint'
 import { isPaintableThemeColorValue } from '../../../../shared/theme/theme-color-value-policy'
 
 export type DocumentThemePreference = GlobalSettings['theme']
@@ -220,12 +219,7 @@ function paintPluginTokens(
   root.toggleAttribute?.('data-plugin-app-theme', true)
   const builtIns = (options.builtIns ?? documentBuiltIns)()
   const probe = options.probe ?? browserColorProbe
-  const safe = withReadableChatFaint(
-    safePluginThemeTokens(tokens, base, builtIns, probe),
-    base,
-    builtIns,
-    probe
-  )
+  const safe = safePluginThemeTokens(tokens, base, builtIns, probe)
   if (import.meta.env.DEV) {
     warnUnpaintableTokens(id, tokens)
   }
