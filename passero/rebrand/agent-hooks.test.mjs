@@ -228,11 +228,18 @@ const savedCodexHashes = async (tree, versions) => {
 }
 
 test("Passero counts only its own saved Codex answers as its approvals, so it never drops official Orca's Codex approvals as stale", async () => {
+  const windows = (tree, script) => app[tree].buildCodexHookCommand(script, 'win32', {})
   const orcaAnswerSavedByOldPassero = { command: orca.codex, hashes: { session_start: 'orca-hash' } }
   const versions = {
     'codex-cli 0.171.0': orcaAnswerSavedByOldPassero,
-    'codex-cli 0.177.3': { command: passero.codex, hashes: { session_start: 'passero-hash' } }
+    'codex-cli 0.172.0': { command: windows('orca', 'C:/Users/u/.orca/agent-hooks/codex-hook.cmd'), hashes: { session_start: 'orca-windows-hash' } },
+    'codex-cli 0.177.3': { command: passero.codex, hashes: { session_start: 'passero-hash' } },
+    'codex-cli 0.177.4': { command: windows('passero', 'C:/Users/u/.passero/hooks/codex-hook.cmd'), hashes: { session_start: 'passero-windows-hash' } },
+    'codex-cli 0.177.5': { command: windows('passero', 'C:/Users/Jane Doe/.passero/hooks/codex-hook.cmd'), hashes: { session_start: 'passero-windows-quoted-hash' } }
   }
-  assert.deepEqual(await savedCodexHashes('passero', versions), [{ session_start: 'passero-hash' }])
+  assert.deepEqual(
+    (await savedCodexHashes('passero', versions)).map((hashes) => hashes.session_start),
+    ['passero-hash', 'passero-windows-hash', 'passero-windows-quoted-hash']
+  )
   assert.ok((await savedCodexHashes('orca', versions)).some((hashes) => hashes.session_start === 'orca-hash'), 'official Orca still counts its own saved answers')
 })
