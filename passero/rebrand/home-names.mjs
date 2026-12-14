@@ -69,7 +69,7 @@ function literals(line, script) {
         j++
       }
       if (j >= line.length) break
-      found.push({ value: line.slice(i + 1, j), regex, start: i, before: line.slice(0, i), code })
+      found.push({ value: line.slice(i + 1, j), regex, start: i, before: line.slice(0, i) })
       code += c + ' '.repeat(j - i - 1) + line[j]
       i = j + 1
       if (regex) while (/[dgimsuyv]/.test(line[i] ?? '')) code += line[i++]
@@ -145,7 +145,6 @@ export function scanHomeNames(root) {
         const found = literals(line, script)
         for (const literal of found) {
           if (isModuleSpecifier(literal.before) || /^[a-z][\w+.-]*:\/\//i.test(literal.value)) continue
-          const asRegex = isRegex(literal)
           const value = textOf(literal)
           for (const match of value.matchAll(ORCA_NAME)) {
             const kind = kindOf(match[0], match.index, { ...literal, value }, found)
