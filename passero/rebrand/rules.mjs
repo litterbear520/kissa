@@ -6,6 +6,12 @@ const { owner, repo } = IDENTITY.releaseRepo
 const RELEASE_REPO = `${owner}/${repo}`
 const NOT_TESTS = ['!**/*.test.*', '!**/*fixture*', '!**/__fixtures__/**', '!**/testing/**']
 const quote = (value) => `'${value}'`
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// One rule for several exact source snippets, each with its own replacement.
+const swaps = (pairs) => {
+  const to = new Map(pairs)
+  return { find: new RegExp(pairs.map(([from]) => escapeRegExp(from)).join('|'), 'g'), replace: (match) => to.get(match) }
+}
 const { mergePoint } = JSON.parse(readFileSync(new URL('../upstream.json', import.meta.url), 'utf8'))
 
 const SELF_NAME_HASHED_KEYS = {
@@ -22,6 +28,14 @@ const SELF_NAME_HASHED_KEYS = {
   updateReady: '9d13213a56',
   crashReportAppName: '835037edc9'
 }
+// Agent hooks: Passero keeps its scripts in ~/.passero/hooks and its terminals export PASSERO_AGENT_HOOK_*,
+// so neither app claims, rewrites or receives events from the other's hook entries.
+const HOOK_SOURCE = ['src/**/*.{ts,tsx}', ...NOT_TESTS, '!**/*test-harness*']
+const { homeDirName: HOME_DIR, agentHookDirName: HOOK_DIR, agentHookEnvPrefix: HOOK_ENV } = IDENTITY
+const HOOK_HOME = `${HOME_DIR}/${HOOK_DIR}`
+const HOME_DIR_RE = escapeRegExp(HOME_DIR)
+const ORCA_HOOK_COORDINATES = ['PORT', 'TOKEN', 'ENDPOINT'].map((name) => `'ORCA_AGENT_HOOK_${name}'`)
+
 const SELF_NAME_KEYS = [
   'about',
   'hide',
@@ -594,6 +608,71 @@ export const RULES = [
       'const BUILT_IN_APP_ICON_IDS: readonly AppIconId[] = APP_ICON_OPTIONS.map((option) => option.id).filter((id) => id === DEFAULT_APP_ICON_ID)',
     expect: { exact: 1 },
     onConflict: 'The icon selector lists its built-in icons differently; offer only DEFAULT_APP_ICON_ID.'
+  },
+  {
+    id: 'agent-hook-dir-join',
+    why: 'Hook scripts, Grok owner files and the uninstall cleanup use ~/.passero/hooks, locally, over SSH and in WSL.',
+    files: HOOK_SOURCE,
+    find: /'\.orca',(\s*)'agent-hooks'/g,
+    replace: (_match, space) => `${quote(HOME_DIR)},${space}${quote(HOOK_DIR)}`,
+    expect: { exact: 9 },
+    onConflict: 'A path.join of .orca and agent-hooks moved; every one must build ~/.passero/hooks.'
+  },
+  {
+    id: 'agent-hook-dir-posix',
+    why: 'Hook commands, SSH installs, Codex trust cleanup and the comments that describe them spell the folder as .passero/hooks.',
+    files: HOOK_SOURCE,
+    find: '.orca/agent-hooks',
+    replace: HOOK_HOME,
+    expect: { exact: 26 },
+    onConflict: 'A .orca/agent-hooks path moved; every one must say .passero/hooks.'
+  },
+  {
+    id: 'agent-hook-dir-powershell',
+    why: 'PowerShell and cmd hook commands, and the matchers that read them, spell the folder as .passero\\hooks\\.',
+    files: HOOK_SOURCE,
+    find: String.raw`.orca\\agent-hooks\\`,
+    replace: String.raw`${HOME_DIR}\\${HOOK_DIR}\\`,
+    expect: { exact: 4 },
+    onConflict: 'A Windows .orca\\agent-hooks\\ path moved; every one must say .passero\\hooks\\.'
+  },
+  {
+    id: 'agent-hook-ownership',
+    why: 'Passero claims, rewrites and removes only hook entries whose script sits in .passero/hooks, never official Orca\'s in .orca/agent-hooks.',
+    files: HOOK_SOURCE,
+    ...swaps([
+      ['`(?:^|/)agent-hooks/${escapeRegExp(', `\`(?:^|/)\\\\${HOME_DIR}/${HOOK_DIR}/\${escapeRegExp(`],
+      [String.raw`/(?:^|\/)agent-hooks\/([^/]+)$/`, String.raw`/(?:^|\/)${HOME_DIR_RE}\/${HOOK_DIR}\/([^/]+)$/`],
+      [String.raw`\/\.orca\/agent-hooks\/`, String.raw`\/${HOME_DIR_RE}\/${HOOK_DIR}\/`],
+      [String.raw`\.orca[\\/]agent-hooks[\\/]`, String.raw`${HOME_DIR_RE}[\\/]${HOOK_DIR}[\\/]`],
+      ["'agent-hooks/jcode-hook'", `'${HOOK_HOME}/jcode-hook'`],
+      [String.raw`\.orca.{1,2}agent-hooks|orca-agent-hook\.exe|`, String.raw`${HOME_DIR_RE}.{1,2}${HOOK_DIR}|`],
+      ['"${ORCA_AGENT_HOOK_ROOT-}/agent-hooks/codex-hook.sh"', `"\${ORCA_AGENT_HOOK_ROOT-}/${HOOK_HOME}/codex-hook.sh"`],
+      [
+        "pathApi.basename(pathApi.dirname(scriptPath)) === 'agent-hooks'",
+        `pathApi.dirname(scriptPath).replaceAll('\\\\', '/').endsWith('/${HOOK_HOME}')`
+      ]
+    ]),
+    expect: { exact: 10 },
+    onConflict: 'A hook ownership matcher changed; it must accept only scripts in .passero/hooks, so Passero never claims or removes official Orca\'s entries.'
+  },
+  {
+    id: 'agent-hook-env-names',
+    why: 'Passero terminals and endpoint files carry PASSERO_AGENT_HOOK_*; official Orca\'s scripts find no coordinates there and report nothing, and Passero\'s scripts stay silent in Orca\'s terminals.',
+    files: [...HOOK_SOURCE, 'native/windows-agent-hook/src/*.rs'],
+    find: /\bORCA_AGENT_HOOK_(PORT|TOKEN|ENDPOINT|CURL_CONFIG)\b/g,
+    replace: (_match, name) => `${HOOK_ENV}${name}`,
+    expect: { min: 235 },
+    onConflict: 'Hook coordinate names moved; every ORCA_AGENT_HOOK_{PORT,TOKEN,ENDPOINT,CURL_CONFIG} must become PASSERO_AGENT_HOOK_*.'
+  },
+  {
+    id: 'agent-hook-env-strip-orca',
+    why: 'A Passero started from an Orca terminal inherits Orca\'s hook coordinates; its terminals delete them so Orca\'s scripts never report Passero\'s agents to Orca.',
+    files: ['src/main/ipc/pty/host-env/spawn-env-keys.ts', 'src/main/runtime/terminal/launch/terminal-workspace-scope.ts'],
+    find: `'${HOOK_ENV}ENDPOINT'`,
+    replace: [`'${HOOK_ENV}ENDPOINT'`, ...ORCA_HOOK_COORDINATES].join(', '),
+    expect: { exact: 2 },
+    onConflict: 'The lists of hook coordinates a terminal drops moved; add ORCA_AGENT_HOOK_PORT, _TOKEN and _ENDPOINT next to Passero\'s own.'
   }
 ]
 

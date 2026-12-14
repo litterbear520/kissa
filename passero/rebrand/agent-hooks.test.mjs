@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { registerHooks } from 'node:module'
+import { tmpdir } from 'node:os'
+import { dirname, join, relative, sep } from 'node:path'
+import { after, before, test } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { runRules } from './rebrand.mjs'
+import { RULES } from './rules.mjs'
+
+// Loads upstream's TypeScript twice: as official Orca ships it, and with Passero's agent-hook rules applied.
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const HOOK_RULES = RULES.filter((rule) => rule.id.startsWith('agent-hook-'))
+const { results, rewritten } = runRules(REPO, HOOK_RULES)
+const PROCESS_HOST = '@orca/process-host/'
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const tree = context.parentURL && new URL(context.parentURL).searchParams.get('tree')
+    const base = !tree
+      ? null
+      : specifier.startsWith('.')
+        ? fileURLToPath(new URL(specifier, context.parentURL))
+        : specifier.startsWith(PROCESS_HOST)
+          ? join(REPO, 'src/packages/process-host/src', specifier.slice(PROCESS_HOST.length))
+          : null
+    if (base === null) return nextResolve(specifier, context)
+    const file = [`${base}.ts`, join(base, 'index.ts'), base].find((path) => path.endsWith('.ts') && existsSync(path))
+    return { url: `${pathToFileURL(file).href}?tree=${tree}`, shortCircuit: true }
+  },
+  load(url, context, nextLoad) {
+    const parsed = new URL(url)
+    const tree = parsed.searchParams.get('tree')
+    if (!tree) return nextLoad(url, context)
+    const path = fileURLToPath(parsed)
+    const applied = tree === 'passero' ? rewritten.get(relative(REPO, path).split(sep).join('/')) : undefined
+    return { format: 'module-typescript', source: applied ?? readFileSync(path, 'utf8'), shortCircuit: true }
+  }
+})
+
+const load = (tree, file) => import(`${pathToFileURL(join(REPO, file)).href}?tree=${tree}`)
+const COMMANDS = 'src/main/agent-hooks/installation/commands'
+const app = {}
+for (const tree of ['orca', 'passero']) {
+  app[tree] = {
+    ...(await load(tree, `${COMMANDS}/managed-hook-command-ownership.ts`)),
+    ...(await load(tree, `${COMMANDS}/runtime-home-hook-command.ts`)),
+    ...(await load(tree, 'src/main/codex/hooks/definitions/codex-hook-command-form.ts'))
+  }
+}
+
+const CLAUDE = new Set(['claude-hook.sh', 'claude-hook.cmd'])
+const CODEX = new Set(['codex-hook.sh', 'codex-hook.cmd'])
+const owns = (tree, command, names = CLAUDE, agent = 'claude') => app[tree].isOwnedManagedHookCommand(command, names, agent)
+
+// Entries each app writes into ~/.claude/settings.json and ~/.codex/hooks.json.
+const entries = (tree) => ({
+  claude: app[tree].wrapRuntimeHomeHookCommand('claude-hook', { neutralJsonWhenMissing: true }),
+  claudeCompact: app[tree].wrapRuntimeHomePosixHookCommand('claude-hook'),
+  codex: app[tree].buildCodexHookCommand('', 'linux')
+})
+const orca = entries('orca')
+const passero = entries('passero')
+const ORCA_LITERALS = [
+  '"${HOME-}/.orca/agent-hooks/claude-hook.sh"',
+  '/bin/sh "/Users/u/.orca/agent-hooks/claude-hook.sh"',
+  '"C:\\Users\\u\\.orca\\agent-hooks\\orca-agent-hook.exe" claude',
+  "$scriptPath = Join-Path $env:USERPROFILE '.orca\\agent-hooks\\claude-hook.cmd'; if (Test-Path -LiteralPath $scriptPath -PathType Leaf) { & $scriptPath; exit $LASTEXITCODE }; [Console]::In.ReadToEnd() | Out-Null; Write-Output '{}'; exit 0"
+]
+const PASSERO_LITERALS = ORCA_LITERALS.map((command) => command.replace(/\.orca([\\/]+)agent-hooks/, '.passero$1hooks'))
+
+test('the agent-hook rules match their expected counts', () => {
+  assert.deepEqual(results.filter((result) => !result.ok).map((result) => result.rule.id), [])
+})
+
+test("Passero owns its own hook entries and never official Orca's", () => {
+  for (const name of ['claude', 'claudeCompact']) {
+    assert.equal(owns('passero', passero[name]), true, `Passero's ${name} entry`)
+    assert.equal(owns('passero', orca[name]), false, `Orca's ${name} entry`)
+  }
+  assert.equal(owns('passero', passero.codex, CODEX, 'codex'), true)
+  assert.equal(owns('passero', orca.codex, CODEX, 'codex'), false)
+  for (const command of PASSERO_LITERALS) assert.equal(owns('passero', command), true, command)
+  for (const command of ORCA_LITERALS) assert.equal(owns('passero', command), false, command)
+})
+
+test("official Orca's own matcher leaves Passero's hook entries alone", () => {
+  for (const name of ['claude', 'claudeCompact']) {
+    assert.equal(owns('orca', orca[name]), true, `Orca's ${name} entry`)
+    assert.equal(owns('orca', passero[name]), false, `Passero's ${name} entry`)
+  }
+  assert.equal(owns('orca', orca.codex, CODEX, 'codex'), true)
+  assert.equal(owns('orca', passero.codex, CODEX, 'codex'), false)
+  for (const command of ORCA_LITERALS) assert.equal(owns('orca', command), true, command)
+  for (const command of PASSERO_LITERALS) assert.equal(owns('orca', command), false, command)
+})
+
+const scratch = mkdtempSync(join(tmpdir(), 'passero-agent-hooks-'))
+after(() => rmSync(scratch, { recursive: true, force: true }))
+
+const runsScript = (command, home, env) => {
+  const marker = join(home, 'ran')
+  rmSync(marker, { force: true })
+  const result = spawnSync('/bin/sh', ['-c', command], {
+    input: '{}',
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, HOME: home, ...env }
+  })
+  assert.equal(result.status, 0, result.stderr)
+  return existsSync(marker)
+}
+
+before(() => {
+  for (const folder of ['.orca/agent-hooks', '.passero/hooks']) {
+    const script = join(scratch, folder, 'codex-hook.sh')
+    mkdirSync(dirname(script), { recursive: true })
+    writeFileSync(script, ': > "$HOME/ran"\n')
+    chmodSync(script, 0o755)
+  }
+})
+
+// Codex runs every entry in every terminal; only the app whose terminal it is may run its script.
+test('each app runs its Codex hook script only in its own terminals', { skip: process.platform === 'win32' }, () => {
+  const orcaTerminal = { ORCA_PANE_KEY: 'pane', ORCA_AGENT_HOOK_PORT: '4000' }
+  const passeroTerminal = { ORCA_PANE_KEY: 'pane', PASSERO_AGENT_HOOK_PORT: '4001' }
+  assert.equal(runsScript(orca.codex, scratch, orcaTerminal), true)
+  assert.equal(runsScript(passero.codex, scratch, passeroTerminal), true)
+  assert.equal(runsScript(orca.codex, scratch, passeroTerminal), false)
+  assert.equal(runsScript(passero.codex, scratch, orcaTerminal), false)
+})
