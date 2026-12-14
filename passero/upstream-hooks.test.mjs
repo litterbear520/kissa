@@ -145,6 +145,13 @@ const HOOKS = [
       "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() in front of the empty check that calls setActiveWorktree(null)."
   },
   {
+    file: 'src/main/browser/guest-lifecycle/input/shortcuts/browser-guest-tab-shortcut.ts',
+    contains: ["keybindingMatchesAction('chat.new', input, platform, keybindings)"],
+    why: 'Cmd+N (chat.new) is caught in the renderer, so a focused browser page hands it back to the app like a tab shortcut; without this the page swallows it.',
+    onConflict:
+      "Keep upstream's version, then OR keybindingMatchesAction('chat.new', input, platform, keybindings) onto what matchesGuestTabShortcut returns."
+  },
+  {
     file: 'src/renderer/src/store/slices/tabs/tabs-empty-workspace.ts',
     contains: [
       "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
