@@ -215,6 +215,8 @@ function paintPluginTokens(
   const root = options.root ?? document.documentElement
   // Why clear first: built-ins must be read without the previous theme's overrides.
   setPluginTokens(root, {})
+  // Passero: read built-ins under the theme attribute, so checks see the fallbacks that will paint.
+  root.toggleAttribute?.('data-plugin-app-theme', true)
   const builtIns = (options.builtIns ?? documentBuiltIns)()
   const probe = options.probe ?? browserColorProbe
   const safe = safePluginThemeTokens(tokens, base, builtIns, probe)

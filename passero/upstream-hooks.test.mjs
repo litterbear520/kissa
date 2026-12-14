@@ -31,9 +31,16 @@ const HOOKS = [
   {
     file: 'src/renderer/src/assets/main.css',
     contains: ["@import '../passero/theme/passero-dark.css';"],
-    why: "Loads the Passero dark palette (src/renderer/src/passero/theme/passero-dark.css) for every renderer entry and the component fixtures. Its :root.dark selector outranks the .dark rules main.css declares after the import. The chat mixes and the selected-row colors sit under :not([data-plugin-app-theme]) because the plugin contrast check derives those from main.css's own values.",
+    why: "Loads the Passero dark palette (src/renderer/src/passero/theme/passero-dark.css) for every renderer entry and the component fixtures. Its :root.dark:not([data-plugin-app-theme]) selector outranks the .dark rules main.css declares after the import and steps aside under plugin and Match Terminal themes, so those paint over main.css's dark fallbacks exactly as in Orca.",
     onConflict:
       "Keep upstream's version, then put the import back right after the last @import of a stylesheet. If upstream adds a dark token that a Passero surface should paint, set it in passero-dark.css, not here."
+  },
+  {
+    file: 'src/renderer/src/app-shell/appearance/document-theme.ts',
+    contains: ["root.toggleAttribute?.('data-plugin-app-theme', true)"],
+    why: 'passero-dark.css steps aside under data-plugin-app-theme, so the plugin contrast check must read the built-in colors with that attribute on; otherwise it judges Passero colors while main.css colors paint.',
+    onConflict:
+      "Keep upstream's version, then turn data-plugin-app-theme on again right after paintPluginTokens clears the previous theme and before it reads the built-in colors."
   },
   {
     file: 'src/shared/terminal-themes/defaults.ts',
