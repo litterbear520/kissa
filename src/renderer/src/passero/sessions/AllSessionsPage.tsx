@@ -49,9 +49,9 @@ export default function AllSessionsPage(): React.JSX.Element {
   )
 
   return (
-    <div className="passero-sessions-page">
-      <div className="passero-sessions-column">
-        <div className="passero-sessions-title">
+    <div data-passero-sessions-page="">
+      <div data-passero-sessions-column="">
+        <div data-passero-sessions-title="">
           <h1>{t('passero.sessions.title', 'All sessions')}</h1>
           <span className="flex-1" />
           <Button

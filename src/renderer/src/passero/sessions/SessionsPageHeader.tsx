@@ -1,4 +1,4 @@
-import React, { useContext, useMemo } from 'react'
+import React, { useContext } from 'react'
 import { LoaderCircle, RefreshCw, Search, X } from 'lucide-react'
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import { Button } from '@/components/ui/button'
@@ -22,7 +22,10 @@ import { agentLabel } from '../../../../shared/ai-vault/session-display/ai-vault
 const SCOPES: readonly AiVaultScope[] = ['workspace', 'project', 'all']
 const NO_SESSIONS: readonly AiVaultSession[] = []
 
-export function SessionsPageHeader(header: AiVaultPanelHeaderProps): React.JSX.Element {
+export function SessionsPageHeader({
+  searchInputRef,
+  ...header
+}: AiVaultPanelHeaderProps): React.JSX.Element {
   const { status, setStatus } = useContext(SessionsWorkspaceStatusContext)
   const sessions = header.sessions ?? NO_SESSIONS
   const t = useTranslate()
@@ -38,20 +41,18 @@ export function SessionsPageHeader(header: AiVaultPanelHeaderProps): React.JSX.E
   }
   const allAgents = header.agents.length === AI_VAULT_AGENTS.length
   const onlyAgent = header.agents.length === 1 ? header.agents[0] : null
-  const agentButtons = useMemo(() => {
-    const present = new Set<AiVaultAgent>(sessions.map((session) => session.agent))
-    if (onlyAgent) {
-      present.add(onlyAgent)
-    }
-    return AI_VAULT_AGENTS.filter((agent) => present.has(agent))
-  }, [onlyAgent, sessions])
+  const presentAgents = new Set<AiVaultAgent>(sessions.map((session) => session.agent))
+  if (onlyAgent) {
+    presentAgents.add(onlyAgent)
+  }
+  const agentButtons = AI_VAULT_AGENTS.filter((agent) => presentAgents.has(agent))
   const showOnlyAgent = (agent: AiVaultAgent): void => {
     header.onAllAgentsEnabledChange(false)
     header.onAgentEnabledChange(agent, true)
   }
 
   return (
-    <div className="passero-sessions-header">
+    <div data-passero-sessions-header="">
       <div className="flex min-w-0 flex-wrap items-center gap-3.5">
         <ToggleGroup
           type="single"
@@ -68,7 +69,7 @@ export function SessionsPageHeader(header: AiVaultPanelHeaderProps): React.JSX.E
               key={scope}
               value={scope}
               disabled={!scopeAvailable[scope]}
-              className="h-[26px] px-3 text-[12.5px]"
+              className="h-[26px]"
             >
               {scopeLabels[scope]}
             </ToggleGroupItem>
@@ -83,12 +84,10 @@ export function SessionsPageHeader(header: AiVaultPanelHeaderProps): React.JSX.E
               setStatus(value)
             }
           }}
-          className="h-[26px] gap-3.5"
+          className="h-[26px]"
         >
-          <ToggleGroupItem value="active" className="text-[12.5px]">
-            {t('passero.sessions.active', 'Active')}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="archived" className="text-[12.5px]">
+          <ToggleGroupItem value="active">{t('passero.sessions.active', 'Active')}</ToggleGroupItem>
+          <ToggleGroupItem value="archived">
             {t('passero.sessions.archived', 'Archived')}
           </ToggleGroupItem>
         </ToggleGroup>
@@ -96,7 +95,7 @@ export function SessionsPageHeader(header: AiVaultPanelHeaderProps): React.JSX.E
         <div className="flex items-center gap-0.5">
           <button
             type="button"
-            className="passero-sessions-agent"
+            data-passero-sessions-agent=""
             aria-pressed={allAgents}
             onClick={() => header.onAllAgentsEnabledChange(true)}
             title={t('passero.sessions.allAgents', 'All agents')}
@@ -107,7 +106,7 @@ export function SessionsPageHeader(header: AiVaultPanelHeaderProps): React.JSX.E
             <button
               key={agent}
               type="button"
-              className="passero-sessions-agent"
+              data-passero-sessions-agent=""
               aria-pressed={onlyAgent === agent}
               onClick={() => showOnlyAgent(agent)}
               title={agentLabel(agent)}
@@ -162,10 +161,10 @@ export function SessionsPageHeader(header: AiVaultPanelHeaderProps): React.JSX.E
           </Button>
         </div>
       </div>
-      <label className="passero-sessions-search">
+      <label data-passero-sessions-search="">
         <Search className="size-[15px] shrink-0 text-muted-foreground" />
         <ImeInput
-          ref={header.searchInputRef}
+          ref={searchInputRef}
           value={header.query}
           onChange={(event) => header.onQueryChange(event.target.value)}
           placeholder={t(

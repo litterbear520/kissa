@@ -3,7 +3,6 @@ import { History } from 'lucide-react'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { ForkMarkedName } from '@/components/native-chat/fork/ForkMarkedName'
 import type { AgentDotState } from '@/components/agent/status/AgentStateDot'
@@ -117,8 +116,8 @@ export function RecentSessions(): React.JSX.Element {
   }
 
   return (
-    <div className="passero-recent">
-      <div className="passero-recent-heading">{t('passero.sidebar.recent', 'Recent')}</div>
+    <div data-passero-recent="">
+      <div data-passero-recent-heading="">{t('passero.sidebar.recent', 'Recent')}</div>
       {recent.map((session) => (
         <RecentSessionRow
           key={session.id}
@@ -129,7 +128,7 @@ export function RecentSessions(): React.JSX.Element {
       ))}
       <button
         type="button"
-        className={cn('passero-recent-row passero-recent-view-all', pageOpen && 'is-current')}
+        data-passero-recent-row="view-all"
         aria-current={pageOpen ? 'page' : undefined}
         onClick={openSessionsPage}
       >
@@ -151,7 +150,7 @@ function RecentSessionRow({
 }): React.JSX.Element {
   const { title, forked } = useAiVaultSessionDisplayTitle(session)
   return (
-    <button type="button" className="passero-recent-row" title={title} onClick={onOpen}>
+    <button type="button" data-passero-recent-row="" title={title} onClick={onOpen}>
       <AgentIcon agent={session.agent} size={14} />
       <span className="min-w-0 flex-1 truncate">
         {forked ? <ForkMarkedName name={title} /> : title}

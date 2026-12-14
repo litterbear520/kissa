@@ -356,6 +356,13 @@ const HOOKS = [
       "Keep upstream's version, then rerun the test and set the expectations built from getDefaultRightSidebarActivityItems to what arrangeActivityItems returns without 'vault'; leave the saved orders as they are."
   },
   {
+    file: 'src/renderer/src/components/settings/session-history/SessionHistorySettingsPane.tsx',
+    contains: ["t('sessionHistory.settings.openInSidebar', 'Open All sessions')"],
+    why: "The row's inline English default matches en.json, which now names the All sessions page this button opens.",
+    onConflict:
+      "Keep upstream's version, then set the openInSidebar fallback back to 'Open All sessions'."
+  },
+  {
     file: 'src/renderer/src/i18n/locales/en.json',
     contains: [
       '"passero": {',
@@ -363,6 +370,7 @@ const HOOKS = [
       '"title": "All sessions"',
       '"openInSidebar": "Open All sessions"'
     ],
+    absent: ['"aiVaultSessionHistory"'],
     why: 'Strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
     onConflict:
       "Keep upstream's version, add the passero block back at the end, and set sessionHistory.settings.openInSidebar back to the All sessions wording."
