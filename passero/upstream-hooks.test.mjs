@@ -140,6 +140,7 @@ const HOOKS = [
     contains: [
       "import { PasseroEnergyBorder, sayPasseroOption } from '@/passero/model-picker/composer-picker-hooks'",
       'nativeChatOptionValuesLabel(options, sayPasseroOption)',
+      "nativeChatSessionChoiceLabel(effortChoice, sayPasseroOption, 'effort')",
       'harnessSwitchOptionsLabel(pendingSwitch, liveOptionsLabel, sayPasseroOption)',
       'effortLevel={pendingSwitch ? pendingSwitch.effort : effortChoice?.value}',
       'data-passero-model-picker=""',
@@ -148,7 +149,7 @@ const HOOKS = [
     ],
     why: "The composer's model popover is 20rem wide with Passero's energy border, the pill names effort levels in English in every language, and the pill colors the level it names.",
     onConflict:
-      "Keep upstream's version, then put back: the sayPasseroOption say for the pill's options label (live and pending switch), the effortLevel prop on the trigger, data-passero-model-picker and the 20rem switcher width on PopoverContent, and <PasseroEnergyBorder /> as PopoverContent's last child."
+      "Keep upstream's version, then put back: the sayPasseroOption say for the pill's options label (live and pending switch) and for its tooltip's effort name and trigger copy, the effortLevel prop on the trigger, data-passero-model-picker and the 20rem switcher width on PopoverContent, and <PasseroEnergyBorder /> as PopoverContent's last child."
   },
   {
     file: 'src/renderer/src/components/native-chat/session/options/controls/NativeChatSessionOptionPickerTrigger.tsx',

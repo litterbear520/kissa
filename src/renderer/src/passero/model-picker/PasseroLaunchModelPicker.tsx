@@ -15,8 +15,10 @@ import { useAgentPickerDraftScope } from '@/components/agent/agent-launch-picker
 import { useAgentLaunchPickerInventory } from '@/components/agent/use-agent-launch-picker-inventory'
 import {
   agentLaunchSetupState,
-  rememberPickedAgentModel
+  rememberPickedAgentModel,
+  usePickedAgentModel
 } from '@/components/agent/agent-launch-setup-state'
+import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { useTranslate } from '@/i18n/use-translate'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { isAgentMenuZeroReady } from '../../../../shared/agent-launch/picker/agent-launch-picker-listing'
@@ -24,6 +26,7 @@ import { isFastServiceTier } from '../../../../shared/agent-session/options/mode
 import { nativeChatSessionChoiceShortLabel } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-labels'
 import {
   agentPickerDraft,
+  type AgentPickerDraft,
   type AgentPickerEntry
 } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 import { sayPasseroOption } from './passero-effort-levels'
@@ -39,12 +42,17 @@ export function PasseroLaunchModelPicker({
   value,
   worktreeId,
   disabled,
+  cli,
   onPick
 }: Pick<
   LaunchPickerProps,
-  'model' | 'entries' | 'agent' | 'value' | 'worktreeId' | 'disabled' | 'onPick'
+  'model' | 'entries' | 'agent' | 'value' | 'worktreeId' | 'disabled' | 'cli' | 'onPick'
 >): React.JSX.Element {
   const t = useTranslate()
+  const languageRevision = useUiLanguageRevision()
+  // The page's Chat or CLI mode decides which models and levels show; the picker never changes it.
+  const surface = cli ? 'terminal' : 'chat'
+  const [initialQuery, setInitialQuery] = useState('')
   const draftScope = useAgentPickerDraftScope()
   const [open, setOpen] = useState(false)
   const [browsed, setBrowsed] = useState<Agent>()
@@ -57,15 +65,42 @@ export function PasseroLaunchModelPicker({
   )
   const entries = suppliedEntries ?? observed
   const entry = entries.find((candidate) => candidate.agent === agent)
-  const draft = entry
-    ? ((value?.agent === entry.agent ? value : undefined) ?? agentPickerDraft(entry))
-    : undefined
-  const draftContentKey = entry && draft ? JSON.stringify(draft) : null
+  const surfaceValue = value?.agent === agent && value?.surface === surface ? value : undefined
+  const draftForEntry = useCallback(
+    (candidate: AgentPickerEntry) => agentPickerDraft(candidate, surface),
+    [surface]
+  )
+  const draft = entry ? (surfaceValue ?? draftForEntry(entry)) : undefined
+  const pickedModel = usePickedAgentModel(
+    entry?.agent,
+    entry?.rows[0]?.executionHostId,
+    draft?.choices.model
+  )
+  const draftContentKey = entry && draft ? JSON.stringify([languageRevision, draft]) : null
   const pill = useMemo(() => {
     if (!entry || !draftContentKey) {
       return null
     }
-    const state = agentLaunchSetupState(entry, JSON.parse(draftContentKey))
+    const [, parsed]: [unknown, AgentPickerDraft] = JSON.parse(draftContentKey)
+    const listed =
+      entry.catalog.origin !== 'unknown' &&
+      entry.catalog.models.some((candidate) => candidate.id === parsed.choices.model)
+    // A model picked from a listing that has since closed keeps its name from the picked-model cache.
+    const shown: AgentPickerEntry =
+      pickedModel && !listed
+        ? {
+            ...entry,
+            catalog: {
+              origin: 'probe',
+              fetchedAt: 0,
+              models: [
+                ...(entry.catalog.origin === 'unknown' ? [] : entry.catalog.models),
+                pickedModel
+              ]
+            }
+          }
+        : entry
+    const state = agentLaunchSetupState(shown, parsed)
     const level = state.optionRows.find(
       (row) => row.category === 'thought_level' && row.kind.type === 'select'
     )
@@ -96,21 +131,30 @@ export function PasseroLaunchModelPicker({
         .filter(Boolean)
         .join(' ')
     }
-  }, [entry, draftContentKey])
+  }, [entry, draftContentKey, pickedModel])
   const pick = useCallback<LaunchPickerProps['onPick']>(
-    (picked, next, from, surface, permissionPicked) => {
+    (picked, next, from, _pickedSurface, permissionPicked) => {
       if (next && from) {
         rememberPickedAgentModel(from, next)
       }
-      onPick(picked, next, from, surface, permissionPicked)
+      onPick(picked, next && { ...next, surface }, from, undefined, permissionPicked)
     },
-    [onPick]
+    [onPick, surface]
   )
   const settled = model.state === 'settled'
   const zeroReady = settled && isAgentMenuZeroReady(model)
   const selectLabel = t('agentPicker.select', 'Select agent')
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
+    <DropdownMenu
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next) {
+          setInitialQuery('')
+        }
+      }}
+      modal={false}
+    >
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
@@ -121,6 +165,20 @@ export function PasseroLaunchModelPicker({
             .filter(Boolean)
             .join(', ')}
           className="max-w-72"
+          // Typing on the closed pill opens it with that key already in the search.
+          onKeyDown={(event) => {
+            if (
+              event.key.length === 1 &&
+              event.key !== ' ' &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.altKey
+            ) {
+              event.preventDefault()
+              setInitialQuery(event.key)
+              setOpen(true)
+            }
+          }}
         >
           {agent ? <AgentVariantIcon agent={agent} size={14} /> : null}
           <span className="truncate">
@@ -164,18 +222,22 @@ export function PasseroLaunchModelPicker({
           <AgentLaunchPickerDropdown
             entries={entries}
             agent={agent}
-            value={value}
+            value={surfaceValue}
+            draftForEntry={draftForEntry}
             draftScope={draftScope}
             disabled={disabled}
             selectAgentOnTab
-            browseOnTab
             variant="switcher"
+            initialQuery={initialQuery}
             searchInputRef={(input) => {
               search.current = input
             }}
             onPaneChange={setBrowsed}
             onPick={pick}
-            onClose={() => setOpen(false)}
+            onClose={() => {
+              setOpen(false)
+              setInitialQuery('')
+            }}
           />
         ) : (
           <DropdownMenuItem disabled>{selectLabel}</DropdownMenuItem>

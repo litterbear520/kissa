@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Infinity as InfinityIcon, Workflow, Zap } from 'lucide-react'
 import { Toggle } from '@/components/ui/toggle'
 import { NativeChatEffortSlider } from '@/components/native-chat/session/options/controls/NativeChatEffortSlider'
@@ -32,6 +32,9 @@ type OnSet = (option: SessionOptionDescriptor, value: SessionOptionValue) => voi
 
 const NO_PENDING: ReadonlySet<string> = new Set()
 
+// Outlives the popover, whose subtree unmounts on close, so a mode switched off later returns to it.
+const levelBeforeModeByAgent = new Map<string, string>()
+
 const isEffortLevels = (descriptor: SessionOptionDescriptor): boolean =>
   descriptor.category === 'thought_level' && descriptor.kind.type === 'select' && !descriptor.action
 
@@ -55,6 +58,7 @@ export function PasseroEffortArea({
   return (
     <div className="flex shrink-0 flex-col border-t border-border px-3.5 pt-2.5 pb-3.5">
       <EffortLevels
+        agent={entry.agent}
         descriptor={effort ?? null}
         agentMode={effort ? anyModelEffortMode(entry) : undefined}
         speed={speed}
@@ -78,11 +82,13 @@ export function PasseroEffortArea({
 }
 
 function EffortLevels({
+  agent,
   descriptor,
   agentMode,
   speed,
   onSet
 }: {
+  agent: string
   descriptor: SessionOptionDescriptor | null
   agentMode: SessionOptionSelectChoice | undefined
   speed: readonly SessionOptionDescriptor[]
@@ -93,10 +99,41 @@ function EffortLevels({
   const current = descriptor?.kind.type === 'select' ? descriptor.kind.currentValue : undefined
   const { stops, mode } = passeroEffortLevels(choices)
   const modeOn = mode !== undefined && current === mode.value
-  const [levelBeforeMode, setLevelBeforeMode] = useState(current)
+  const [levelBeforeMode, setLevelBeforeMode] = useState(() =>
+    modeOn ? levelBeforeModeByAgent.get(agent) : current
+  )
   if (current !== undefined && !modeOn && current !== levelBeforeMode) {
     setLevelBeforeMode(current)
   }
+  useEffect(() => {
+    if (levelBeforeMode !== undefined) {
+      levelBeforeModeByAgent.set(agent, levelBeforeMode)
+    }
+  }, [agent, levelBeforeMode])
+  // The slider keeps its drag to itself; its attributes name the stop under the pointer before release.
+  const sliderRow = useRef<HTMLDivElement>(null)
+  const stopsKey = stops.map((stop) => stop.value).join(' ')
+  const [dragged, setDragged] = useState<string>()
+  useEffect(() => {
+    const slider = sliderRow.current?.querySelector('[role="slider"]')
+    if (!slider) {
+      return
+    }
+    const values = stopsKey.split(' ')
+    const read = () =>
+      setDragged(
+        slider.hasAttribute('data-dragging')
+          ? values[Number(slider.getAttribute('aria-valuenow'))]
+          : undefined
+      )
+    const observer = new MutationObserver(read)
+    observer.observe(slider, {
+      attributes: true,
+      attributeFilter: ['aria-valuenow', 'data-dragging']
+    })
+    return () => observer.disconnect()
+  }, [stopsKey])
+  const draggedStop = stops.find((stop) => stop.value === dragged)
   const off = !descriptor || !descriptor.settable || isReadOnlySessionOptionValue(descriptor)
   const underMode =
     mode && modeOn ? levelWhenModeOff(stops, levelBeforeMode, mode.value) : undefined
@@ -117,8 +154,9 @@ function EffortLevels({
     descriptor.disabledReason !== 'models-loading'
   const name = (choice: { value: string; label: string }) =>
     nativeChatSessionChoiceLabel(choice, say, descriptor?.id ?? 'effort')
-  const title =
-    modeOn && mode
+  const title = draggedStop
+    ? name(draggedStop)
+    : modeOn && mode
       ? name(mode)
       : shownStop
         ? name(shownStop)
@@ -127,7 +165,8 @@ function EffortLevels({
           : agentDefault
             ? t('agentPicker.effortDefault', 'Default')
             : '—'
-  const shownLevel = modeOn && mode ? mode.value : (shownStop?.value ?? 'none')
+  const shownLevel =
+    draggedStop?.value ?? (modeOn && mode ? mode.value : (shownStop?.value ?? 'none'))
   const reason = descriptor
     ? nativeChatSessionOptionDisabledReason(descriptor.disabledReason, say)
     : null
@@ -162,7 +201,7 @@ function EffortLevels({
           ))}
         </span>
       </div>
-      <div data-option-id={descriptor?.id} className="flex items-center gap-2.5">
+      <div ref={sliderRow} data-option-id={descriptor?.id} className="flex items-center gap-2.5">
         <NativeChatEffortSlider
           stops={stops.map((stop) => ({ value: stop.value, label: name(stop), name: name(stop) }))}
           value={level}

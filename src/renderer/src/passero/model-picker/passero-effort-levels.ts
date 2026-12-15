@@ -27,7 +27,9 @@ export function passeroEffortLevels(choices: readonly SessionOptionSelectChoice[
 
 export function anyModelEffortMode(entry: AgentPickerEntry): SessionOptionSelectChoice | undefined {
   const choices =
-    entry.catalog.origin === 'unknown' ? [] : entry.catalog.models.flatMap((model) => model.efforts)
+    entry.catalog.origin === 'unknown'
+      ? []
+      : entry.catalog.models.flatMap((model) => [...model.efforts, ...(model.chatEfforts ?? [])])
   return (
     choices.find((choice) => choice.value === ULTRACODE_EFFORT) ??
     choices.find((choice) => choice.value === PERSISTENT_EFFORT)

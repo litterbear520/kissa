@@ -213,9 +213,7 @@ button:not(:focus-visible):has([data-passero-effort='ultracode']) {
   --passero-energy-base: var(--passero-effort-xhigh);
 }
 [data-passero-model-picker]:has([data-passero-level='xhigh']) {
-  box-shadow:
-    0 20px 44px rgb(0 0 0 / 0.42),
-    0 0 22px color-mix(in srgb, var(--passero-effort-xhigh) 18%, transparent);
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--passero-effort-xhigh) 18%, transparent));
 }
 
 [data-passero-model-picker]:has([data-passero-level='max']) > [data-passero-energy] {
@@ -233,9 +231,7 @@ button:not(:focus-visible):has([data-passero-effort='ultracode']) {
   animation: passero-energy-spin 3.6s linear infinite;
 }
 [data-passero-model-picker]:has([data-passero-level='max']) {
-  box-shadow:
-    0 20px 44px rgb(0 0 0 / 0.42),
-    0 0 28px color-mix(in srgb, var(--passero-effort-max) 22%, transparent);
+  filter: drop-shadow(0 0 28px color-mix(in srgb, var(--passero-effort-max) 22%, transparent));
 }
 
 [data-passero-model-picker]:has([data-passero-level='ultra']) > [data-passero-energy] {
@@ -256,9 +252,7 @@ button:not(:focus-visible):has([data-passero-effort='ultracode']) {
   animation: passero-energy-spin 2.6s linear infinite;
 }
 [data-passero-model-picker]:has([data-passero-level='ultra']) {
-  box-shadow:
-    0 20px 44px rgb(0 0 0 / 0.42),
-    0 0 34px color-mix(in srgb, var(--passero-effort-ultra) 30%, transparent);
+  filter: drop-shadow(0 0 34px color-mix(in srgb, var(--passero-effort-ultra) 30%, transparent));
 }
 
 [data-passero-model-picker]:has([data-passero-level='persistent']) > [data-passero-energy]::before {
@@ -285,9 +279,9 @@ button:not(:focus-visible):has([data-passero-effort='ultracode']) {
   animation: passero-energy-spin 5.5s linear infinite reverse;
 }
 [data-passero-model-picker]:has([data-passero-level='persistent']) {
-  box-shadow:
-    0 20px 44px rgb(0 0 0 / 0.42),
-    0 0 40px color-mix(in srgb, var(--passero-effort-persistent) 32%, transparent);
+  filter: drop-shadow(
+    0 0 40px color-mix(in srgb, var(--passero-effort-persistent) 32%, transparent)
+  );
 }
 
 [data-passero-model-picker]:has([data-passero-level='ultracode']) > [data-passero-energy] {
@@ -311,9 +305,9 @@ button:not(:focus-visible):has([data-passero-effort='ultracode']) {
   animation: passero-energy-spin 4.2s linear infinite;
 }
 [data-passero-model-picker]:has([data-passero-level='ultracode']) {
-  box-shadow:
-    0 20px 44px rgb(0 0 0 / 0.42),
-    0 0 30px color-mix(in srgb, var(--passero-effort-ultracode) 28%, transparent);
+  filter: drop-shadow(
+    0 0 30px color-mix(in srgb, var(--passero-effort-ultracode) 28%, transparent)
+  );
 }
 
 @keyframes passero-energy-spin {

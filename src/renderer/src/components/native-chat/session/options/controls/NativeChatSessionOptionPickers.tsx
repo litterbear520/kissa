@@ -154,7 +154,7 @@ function SessionOptionPopover(props: {
     ? harnessSwitchOptionsLabel(pendingSwitch, liveOptionsLabel, sayPasseroOption)
     : liveOptionsLabel
   const effortLabel = effortChoice
-    ? nativeChatSessionChoiceLabel(effortChoice, say, 'effort')
+    ? nativeChatSessionChoiceLabel(effortChoice, sayPasseroOption, 'effort')
     : null
   const pendingSwitchHint = pendingSwitch
     ? t(
@@ -185,7 +185,7 @@ function SessionOptionPopover(props: {
     modelTitle,
     nativeChatOptionsPillTitle(options, say),
     t,
-    say
+    sayPasseroOption
   )
   const modelReason = nativeChatSessionOptionDisabledReason(model.disabledReason, say)
   const optionsReason =

@@ -1,4 +1,11 @@
-import { useCallback, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode
+} from 'react'
 import { SquareTerminal } from 'lucide-react'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { AgentDefaultContextMenu } from '@/components/agent/agent-combobox-items'
@@ -36,9 +43,17 @@ export function PasseroAgentTabs({
   agentDisabledReason
 }: RailProps): React.JSX.Element {
   const t = useTranslate()
+  const tablist = useRef<HTMLDivElement>(null)
+  // Many agents overflow the row; the one shown stays in view.
+  useEffect(() => {
+    tablist.current
+      ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [pane])
   return (
     <div className="flex shrink-0 flex-col">
       <div
+        ref={tablist}
         role="tablist"
         aria-orientation="horizontal"
         aria-label={t('agentPicker.agents', 'Agents')}
