@@ -1,0 +1,8 @@
+/* The prototype's bot tabs: the selected one's 2px bar in the accent, above the panel that starts right under the row. */
+[data-passero-bot-page-tabs] [data-passero-bot-tab]::after {
+  bottom: 0;
+}
+
+[data-passero-bot-page-tabs] [data-passero-bot-tab][data-state='on']::after {
+  background-color: var(--primary);
+}

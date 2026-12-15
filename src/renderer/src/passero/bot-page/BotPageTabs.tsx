@@ -17,6 +17,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import { BOT_PAGE_TABS, isBotPageTab } from './bot-page-route'
 import { closeBotPageTab, showBotPageTab, useShownBotPageTab } from './bot-page-state'
 import { BotPagePanel } from './BotPagePanel'
+import './bot-page.css'
 
 /** A bot or group page's tabs, under the chat tab strip of the group that carries the page's chrome. */
 export function BotPageTabs({
@@ -116,7 +117,6 @@ function BotPageTabRow({ bot }: { bot: Bot | null }): React.JSX.Element {
                 key={item.id}
                 value={item.id}
                 data-passero-bot-tab={item.id}
-                className="after:bottom-0 data-[state=on]:after:bg-primary"
                 aria-label={item.count ? activityItemAriaLabel(item, null, t) : undefined}
               >
                 {item.title}

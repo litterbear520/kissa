@@ -13,10 +13,14 @@ import { botPageRouteStep, type BotPageKind, type BotPageTab } from './bot-page-
 
 export type { BotPageTab } from './bot-page-route'
 
-/** On the bot or group page whose home workspace is `home`, `tab` shows in place of its chat. Per window, not persisted. */
-type BotPageState = { home: string | null; tab: BotPageTab | null }
+/** On the bot or group page whose home workspace is `home`, `tab` shows in place of its chat, opened over chat tab `chatTabId`. Per window, not persisted. */
+type BotPageState = { home: string | null; tab: BotPageTab | null; chatTabId: string | null }
 
-export const useBotPageStore = create<BotPageState>()(() => ({ home: null, tab: null }))
+export const useBotPageStore = create<BotPageState>()(() => ({
+  home: null,
+  tab: null,
+  chatTabId: null
+}))
 
 export function showBotPageTab(home: string, tab: BotPageTab | null): void {
   const state = useBotPageStore.getState()
@@ -25,7 +29,7 @@ export function showBotPageTab(home: string, tab: BotPageTab | null): void {
   }
   // Another panel now: a remembered shared-agent click no longer holds the one it waited on.
   endSharedBotPendingOpen()
-  useBotPageStore.setState({ home, tab })
+  useBotPageStore.setState({ home, tab, chatTabId: activeTabIdOf(useAppStore.getState(), home) })
 }
 
 export function closeBotPageTab(): void {
@@ -95,19 +99,12 @@ function installRouteToBotPage(): () => void {
 
 /** Opening any tab of the page (a chat from Chats, a file from Files) goes back to the chat. */
 function installCloseOnTabActivation(): () => void {
-  return useAppStore.subscribeKeys(
-    ['activeGroupIdByWorktree', 'groupsByWorktree'],
-    (next, prev) => {
-      const { home, tab } = useBotPageStore.getState()
-      if (
-        home !== null &&
-        tab !== null &&
-        activeTabIdOf(next, home) !== activeTabIdOf(prev, home)
-      ) {
-        closeBotPageTab()
-      }
+  return useAppStore.subscribe((state) => {
+    const { home, tab, chatTabId } = useBotPageStore.getState()
+    if (home !== null && tab !== null && activeTabIdOf(state, home) !== chatTabId) {
+      closeBotPageTab()
     }
-  )
+  })
 }
 
 /** Routes to a bot page's tabs (from callers written for the right sidebar) show them on the page instead. */

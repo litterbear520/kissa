@@ -16,7 +16,7 @@ export type BotPageTab = (typeof BOT_PAGE_TABS)[number]
 export type BotPageKind = 'bot' | 'group' | null
 
 export function isBotPageTab(tab: string): tab is BotPageTab {
-  return (BOT_PAGE_TABS as readonly string[]).includes(tab)
+  return BOT_PAGE_TABS.some((id) => id === tab)
 }
 
 export function botPageHasTab(page: BotPageKind, tab: BotPageTab): boolean {
