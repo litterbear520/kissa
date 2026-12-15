@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useAppStore } from '@/store'
 import { useShallow } from '@/store/shallow'
@@ -70,6 +70,14 @@ function WorkspaceDraft({
   const detectionTarget = useAgentDetectionTargetForWorktree(worktreeId)
   const model = useNewTabAgentMenuRows(worktreeId, true, detectionTarget)
   const plus = usePlusAvailability(worktreeId)
+  // A location changed while the host answers swaps this draft out; its late answer then opens nothing.
+  const shown = useRef(true)
+  useEffect(() => {
+    shown.current = true
+    return () => {
+      shown.current = false
+    }
+  }, [])
   return (
     <NewChatComposer
       model={model}
@@ -86,7 +94,7 @@ function WorkspaceDraft({
           <WorkspaceHostChip hostId={hostId} />
         </>
       }
-      launch={(launch) => launchInWorkspace(workspace, repoId, launch)}
+      launch={(launch) => launchInWorkspace(workspace, repoId, launch, true, () => shown.current)}
       plusDisabled={{ browser: plus.browserDisabled, changes: plus.changesDisabled }}
     />
   )

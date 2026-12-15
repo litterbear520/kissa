@@ -7,7 +7,12 @@ import { createNewTerminalTab } from '@/components/terminal/tab-lifecycle/termin
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment'
 import { createWebRuntimeSessionTerminalOnHost } from '@/runtime/hosted-terminals/creation/web-runtime-terminal-creation'
-import { agentLaunchPromptOwnership } from '@/lib/agent-session/launch/prompt/new-agent-prompt-outcome'
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
+import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
+import { newAgentPromptOutcome } from '@/lib/agent-session/launch/prompt/new-agent-prompt-outcome'
+import { activeAgentNotesSendFailureMessage } from '@/lib/agent-session/messaging/terminal/active-agent-note-send-result'
+import type { StructuredPromptDeliveryResult } from '@/lib/agent-session/launch/structured-agent-session-launch-callers'
 import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
 import { showClientCreationActionError } from '@/lib/workspace/creation/surface-policy/client-creation-action-error'
 import {
@@ -130,6 +135,28 @@ function isPairedHostTerminalStart(worktreeId: string, start: NewChatStart): boo
   )
 }
 
+// The host took the first message; a refusal nothing has told yet says why once, as the tab bar's launch menu does.
+async function tookPrompt(
+  agent: TuiAgent,
+  delivery: Promise<StructuredPromptDeliveryResult>
+): Promise<boolean> {
+  const { delivered, failure } = await newAgentPromptOutcome({ delivery })
+  if (failure) {
+    toast.error(
+      translate('auto.store.slices.ui.53883b7bc3', "Couldn't send to {{value0}}", {
+        value0: getAgentLabel(agent)
+      }),
+      {
+        description: activeAgentNotesSendFailureMessage(failure.status, {
+          explicitTarget: true,
+          code: failure.code
+        })
+      }
+    )
+  }
+  return delivered
+}
+
 async function startInWorkspace(
   worktreeId: string,
   start: NewChatStart,
@@ -163,21 +190,23 @@ async function startInWorkspace(
     return { launched: true }
   }
   const completion = 'terminalCompletion' in result ? await result.terminalCompletion : undefined
-  const launched = start.prompt
-    ? await agentLaunchPromptOwnership(result.promptDeliveryResult)
-    : !completion || completion.outcome.status === 'created'
+  const launched =
+    start.prompt && result.promptDeliveryResult
+      ? await tookPrompt(start.agent, result.promptDeliveryResult)
+      : !completion || completion.outcome.status === 'created'
   return { launched, ...(completion?.tabId ? { tabId: completion.tabId } : {}) }
 }
 
 function pageShown(): string {
-  const { activeView, activeWorktreeId } = useAppStore.getState()
-  return `${useNewChatRequest.getState().seq} ${activeView} ${activeWorktreeId ?? ''}`
+  const { activeView, activeWorktreeId, activePendingCreationId } = useAppStore.getState()
+  return `${useNewChatRequest.getState().seq} ${activeView} ${activeWorktreeId ?? ''} ${activePendingCreationId ?? ''}`
 }
 
 export async function startNewChatHere(
   workspace: WorkspaceRef,
   start: NewChatStart,
-  activate: boolean
+  activate: boolean,
+  senderShown: () => boolean = () => true
 ): Promise<boolean> {
   const focusIntent = captureNativeChatComposerFocusIntent()
   const { worktreeId } = workspace
@@ -193,7 +222,7 @@ export async function startNewChatHere(
     !opensWorkspaceOnlyIfHostAccepts,
     focusIntent
   )
-  const userStayed = pageShown() === pageAtSend
+  const userStayed = pageShown() === pageAtSend && senderShown()
   if (
     launched &&
     opensWorkspaceOnlyIfHostAccepts &&
@@ -235,12 +264,13 @@ export async function launchInWorkspace(
   workspace: WorkspaceRef,
   repoId: string,
   launch: NewChatLaunch,
-  activate = true
+  activate = true,
+  senderShown?: () => boolean
 ): Promise<boolean> {
   const start = toStart(launch)
   const owner = ownerWindowKeyOfWorkspace(workspace.worktreeId, workspace.hostId)
   return owner === currentWindowKey()
-    ? startNewChatHere(workspace, start, activate)
+    ? startNewChatHere(workspace, start, activate, senderShown)
     : startInOwnerWindow(workspace, repoId, owner, start, activate)
 }
 

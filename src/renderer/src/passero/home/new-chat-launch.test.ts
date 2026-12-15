@@ -16,7 +16,7 @@ function firstMessage(surface: 'chat' | 'terminal', prompt: string): NewChatStar
   return { kind: 'agent', agent: 'pi', surface, prompt, executionHostId: undefined, inputs: {} }
 }
 
-it('starts a paired chat sent without a first message', async () => {
+it('starts a paired chat without a first message whose result is host-published with no terminal completion', async () => {
   launch.outcome = { surface: { kind: 'host-published' } }
   expect(await startNewChatHere(WORKSPACE, firstMessage('chat', ''), false)).toBe(true)
 })
