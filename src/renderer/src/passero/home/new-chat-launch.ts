@@ -4,7 +4,7 @@ import { resumeEphemeralVmWorkspace } from '@/lib/workspace/activation/sidebar-w
 import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab'
 import { captureNativeChatComposerFocusIntent } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { createNewTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-create'
-import { resolveTerminalWorktreeRoute } from '@/lib/workspace/ownership/terminal-worktree-route'
+import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment'
 import { createWebRuntimeSessionTerminalOnHost } from '@/runtime/hosted-terminals/creation/web-runtime-terminal-creation'
 import { agentLaunchPromptOwnership } from '@/lib/agent-session/launch/prompt/new-agent-prompt-outcome'
@@ -95,12 +95,12 @@ async function startTerminal(
   command: string,
   activate: boolean
 ): Promise<boolean> {
-  const route = resolveTerminalWorktreeRoute(useAppStore.getState(), worktreeId)
-  if (route && isWebRuntimeSessionActive(route.runtimeEnvironmentId)) {
+  const environmentId = runtimeEnvironmentIdOrLocalUnlessTwin(useAppStore.getState(), worktreeId)
+  if (isWebRuntimeSessionActive(environmentId)) {
     const outcome = await createWebRuntimeSessionTerminalOnHost(
       {
         worktreeId,
-        environmentId: route.runtimeEnvironmentId,
+        environmentId,
         ...(command ? { command } : {}),
         activate,
         selectWorktree: activate
