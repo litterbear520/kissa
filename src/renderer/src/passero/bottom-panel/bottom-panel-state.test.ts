@@ -9,7 +9,6 @@ import {
   type TabsDrawnFromMain
 } from '@/store/slices/tabs/tabs-drawn-from-main.test-fixture'
 
-// Main's layout model answers layout commands and terminal creation, and draws its frames back.
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) => {
   const { runtimeRpcClientWithLayoutApply } =
     await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture')
@@ -85,7 +84,6 @@ afterEach(() => {
   useAppStore.setState({ ...useAppStore.getInitialState(), remoteBrowserPageHandlesByPageId }, true)
 })
 
-/** Each tab group in the layout with its tabs, in layout order. */
 function groupsAndTabs(): Record<string, string[]> {
   const state = useAppStore.getState()
   const layout = state.layoutByWorktree[WT]
@@ -109,7 +107,6 @@ function hiddenGroupIds(): string[] {
   return key ? key.split(' ') : []
 }
 
-/** A main area with one terminal, then Ctrl+`: the panel opens below it with its own terminal. */
 async function openFirstPanel(): Promise<{ mainGroupId: string; panelGroupId: string }> {
   useAppStore.getState().createTab(WT)
   await main!.settle()

@@ -16,7 +16,6 @@ import { getTerminalContent } from '../terminal/layout/terminal-pane-identity'
 import { createSeededTestRepo } from '../workspaces/repository-fixtures/seeded-test-repo'
 import { cleanupTestRepository } from '../global-teardown'
 
-// Writes its working folder once, then counts in a file and on screen until stopped.
 const TICKER = `const fs = require('node:fs')
 const out = process.argv[2]
 fs.writeFileSync(out + '.cwd', process.cwd())
