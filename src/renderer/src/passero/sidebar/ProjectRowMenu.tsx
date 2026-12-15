@@ -26,7 +26,7 @@ import {
   getProjectHeaderWindowEntries,
   type ResolvedProjectWindowEntry
 } from '@/components/sidebar/worktree-list/rows/RepoHeaderWindowMenuItems'
-import { newChatEntriesShown, openNewChat } from '@/passero/home/new-chat-target'
+import { newChatEntriesShown, openNewChat, projectRefOf } from '@/passero/home/new-chat-target'
 import { ProjectFolderIcon } from './ProjectFolderIcon'
 import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
@@ -98,7 +98,9 @@ function ProjectRowLeadingItems({
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
       {newChatEntriesShown() ? (
-        <DropdownMenuItem onSelect={() => openNewChat({ kind: 'project', repoId: repo.id })}>
+        <DropdownMenuItem
+          onSelect={() => openNewChat({ kind: 'project', project: projectRefOf(repo) })}
+        >
           <SquarePen className="size-3.5" />
           {t('passero.sidebar.newChat', 'New chat')}
         </DropdownMenuItem>

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
@@ -12,17 +12,20 @@ import {
 } from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
 import { useAgentDetectionTargetForWorktree } from '@/lib/agent-session/launch/inventory/useAgentDetectionTarget'
 import { useComposerState } from '@/hooks/useComposerState'
-import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
 import { pickGreeting } from './greeting'
-import { whenWorkspaceCreated } from './created-workspaces'
+import { claimNextCreation, whenWorkspaceCreated, type CreationClaim } from './created-workspaces'
 import {
+  findProject,
   projectChatPlace,
-  projectChatWorkspaceId,
+  projectChatWorkspace,
   resolveNewChatPlace,
   useNewChatRequest,
   type NewChatLocation,
   type NewChatPlace,
-  type NewChatTarget
+  type NewChatTarget,
+  type ProjectRef,
+  type WorkspaceRef
 } from './new-chat-target'
 import {
   launchInWorkspace,
@@ -56,19 +59,17 @@ function Greeting(): React.JSX.Element {
 }
 
 function WorkspaceDraft({
-  worktreeId,
+  workspace,
+  repoId,
   choices
 }: {
-  worktreeId: string
+  workspace: WorkspaceRef
+  repoId: string
   choices: DraftChoices
 }): React.JSX.Element {
+  const { worktreeId, hostId } = workspace
   const detectionTarget = useAgentDetectionTargetForWorktree(worktreeId)
   const model = useNewTabAgentMenuRows(worktreeId, true, detectionTarget)
-  const hostId = useAppStore((state) => {
-    const worktree = state.getKnownWorktreeById(worktreeId)
-    const repo = state.repos.find((candidate) => candidate.id === worktree?.repoId)
-    return worktree?.hostId ?? (repo ? getRepoExecutionHostId(repo) : undefined)
-  })
   return (
     <NewChatComposer
       model={model}
@@ -84,8 +85,8 @@ function WorkspaceDraft({
           <WorkspaceHostChip hostId={hostId} />
         </>
       }
-      launch={(launch) => launchInWorkspace(worktreeId, launch)}
-      onPlusAction={(action) => void runPlusAction(worktreeId, action)}
+      launch={(launch) => launchInWorkspace(workspace, repoId, launch)}
+      onPlusAction={(action) => void runPlusAction(workspace, action)}
       plusDisabled={{ browser: false, changes: false }}
     />
   )
@@ -95,17 +96,27 @@ const NEVER_CANCELLED = (): boolean => false
 
 // The composer's note never reaches the agent, so the workspace is created empty and the launch runs there afterwards.
 function NewWorkspaceDraft({
-  repoId,
+  project,
   choices
 }: {
-  repoId: string
+  project: ProjectRef
   choices: DraftChoices
 }): React.JSX.Element {
+  const { repoId } = project
+  const claim = useRef<CreationClaim | null>(null)
+  const [initialWorkspaceTarget] = useState(() => {
+    const { repos, projectHostSetups } = useAppStore.getState()
+    const repo = findProject({ repos }, project)
+    const hint = repo ? getRepoWorkspaceCreationTargetHint(repo, projectHostSetups) : undefined
+    return hint && (projectHostSetups.length === 0 || hint.projectHostSetupId) ? hint : undefined
+  })
   const { cardProps, submitQuick, createDisabled } = useComposerState({
     initialRepoId: repoId,
+    ...(initialWorkspaceTarget ? { initialWorkspaceTarget } : {}),
     persistDraft: false,
     telemetrySource: 'unknown',
-    isSubmissionCancelled: NEVER_CANCELLED
+    isSubmissionCancelled: NEVER_CANCELLED,
+    onCreated: () => claim.current?.onCreated()
   })
   const agentRows = cardProps.agentRows ?? null
   const observation = useAgentMenuObservation(
@@ -114,29 +125,32 @@ function NewWorkspaceDraft({
     agentRows?.detectionTarget
   )
   const sourceWorktreeId = useAppStore(
-    (state) => projectChatWorkspaceId(state, repoId) ?? undefined
+    (state) => projectChatWorkspace(state, project)?.worktreeId ?? undefined
   )
   const submitLatest = useLatestHandler(submitQuick)
 
-  const launch = (request: NewChatLaunch): Promise<boolean> => {
-    const before = new Set(Object.keys(useAppStore.getState().pendingWorktreeCreations))
-    return submitLatest(null, { setupOnly: true }).then(() => {
-      const creationId = Object.keys(useAppStore.getState().pendingWorktreeCreations).find(
-        (id) => !before.has(id)
-      )
-      if (!creationId) {
-        // The quick create stopped before creating (e.g. a setup script that asks first); its window can ask.
-        useAppStore.getState().openModal('new-workspace-composer', {
-          initialRepoId: repoId,
-          telemetrySource: 'unknown'
-        })
-        return false
-      }
-      whenWorkspaceCreated(creationId, (worktreeId, inView) => {
-        void launchInWorkspace(worktreeId, request, inView)
+  const launch = async (request: NewChatLaunch): Promise<boolean> => {
+    const current = claimNextCreation()
+    claim.current = current
+    let creationId: string | null = null
+    try {
+      await submitLatest(null, { setupOnly: true })
+    } finally {
+      claim.current = null
+      creationId = current.finish()
+    }
+    if (!creationId) {
+      // The quick create stopped before creating (e.g. a setup script that asks first); its window can ask.
+      useAppStore.getState().openModal('new-workspace-composer', {
+        initialRepoId: repoId,
+        telemetrySource: 'unknown'
       })
-      return true
+      return false
+    }
+    whenWorkspaceCreated(creationId, (workspace, inView) => {
+      void launchInWorkspace(workspace, repoId, request, inView)
     })
+    return true
   }
 
   const hostOptions = useMemo(
@@ -181,37 +195,30 @@ function NewWorkspaceDraft({
 }
 
 export function NewChatSurface({ target }: { target: NewChatTarget }): React.JSX.Element {
-  const targetRepoId = useAppStore((state) => resolveNewChatPlace(state, target).repoId)
-  const targetWorktreeId = useAppStore((state) => {
-    const { location } = resolveNewChatPlace(state, target)
-    return location.kind === 'workspace' ? location.worktreeId : null
-  })
+  // A string key keeps the selector's result stable; the place itself is plain ids.
+  const resolvedKey = useAppStore((state) => JSON.stringify(resolveNewChatPlace(state, target)))
+  const resolved = useMemo(() => JSON.parse(resolvedKey) as NewChatPlace, [resolvedKey])
   const [chosen, setChosen] = useState<NewChatPlace | null>(null)
   const [mode, setMode] = useState<NewChatMode>({ kind: 'chat' })
   const [pick, setPick] = useState<AgentPick>()
 
-  const { repoId, location } = chosen ?? {
-    repoId: targetRepoId,
-    location: targetWorktreeId
-      ? { kind: 'workspace' as const, worktreeId: targetWorktreeId }
-      : { kind: 'new-workspace' as const }
-  }
+  const { project, location } = chosen ?? resolved
   // A folder workspace's id is not a project: it can neither switch project nor add a workspace.
-  const repoKnown = useAppStore((state) => state.repos.some((repo) => repo.id === repoId))
+  const projectKnown = useAppStore((state) => project !== null && !!findProject(state, project))
   const placeChips = (
     <>
-      {repoId === null || repoKnown ? (
+      {project === null || projectKnown ? (
         <ProjectChip
-          repoId={repoId}
+          project={project}
           onChange={(next) => setChosen(projectChatPlace(useAppStore.getState(), next))}
         />
       ) : null}
-      {repoId ? (
+      {project ? (
         <LocationChip
-          repoId={repoId}
-          allowNew={repoKnown}
+          project={project}
+          allowNew={projectKnown}
           location={location}
-          onChange={(next: NewChatLocation) => setChosen({ repoId, location: next })}
+          onChange={(next: NewChatLocation) => setChosen({ project, location: next })}
         />
       ) : null}
     </>
@@ -228,14 +235,19 @@ export function NewChatSurface({ target }: { target: NewChatTarget }): React.JSX
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-8 pt-6 pb-36 scrollbar-sleek">
       <div className="flex w-full max-w-[720px] flex-col">
         <Greeting />
-        {repoId && location.kind === 'workspace' ? (
+        {project && location.kind === 'workspace' ? (
           <WorkspaceDraft
-            key={location.worktreeId}
-            worktreeId={location.worktreeId}
+            key={`${location.workspace.hostId}:${location.workspace.worktreeId}`}
+            workspace={location.workspace}
+            repoId={project.repoId}
             choices={choices}
           />
-        ) : repoId ? (
-          <NewWorkspaceDraft key={repoId} repoId={repoId} choices={choices} />
+        ) : project ? (
+          <NewWorkspaceDraft
+            key={`${project.hostId}:${project.repoId}`}
+            project={project}
+            choices={choices}
+          />
         ) : (
           <div className="flex items-center gap-1 px-1">{placeChips}</div>
         )}

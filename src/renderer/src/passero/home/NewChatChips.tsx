@@ -21,13 +21,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
+import { useShallow } from '@/store/shallow'
 import { getTranslatedExecutionHostLabel } from '@/runtime/hosts/display/execution-host-label'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
-import type { NewChatLocation } from './new-chat-target'
+import {
+  findProject,
+  projectRefOf,
+  projectWorkspaces,
+  type NewChatLocation,
+  type ProjectRef
+} from './new-chat-target'
 
 const ICON = 'size-3.5'
 
@@ -55,12 +61,15 @@ function Chip({
 const checked = (on: boolean, className?: string): ReactNode =>
   on ? <Check className={cn('ml-auto size-3.5', className)} /> : null
 
+const sameProject = (a: ProjectRef | null, b: ProjectRef): boolean =>
+  a !== null && a.repoId === b.repoId && a.hostId === b.hostId
+
 export function ProjectChip({
-  repoId,
+  project,
   onChange
 }: {
-  repoId: string | null
-  onChange: (repoId: string) => void
+  project: ProjectRef | null
+  onChange: (project: ProjectRef) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const repos = useAppStore((state) => state.repos)
@@ -74,18 +83,25 @@ export function ProjectChip({
       </Button>
     )
   }
-  const current = repos.find((repo) => repo.id === repoId)
+  const current = project ? findProject({ repos }, project) : undefined
   return (
     <DropdownMenu modal={false}>
       <Chip icon={<Folder className={ICON} />} label={current?.displayName ?? addLabel} />
       <DropdownMenuContent align="start" className="w-60">
-        {repos.map((repo) => (
-          <DropdownMenuItem key={repo.id} onSelect={() => onChange(repo.id)}>
-            <Folder />
-            <span className="truncate">{repo.displayName}</span>
-            {checked(repo.id === repoId)}
-          </DropdownMenuItem>
-        ))}
+        {repos.map((repo) => {
+          const ref = projectRefOf(repo)
+          return (
+            <DropdownMenuItem key={`${ref.hostId}:${ref.repoId}`} onSelect={() => onChange(ref)}>
+              <Folder />
+              <span className="truncate">{repo.displayName}</span>
+              {/* The same project on two hosts keeps one name; the host icon tells them apart. */}
+              {repos.some((other) => other !== repo && other.id === repo.id)
+                ? hostIcon(ref.hostId)
+                : null}
+              {checked(sameProject(project, ref))}
+            </DropdownMenuItem>
+          )
+        })}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={addProject}>
           <FolderPlus />
@@ -97,28 +113,29 @@ export function ProjectChip({
 }
 
 export function LocationChip({
-  repoId,
+  project,
   allowNew,
   location,
   onChange
 }: {
-  repoId: string
+  project: ProjectRef
   allowNew: boolean
   location: NewChatLocation
   onChange: (location: NewChatLocation) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const worktrees = useAppStore((state) => selectWorktreesByRepo(state)[repoId])
+  const worktrees = useAppStore(useShallow((state) => projectWorkspaces(state, project)))
   const fixedName = useAppStore((state) =>
     location.kind === 'workspace'
-      ? state.getKnownWorktreeById(location.worktreeId)?.displayName
+      ? state.getKnownWorktreeById(location.workspace.worktreeId, location.workspace.hostId)
+          ?.displayName
       : undefined
   )
   const newLabel = t('passero.home.newWorkspace', 'New workspace')
   const isNew = location.kind === 'new-workspace'
   const current =
     location.kind === 'workspace'
-      ? worktrees?.find((worktree) => worktree.id === location.worktreeId)
+      ? worktrees.find((worktree) => worktree.id === location.workspace.worktreeId)
       : undefined
   if (!allowNew) {
     return (
@@ -142,20 +159,25 @@ export function LocationChip({
         accent={isNew}
       />
       <DropdownMenuContent align="start" className="w-64">
-        {(worktrees ?? []).map((worktree) => (
+        {worktrees.map((worktree) => (
           <DropdownMenuItem
             key={worktree.id}
-            onSelect={() => onChange({ kind: 'workspace', worktreeId: worktree.id })}
+            onSelect={() =>
+              onChange({
+                kind: 'workspace',
+                workspace: { worktreeId: worktree.id, hostId: project.hostId }
+              })
+            }
           >
             <GitBranch />
             <span className="truncate">{worktree.displayName}</span>
             {checked(
-              location.kind === 'workspace' && location.worktreeId === worktree.id,
+              location.kind === 'workspace' && location.workspace.worktreeId === worktree.id,
               'text-primary'
             )}
           </DropdownMenuItem>
         ))}
-        {worktrees?.length ? <DropdownMenuSeparator /> : null}
+        {worktrees.length ? <DropdownMenuSeparator /> : null}
         <DropdownMenuItem onSelect={() => onChange({ kind: 'new-workspace' })}>
           <Plus />
           {newLabel}

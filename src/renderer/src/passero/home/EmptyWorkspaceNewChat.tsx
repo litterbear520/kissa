@@ -1,8 +1,9 @@
-import { Suspense } from 'react'
+import { Suspense, useMemo } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useAppStore } from '@/store'
 import { isBotPage } from '@/components/bots/bot-workspace'
 import { passeroKeepsEmptyWorkspaces } from './empty-workspace-policy'
+import { workspaceHostOf, type NewChatTarget } from './new-chat-target'
 import { isFloatingWorkspaceId } from '../../../../shared/workspace/identity/floating-workspace-worktree'
 
 const NewChatSurface = lazy(() =>
@@ -21,6 +22,11 @@ export function EmptyWorkspaceNewChat({
       (state.groupsByWorktree[worktreeId] ?? []).find((group) => group.id === groupId)?.tabOrder
         .length === 0
   )
+  const hostId = useAppStore((state) => workspaceHostOf(state, worktreeId))
+  const target = useMemo<NewChatTarget>(
+    () => ({ kind: 'workspace', workspace: { worktreeId, hostId } }),
+    [worktreeId, hostId]
+  )
   if (
     !empty ||
     !passeroKeepsEmptyWorkspaces() ||
@@ -32,7 +38,7 @@ export function EmptyWorkspaceNewChat({
   return (
     <div className="absolute inset-0 flex flex-col bg-background">
       <Suspense fallback={null}>
-        <NewChatSurface target={{ kind: 'workspace', worktreeId }} />
+        <NewChatSurface target={target} />
       </Suspense>
     </div>
   )

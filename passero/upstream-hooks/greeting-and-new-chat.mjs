@@ -38,16 +38,6 @@ export const HOOKS = [
       "Keep upstream's version, then OR keybindingMatchesAction('chat.new', input, platform, keybindings) onto what matchesGuestTabShortcut returns."
   },
   {
-    file: 'src/renderer/src/lib/workspace/creation/worktree-creation-flow-execute.ts',
-    contains: [
-      "import { notifyPasseroWorkspaceCreated } from '@/passero/home/created-workspaces'",
-      'notifyPasseroWorkspaceCreated(creationId, worktree.id, shouldActivateOnCompletion)'
-    ],
-    why: "Tells the new chat page that the workspace it asked for exists, with its id and whether the user is still looking at it, so the page's first message or command starts there. Cancelled and failed creations never reach this line, nor does a workspace that another window owns: that window opens it.",
-    onConflict:
-      "Keep upstream's version, then call notifyPasseroWorkspaceCreated(creationId, <created worktree id>, <whether completion activates it>) after the success path's completeWorktreeCreation."
-  },
-  {
     file: 'src/renderer/src/store/slices/tabs/tabs-empty-workspace.ts',
     contains: [
       "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",

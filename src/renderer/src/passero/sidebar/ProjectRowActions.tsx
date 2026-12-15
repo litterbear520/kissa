@@ -11,7 +11,7 @@ import {
   handleRepoHeaderActionPointerDown,
   stopRepoHeaderKeyboardToggle
 } from '@/components/sidebar/worktree-list/rows/header-event-guards'
-import { newChatEntriesShown, openNewChat } from '@/passero/home/new-chat-target'
+import { newChatEntriesShown, openNewChat, projectRefOf } from '@/passero/home/new-chat-target'
 import {
   ProjectRowMenuContent,
   useProjectRowMenu,
@@ -41,7 +41,7 @@ export const ProjectRowActions = React.memo(function ProjectRowActions(): React.
               onClick={(event) => {
                 event.preventDefault()
                 event.stopPropagation()
-                openNewChat({ kind: 'project', repoId: props.repo.id })
+                openNewChat({ kind: 'project', project: projectRefOf(props.repo) })
               }}
             >
               <SquarePen className="size-3.5" />

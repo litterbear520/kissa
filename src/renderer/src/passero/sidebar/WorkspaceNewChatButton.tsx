@@ -4,7 +4,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { WorktreeCardController } from '@/components/sidebar/workspace-card/controller/use-worktree-card-controller'
-import { newChatEntriesShown, openNewChat } from '@/passero/home/new-chat-target'
+import { useAppStore } from '@/store'
+import { newChatEntriesShown, openNewChat, workspaceHostOf } from '@/passero/home/new-chat-target'
 
 export function WorkspaceNewChatButton({
   card
@@ -27,7 +28,14 @@ export function WorkspaceNewChatButton({
           onClick={(event) => {
             event.preventDefault()
             event.stopPropagation()
-            openNewChat({ kind: 'workspace', worktreeId: card.worktree.id })
+            const { id, hostId } = card.worktree
+            openNewChat({
+              kind: 'workspace',
+              workspace: {
+                worktreeId: id,
+                hostId: workspaceHostOf(useAppStore.getState(), id, hostId)
+              }
+            })
           }}
           className={cn(
             'inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors',
