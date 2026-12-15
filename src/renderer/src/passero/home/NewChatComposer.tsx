@@ -94,10 +94,6 @@ function readPrompt(entry: AgentPickerEntry): string {
   return readNativeChatComposerDraft(agentLaunchPromptScopeKey(entry)).text
 }
 
-function writePrompt(entry: AgentPickerEntry, text: string): void {
-  writeLaunchPrompt(agentLaunchPromptScopeKey(entry), text)
-}
-
 const CHIP_ICON = 'size-3.5'
 
 export function NewChatComposer({
@@ -188,7 +184,7 @@ export function NewChatComposer({
     if (nextMode.kind === 'terminal') {
       setCommand(text)
       if (mode.kind !== 'terminal') {
-        writePrompt(entry, '')
+        writeLaunchPrompt(promptScope, '')
       }
     } else {
       const next = promptEntry(nextAgent, rows, filesWorktreeId, executionHostId)
@@ -196,10 +192,10 @@ export function NewChatComposer({
       // Another launcher's unsent prompt for that agent is kept; this text then stays with its own.
       const carries = Boolean(text) && !readPrompt(next)
       if ((moves || mode.kind === 'terminal') && carries) {
-        writePrompt(next, text)
+        writeLaunchPrompt(agentLaunchPromptScopeKey(next), text)
       }
       if (moves && mode.kind !== 'terminal' && carries) {
-        writePrompt(entry, '')
+        writeLaunchPrompt(promptScope, '')
       }
     }
     if (nextPick) {
