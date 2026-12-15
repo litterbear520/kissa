@@ -79,7 +79,6 @@ function leaveDetails(): void {
   useDetailsStore.setState({ open: false })
 }
 
-/** The Details button: closes the slot when Details shows, otherwise shows Details in it. */
 export function pressDetailsButton(shown: boolean): void {
   if (shown) {
     appStoreActions.setRightSidebarOpen(false)
@@ -117,7 +116,6 @@ export function installDetailsRouting(): () => void {
   )
 }
 
-/** A workspace page, where Details can stand in for the right sidebar; not a bot or bot group page, or creation. */
 export function useDetailsWorkspaceShown(): boolean {
   const ownerId = useAppStore(selectRightSidebarOwnerWorktreeId)
   const bot = useBotForWorkspace(ownerId)
@@ -138,7 +136,6 @@ export function useDetailsShown(): boolean {
   return workspaceShown && sidebarOpen && open
 }
 
-/** The open sidebar's toggle: leaves Details for the sidebar's tabs, otherwise toggles as before. */
 export function useRightSidebarToggleLeavingDetails(): () => void {
   const shown = useDetailsShown()
   return useCallback(() => {

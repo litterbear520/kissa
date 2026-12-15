@@ -6,7 +6,6 @@ import {
 import { usePinnedChecksPanelHostTarget } from '@/lib/source-control/review/pull-request-tab'
 import { appStoreActions } from '@/store/actions'
 
-/** The Checks panel itself, pinned to the workspace as the PR tab pins it. */
 export default function DetailsChecksBody({
   worktreeId
 }: {

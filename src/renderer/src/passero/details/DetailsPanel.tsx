@@ -179,7 +179,6 @@ function DetailsSections({ worktree }: { worktree: Worktree }): React.JSX.Elemen
   )
 }
 
-/** Passero's Details, docked in the right sidebar's slot. */
 export function DetailsPanel(): React.JSX.Element | null {
   const worktree = useActiveWorktree()
   if (!worktree) {

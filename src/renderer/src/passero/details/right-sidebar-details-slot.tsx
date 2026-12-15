@@ -12,7 +12,6 @@ const DetailsPanel = lazy(() =>
   import('./DetailsPanel').then((module) => ({ default: module.DetailsPanel }))
 )
 
-/** The open sidebar's right-hand buttons: Details, then the sidebar toggle. */
 export function RightSidebarSlotButtons({
   toggle
 }: {
@@ -30,7 +29,6 @@ export function RightSidebarSlotButtons({
   )
 }
 
-/** Where the closed sidebar's toggle sits: Details just left of it on a workspace page. */
 export function RightSidebarSlotToggle(): React.JSX.Element {
   const workspaceShown = useDetailsWorkspaceShown()
   return (
@@ -61,7 +59,6 @@ export function DetailsSlot({
   )
 }
 
-/** The slot's top row while Details shows: no tabs, only Details and the toggle (side layout: a title too). */
 export function DetailsSlotHeader({
   side,
   buttons

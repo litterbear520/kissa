@@ -7,7 +7,6 @@ import { toggleDetailsSection, useDetailsStore, type DetailsSection } from './de
 const ROW_CLASS_NAME =
   'group/details-row flex min-h-[30px] min-w-0 items-center gap-2.5 rounded-md px-1 text-[13px] text-foreground'
 
-/** An icon and a value, with no name column. */
 export function DetailsRow({
   icon,
   title,
@@ -92,7 +91,6 @@ export function DetailsTrayFrame({ children }: { children: React.ReactNode }): R
   )
 }
 
-/** Passero's own lists show three rows, then Show more / Show less. */
 export function ShowMoreList({ rows }: { rows: React.ReactNode[] }): React.JSX.Element | null {
   const t = useTranslate()
   const [all, setAll] = useState(false)
@@ -117,7 +115,6 @@ export function ShowMoreList({ rows }: { rows: React.ReactNode[] }): React.JSX.E
   )
 }
 
-/** One row ("Name ›" and a short value) that expands in place; expanded state persists. */
 export function DetailsSectionRow({
   section,
   title,
