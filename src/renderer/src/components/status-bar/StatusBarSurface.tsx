@@ -113,7 +113,7 @@ export function StatusBarSurface({
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    className="relative inline-flex size-5 cursor-pointer items-center justify-center rounded border border-border bg-secondary text-secondary-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+                    className="relative inline-flex size-5 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
                     aria-label={
                       showFloatingWorkspaceAttentionDot
                         ? t(
@@ -129,11 +129,10 @@ export function StatusBarSurface({
                   >
                     <PanelsTopLeft className="size-3.5" />
                     {showFloatingWorkspaceAttentionDot ? (
-                      // Why: amber = Orca's "needs attention" convention; ring matches the fill so the dot reads on the icon.
                       <span
                         aria-hidden
                         data-floating-terminal-attention
-                        className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-amber-500 ring-1 ring-secondary"
+                        className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-status-warning-text ring-1 ring-shell-frame"
                       />
                     ) : null}
                   </button>
