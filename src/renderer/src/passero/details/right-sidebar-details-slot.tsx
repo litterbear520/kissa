@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react'
+import React, { Suspense, useLayoutEffect } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { RightSidebarToggle } from '@/app-shell/chrome/RightSidebarToggle'
@@ -29,8 +29,23 @@ export function RightSidebarSlotButtons({
   )
 }
 
-export function RightSidebarSlotToggle(): React.JSX.Element {
+export function RightSidebarSlotToggle({
+  reservesTabStripWidth = false
+}: {
+  reservesTabStripWidth?: boolean
+}): React.JSX.Element {
   const workspaceShown = useDetailsWorkspaceShown()
+  // Floating over the tab strip, whose right spacer is sized for the toggle alone.
+  useLayoutEffect(() => {
+    if (!reservesTabStripWidth || !workspaceShown) {
+      return
+    }
+    const root = document.documentElement.style
+    root.setProperty('--passero-details-button-width', '32px')
+    return () => {
+      root.removeProperty('--passero-details-button-width')
+    }
+  }, [reservesTabStripWidth, workspaceShown])
   return (
     <>
       {workspaceShown ? <DetailsButton /> : null}
@@ -39,7 +54,7 @@ export function RightSidebarSlotToggle(): React.JSX.Element {
   )
 }
 
-/** Details takes the panel space; the sidebar's panels stay mounted underneath, as they do across tabs. */
+// The sidebar's panels unmount under Details as they do when it closes, so they stop polling and watching.
 export function DetailsSlot({
   shown,
   children
@@ -47,15 +62,12 @@ export function DetailsSlot({
   shown: boolean
   children: React.ReactNode
 }): React.JSX.Element {
-  return (
-    <>
-      <div className={shown ? 'hidden' : 'contents'}>{children}</div>
-      {shown ? (
-        <Suspense fallback={null}>
-          <DetailsPanel />
-        </Suspense>
-      ) : null}
-    </>
+  return shown ? (
+    <Suspense fallback={null}>
+      <DetailsPanel />
+    </Suspense>
+  ) : (
+    <>{children}</>
   )
 }
 

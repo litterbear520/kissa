@@ -307,7 +307,7 @@ export function AppWorkspaceShell(props: {
                       } as React.CSSProperties
                     }
                   >
-                    <RightSidebarSlotToggle />
+                    <RightSidebarSlotToggle reservesTabStripWidth />
                   </div>
                 )}
                 <div

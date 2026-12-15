@@ -88,9 +88,21 @@ export function pressDetailsButton(shown: boolean): void {
   appStoreActions.setRightSidebarOpen(true)
 }
 
+// Two frames: the panel may mount (lazily) in the same commit that shows it.
+function revealDetailsSection(section: DetailsSection): void {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() =>
+      document
+        .querySelector(`[data-details-section="${section}"]`)
+        ?.scrollIntoView({ block: 'nearest' })
+    )
+  )
+}
+
 function applyDetailsRouteStep(step: DetailsRouteStep): void {
   if (step.expand) {
     expandDetailsSection(step.expand)
+    revealDetailsSection(step.expand)
   }
   if (useDetailsStore.getState().open !== step.open) {
     useDetailsStore.setState({ open: step.open })

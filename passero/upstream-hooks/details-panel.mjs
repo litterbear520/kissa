@@ -24,7 +24,7 @@ export const HOOKS = [
       "{activityBarPosition === 'top' && hasDesktopWindowChrome && !detailsShown ? (",
       '<DetailsSlot shown={detailsShown}>{shownPluginPanel ? null : panelContent}</DetailsSlot>'
     ],
-    why: "Details docks in the right sidebar's slot (src/renderer/src/passero/details/). While it shows, its panel takes the panel space (the sidebar's panels stay mounted, hidden), plugin panels hide, the top row holds only Details and the toggle with no tabs or More, and no side icon is active. The toggle then leaves Details for the tabs. The right-hand buttons are Details then the toggle wherever the sidebar puts its close button.",
+    why: "Details docks in the right sidebar's slot (src/renderer/src/passero/details/). While it shows, its panel takes the panel space (the sidebar's panels unmount, as when the sidebar closes), plugin panels hide, the top row holds only Details and the toggle with no tabs or More, and no side icon is active. The toggle then leaves Details for the tabs. The right-hand buttons are Details then the toggle wherever the sidebar puts its close button.",
     onConflict:
       "Keep upstream's version, then: read useDetailsShown() into detailsShown and swap toggleRightSidebar for useRightSidebarToggleLeavingDetails(); add !detailsShown to showsPanels, to the side icons' active and to the card-strip RightSidebarTopActivityBar condition; rename the toggle Tooltip element to toggleButton and set closeButton to <RightSidebarSlotButtons toggle={toggleButton} />; render DetailsSlotHeader instead of the top bar or side header while detailsShown; wrap the panel content expression in DetailsSlot."
   },
@@ -43,12 +43,21 @@ export const HOOKS = [
     file: 'src/renderer/src/app-shell/AppWorkspaceShell.tsx',
     contains: [
       "import { RightSidebarSlotToggle } from '@/passero/details/right-sidebar-details-slot'",
-      '<RightSidebarSlotToggle />'
+      '<RightSidebarSlotToggle reservesTabStripWidth />'
     ],
     absent: ['<RightSidebarToggle />'],
-    why: "The floating toggle for the closed sidebar gets the Details button just left of it, as the titlebar's does.",
+    why: "The floating toggle for the closed sidebar gets the Details button just left of it, as the titlebar's does. reservesTabStripWidth sets --passero-details-button-width while the button shows, so the tab strip's right spacer leaves room for it.",
     onConflict:
-      "Keep upstream's version, then render RightSidebarSlotToggle where upstream renders the floating RightSidebarToggle, and import it instead."
+      "Keep upstream's version, then render <RightSidebarSlotToggle reservesTabStripWidth /> where upstream renders the floating RightSidebarToggle, and import it instead."
+  },
+  {
+    file: 'src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx',
+    contains: [
+      "'calc(40px + var(--passero-details-button-width, 0px) + var(--window-controls-width, 0px))',"
+    ],
+    why: "The tab strip's right spacer sits under the floating right sidebar toggle. With the sidebar closed on a workspace page the Details button floats beside the toggle, so the spacer grows by its 32 px and the pane menu at the strip's end stays clickable.",
+    onConflict:
+      "Keep upstream's version, then add var(--passero-details-button-width, 0px) to RIGHT_TITLEBAR_SPACER_STYLE's width calc."
   },
   {
     file: 'src/renderer/src/i18n/locales/en.json',

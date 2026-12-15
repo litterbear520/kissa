@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useCallback, useState, useSyncExternalStore } from 'react'
 import { CalendarClock, CircleDot, FolderOpen, GitBranch, Pencil, StickyNote } from 'lucide-react'
 import {
   DropdownMenu,
@@ -21,36 +21,73 @@ import { getTranslatedExecutionHostLabel } from '@/runtime/hosts/display/executi
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
-import { useRuntimeHostDisconnected } from '@/store/slices/runtime-status/views/use-runtime-status-view'
+import { appRuntimeStatusSubscriptions } from '@/store/slices/runtime-status/views/runtime-status-owner'
+import { runtimeStatusForOverall } from '../../../../shared/remote-runtime/host-status/runtime-host-connection-state'
+import type { SshConnectionStatus } from '../../../../shared/remote-runtime/ssh/ssh-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { getReadonlyWorkspaceAttachments } from '../../../../shared/workspace-attachments/workspace-attachments'
 import { FolderClosedIcon } from '../sidebar/ProjectFolderIcon'
 import { DetailsRow, DetailsRowIconButton, ShowMoreList } from './details-rows'
 
+type HostState = 'connected' | 'connecting' | 'disconnected'
+
+const HOST_DOT_CLASS_NAME: Record<HostState, string> = {
+  connected: 'bg-status-success',
+  connecting: 'bg-status-warning',
+  disconnected: 'bg-muted-foreground'
+}
+
+function useRuntimeHostState(environmentId: string | null): HostState {
+  const subscribe = useCallback(
+    (listener: () => void) =>
+      appRuntimeStatusSubscriptions().subscribeConnection(environmentId, listener),
+    [environmentId]
+  )
+  const getSnapshot = useCallback(
+    () =>
+      runtimeStatusForOverall(appRuntimeStatusSubscriptions().getConnectionSnapshot(environmentId)),
+    [environmentId]
+  )
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
+function sshHostState(status: SshConnectionStatus | undefined): HostState {
+  if (status === 'connected') {
+    return 'connected'
+  }
+  return status === 'connecting' || status === 'reconnecting' || status === 'deploying-relay'
+    ? 'connecting'
+    : 'disconnected'
+}
+
 function HostRow({ worktreeId }: { worktreeId: string }): React.JSX.Element {
   const t = useTranslate()
   const hostId = useAppStore((s) => getExecutionHostIdForWorktree(s, worktreeId))
   const host = parseExecutionHostId(hostId)
-  const runtimeDown = useRuntimeHostDisconnected(
-    host?.kind === 'runtime' ? host.environmentId : null
+  const runtimeState = useRuntimeHostState(host?.kind === 'runtime' ? host.environmentId : null)
+  const sshStatus = useAppStore((s) =>
+    host?.kind === 'ssh' ? s.sshConnectionStates.get(host.targetId)?.status : undefined
   )
-  const sshDown = useAppStore((s) =>
-    host?.kind === 'ssh' ? s.sshConnectionStates.get(host.targetId)?.status !== 'connected' : false
-  )
-  const online = !runtimeDown && !sshDown
+  const state =
+    host?.kind === 'ssh'
+      ? sshHostState(sshStatus)
+      : host?.kind === 'runtime'
+        ? runtimeState
+        : 'connected'
+  const label = {
+    connected: t('passero.details.online', 'Online'),
+    connecting: t('auto.components.sidebar.AddRepoHostSelector.connecting', 'Connecting'),
+    disconnected: t('passero.details.offline', 'Offline')
+  }[state]
   return (
     <DetailsRow icon={<HostRowIcon hostId={hostId} className="size-[15px] shrink-0" />}>
       <span className="min-w-0 flex-1 truncate">{getTranslatedExecutionHostLabel(hostId, t)}</span>
       <span
         role="img"
-        aria-label={
-          online ? t('passero.details.online', 'Online') : t('passero.details.offline', 'Offline')
-        }
-        className={cn(
-          'size-[7px] shrink-0 rounded-full',
-          online ? 'bg-status-success' : 'bg-muted-foreground'
-        )}
+        aria-label={label}
+        title={label}
+        className={cn('size-[7px] shrink-0 rounded-full', HOST_DOT_CLASS_NAME[state])}
       />
     </DetailsRow>
   )
@@ -194,7 +231,7 @@ export function DetailsEnvironment({ worktree }: { worktree: Worktree }): React.
           const url = issue.url
           return (
             <DetailsRow
-              key={`${issue.provider}:${issue.identifier ?? issue.number}`}
+              key={issue.url ?? `${issue.provider}:${issue.identifier ?? issue.number}`}
               icon={<CircleDot size={15} />}
               onClick={
                 url ? () => void openLinkedUrlInWorkspaceBrowser(worktree.id, url) : undefined

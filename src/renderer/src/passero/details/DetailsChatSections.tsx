@@ -72,6 +72,7 @@ export function DetailsConnectorsSection(): React.JSX.Element | null {
     <DetailsSectionRow section="connectors" title={t('passero.details.connectors', 'Connectors')}>
       <DetailsTrayFrame>
         <NativeChatMcpTray
+          key={`${chat.sessionId}:${chat.agent}`}
           sessionId={chat.sessionId}
           target={chat.target}
           agent={chat.agent}

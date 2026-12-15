@@ -17,7 +17,6 @@ import type { Worktree } from '../../../../shared/worktree/types'
 import { DetailsConnectorsSection, DetailsSubagentsSection } from './DetailsChatSections'
 import { DetailsEnvironment } from './DetailsEnvironment'
 import { DetailsRow, DetailsSectionRow } from './details-rows'
-import { expandDetailsSection } from './details-state'
 
 const DetailsChecksBody = lazy(() => import('./DetailsChecksBody'))
 const PortsPanel = lazy(() => import('@/components/right-sidebar/ports/PortsPanel'))
@@ -58,17 +57,9 @@ function hasLinkedReview(worktree: Worktree): boolean {
   ].some((linked) => linked != null)
 }
 
+// A route to another tab leaves Details; Source Control commits first, then offers the PR.
 function openSourceControl(): void {
-  // A route to another tab leaves Details.
   appStoreActions.setRightSidebarTab('source-control')
-}
-
-function createPullRequest(): void {
-  // The Checks panel holds the create-PR form.
-  expandDetailsSection('checks')
-  requestAnimationFrame(() =>
-    document.querySelector('[data-details-section="checks"]')?.scrollIntoView({ block: 'start' })
-  )
 }
 
 function LineCounts({ added, removed }: { added: number; removed: number }): React.JSX.Element {
@@ -119,7 +110,7 @@ function ChangesSection({
             className="shrink-0"
             onClick={(event) => {
               event.stopPropagation()
-              createPullRequest()
+              openSourceControl()
             }}
           >
             {t('passero.details.createPullRequest', 'Create PR')}
@@ -149,7 +140,7 @@ function DetailsSections({ worktree }: { worktree: Worktree }): React.JSX.Elemen
           title={t('auto.components.right.sidebar.index.83a10e3c44', 'Checks')}
           summary={<ChecksSummary />}
         >
-          <DetailsChecksBody worktreeId={worktree.id} />
+          <DetailsChecksBody />
         </DetailsSectionRow>
       )}
       <DetailsSectionRow
