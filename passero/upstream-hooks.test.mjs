@@ -12,6 +12,7 @@ import { HOOKS as modelPicker } from './upstream-hooks/model-picker.mjs'
 import { HOOKS as greetingAndWindows } from './upstream-hooks/greeting-and-windows.mjs'
 import { HOOKS as detailsPanel } from './upstream-hooks/details-panel.mjs'
 import { HOOKS as tabBarAndStatusBar } from './upstream-hooks/tab-bar-and-status-bar.mjs'
+import { HOOKS as composer } from './upstream-hooks/composer.mjs'
 import { HOOKS as bottomTerminal } from './upstream-hooks/bottom-terminal.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
@@ -26,6 +27,7 @@ const HOOKS = [
   ...greetingAndWindows,
   ...detailsPanel,
   ...tabBarAndStatusBar,
+  ...composer,
   ...bottomTerminal
 ]
 

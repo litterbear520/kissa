@@ -11,7 +11,11 @@ import { detailsRouteStep, type DetailsRouteStep, type DetailsSection } from './
 
 export type { DetailsSection } from './details-route'
 
-type DetailsState = { open: boolean; expanded: Record<DetailsSection, boolean> }
+type DetailsState = {
+  open: boolean
+  expanded: Record<DetailsSection, boolean>
+  connectorsOpens: number
+}
 
 const EXPANDED_KEY = 'passero.details.expanded'
 const DEFAULT_EXPANDED: DetailsState['expanded'] = {
@@ -54,7 +58,8 @@ function writeExpanded(expanded: DetailsState['expanded']): void {
 
 export const useDetailsStore = create<DetailsState>()(() => ({
   open: false,
-  expanded: readExpanded()
+  expanded: readExpanded(),
+  connectorsOpens: 1
 }))
 
 function setExpanded(section: DetailsSection, value: boolean): void {
@@ -97,6 +102,13 @@ function revealDetailsSection(section: DetailsSection): void {
         ?.scrollIntoView({ block: 'nearest' })
     )
   )
+}
+
+export function openDetailsConnectors(): void {
+  expandDetailsSection('connectors')
+  useDetailsStore.setState((state) => ({ open: true, connectorsOpens: state.connectorsOpens + 1 }))
+  appStoreActions.setRightSidebarOpen(true)
+  revealDetailsSection('connectors')
 }
 
 function applyDetailsRouteStep(step: DetailsRouteStep): void {

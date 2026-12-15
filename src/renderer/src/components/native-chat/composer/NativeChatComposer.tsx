@@ -1,5 +1,6 @@
 import { NativeChatTextAttachmentScope } from '../media/text/NativeChatTextAttachments'
 import { forwardRef } from 'react'
+import { PasseroComposerChatProvider } from '@/passero/composer/ChatPlusMenu'
 import { NativeChatComposerPane } from './NativeChatComposerPane'
 import type {
   NativeChatComposerHandle,
@@ -10,7 +11,12 @@ export const NativeChatComposer = forwardRef<NativeChatComposerHandle, NativeCha
   function NativeChatComposer(props, ref): React.JSX.Element {
     return (
       <NativeChatTextAttachmentScope enabled>
-        <NativeChatComposerPane {...props} ref={ref} />
+        <PasseroComposerChatProvider
+          tabId={props.terminalTabId}
+          worktreeId={props.structuredTransport?.worktreeId}
+        >
+          <NativeChatComposerPane {...props} ref={ref} />
+        </PasseroComposerChatProvider>
       </NativeChatTextAttachmentScope>
     )
   }

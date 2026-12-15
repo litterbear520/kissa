@@ -1,15 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import {
-  ArrowUp,
-  Check,
-  ChevronDown,
-  FileDiff,
-  Globe,
-  MessageSquare,
-  Paperclip,
-  Plus,
-  SquareTerminal
-} from 'lucide-react'
+import { ArrowUp, Check, ChevronDown, MessageSquare, SquareTerminal } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { isWindowsDesktopClient } from '@/lib/files/os-open/windows-path-access'
 import { useTranslate } from '@/i18n/use-translate'
@@ -23,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { PasseroLaunchModelPicker } from '@/passero/model-picker/PasseroLaunchModelPicker'
+import { PasseroPlusMenu } from '@/passero/composer/PasseroPlusMenu'
 import {
   AgentLaunchPromptComposer,
   agentLaunchPromptScopeKey
@@ -288,50 +279,21 @@ export function NewChatComposer({
           />
         )}
         <div className="flex items-center gap-1 pt-1">
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost-muted"
-                size="icon-sm"
-                aria-label={t('passero.home.add', 'Add')}
-              >
-                <Plus />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56">
-              <DropdownMenuItem
-                disabled={mode.kind === 'terminal'}
-                onSelect={() =>
-                  cardRef.current
-                    ?.querySelector<HTMLButtonElement>('[data-composer-actions] button')
-                    ?.click()
-                }
-              >
-                <Paperclip />
-                {t('passero.home.addFiles', 'Add files or images')}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => onPlusAction('terminal')}>
-                <SquareTerminal />
-                {t('passero.home.openTerminal', 'Open terminal')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={plusDisabled.browser}
-                onSelect={() => onPlusAction('browser')}
-              >
-                <Globe />
-                {t('passero.home.openBrowser', 'Open browser')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={plusDisabled.changes}
-                onSelect={() => onPlusAction('changes')}
-              >
-                <FileDiff />
-                {t('passero.home.viewChanges', 'View changes')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <PasseroPlusMenu
+            variant="ghost-muted"
+            side="bottom"
+            attachDisabled={mode.kind === 'terminal'}
+            onAttach={() =>
+              cardRef.current
+                ?.querySelector<HTMLButtonElement>('[data-composer-actions] button')
+                ?.click()
+            }
+            workspace={{
+              run: onPlusAction,
+              browserDisabled: plusDisabled.browser,
+              changesDisabled: plusDisabled.changes
+            }}
+          />
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost-muted" size="xs">

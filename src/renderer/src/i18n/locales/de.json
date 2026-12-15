@@ -23708,8 +23708,7 @@
           "subtitle": "In diesem Terminal läuft kein erkannter Programmieragent."
         },
         "empty": {
-          "title": "Chat mit {{value0}} starten",
-          "subtitle": "{{value0}} bitten, Code zu prüfen, Ausgaben zu erklären oder eine Änderung vorzunehmen."
+          "title": "Chat mit {{value0}} starten"
         }
       },
       "stop": "Agenten stoppen",

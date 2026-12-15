@@ -12,6 +12,7 @@ import {
   structuredAgentSessionTargetForHost
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { useAppStore } from '@/store'
+import { useStructuredAgentSessionActiveAgent } from '@/components/native-chat/session/status/structured-agent-session-status-hooks'
 import { AGENT_SESSION_MCP_RUNTIME_CAPABILITY } from '../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import {
@@ -27,7 +28,7 @@ import type {
 } from '../../../../shared/agent-status/contracts/agent-status-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { DetailsRow, DetailsSectionRow, DetailsTrayFrame, ShowMoreList } from './details-rows'
-import { toggleDetailsSection } from './details-state'
+import { toggleDetailsSection, useDetailsStore } from './details-state'
 
 const LOCAL: RuntimeClientTarget = { kind: 'local' }
 
@@ -38,7 +39,9 @@ function useFocusedChat(): FocusedChat | null {
   const owner = useAppStore((s) => (tab ? structuredAgentSessionOwnerForTab(s, tab) : null))
   const target = useMemo(() => structuredAgentSessionTargetForHost(owner) ?? LOCAL, [owner])
   const sessionId = tab?.entityId
-  const agent = tab?.agentSessionAgent
+  // A chat that switched agents runs the new one; the tab keeps the agent it opened with.
+  const liveAgent = useStructuredAgentSessionActiveAgent(sessionId ?? '', target)
+  const agent = liveAgent ?? tab?.agentSessionAgent
   return useMemo(
     () => (sessionId && agent ? { sessionId, agent, target } : null),
     [sessionId, agent, target]
@@ -65,6 +68,7 @@ export function DetailsConnectorsSection(): React.JSX.Element | null {
   const t = useTranslate()
   const chat = useFocusedChat()
   const managesMcp = useChatManagesMcp(chat)
+  const opens = useDetailsStore((state) => state.connectorsOpens)
   if (!chat || !managesMcp) {
     return null
   }
@@ -77,7 +81,7 @@ export function DetailsConnectorsSection(): React.JSX.Element | null {
           target={chat.target}
           agent={chat.agent}
           agentLabel={structuredAgentLabel(chat.agent)}
-          opens={1}
+          opens={opens}
           onClose={() => toggleDetailsSection('connectors')}
         />
       </DetailsTrayFrame>
