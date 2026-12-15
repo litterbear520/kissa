@@ -22,7 +22,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
-import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
+import { PasseroLaunchModelPicker } from '@/passero/model-picker/PasseroLaunchModelPicker'
 import {
   AgentLaunchPromptComposer,
   agentLaunchPromptScopeKey
@@ -384,8 +384,7 @@ export function NewChatComposer({
           <span className="truncate px-2 text-xs text-muted-foreground">{shellName}</span>
         ) : (
           <div className="min-w-0 max-w-72">
-            <AgentLaunchPicker
-              inline
+            <PasseroLaunchModelPicker
               model={model}
               agent={agent}
               value={pick?.agent === agent ? pick.draft : undefined}
