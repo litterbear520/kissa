@@ -8,7 +8,8 @@ type CheckStatus = CoarseCheckStatus | 'cancelled'
 import { cn } from '@/lib/class-names'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { TopActivityOverflowMenu, type ActivityBarItem } from './activity-bar-buttons'
+import type { ActivityBarItem } from './activity-bar-buttons'
+import { RightSidebarMoreMenu } from '@/passero/right-sidebar/RightSidebarMoreMenu'
 import type { TopActivityBarLayout } from './activity-bar-overflow'
 import { SortableActivityButton } from './sortable-activity-button'
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable'
@@ -76,8 +77,8 @@ export function RightSidebarTopActivityBar({
     ? [...topActivityLayout.overflowItems, hiddenActiveItem]
     : topActivityLayout.overflowItems
   const stripItemIds = new Set(topActivityLayout.visibleItems.map((item) => item.id))
-  const overflowMenu = overflowItems.length > 0 && (
-    <TopActivityOverflowMenu
+  const overflowMenu = (
+    <RightSidebarMoreMenu
       items={overflowItems}
       activeTab={effectiveTab}
       onSelect={onSelectTab}
@@ -139,7 +140,6 @@ export function RightSidebarTopActivityBar({
                 <div className={cn('flex min-w-0 shrink', RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME)}>
                   {/* Use More for overflow because this narrow titlebar also holds close/window controls. */}
                   <div className={cn('flex min-w-0 shrink items-center', pillGap)}>{tabs}</div>
-                  {overflowMenu}
                 </div>
               </div>
             </ContextMenuTrigger>
@@ -149,6 +149,7 @@ export function RightSidebarTopActivityBar({
                 RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME
               )}
             >
+              {overflowMenu}
               {closeButton}
             </div>
           </TooltipProvider>

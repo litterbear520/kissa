@@ -13,7 +13,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { getTopActivityBarLayout } from './activity-bar/activity-bar-overflow'
 import { measureTabTitle } from './right-sidebar-tab-title-width'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
-import { TopActivityOverflowMenu } from './activity-bar/activity-bar-buttons'
+import { RightSidebarMoreMenu } from '@/passero/right-sidebar/RightSidebarMoreMenu'
 import { SortableActivityButton } from './activity-bar/sortable-activity-button'
 import {
   activityOrderForPage,
@@ -235,9 +235,9 @@ function RightSidebarInner(): React.JSX.Element {
           ? RIGHT_SIDEBAR_WINDOWS_TOP_ACTIVITY_STRIP_PADDING
           : RIGHT_SIDEBAR_TOP_ACTIVITY_STRIP_PADDING,
         measureTabTitle,
-        Boolean(hiddenActiveItem)
+        hasDesktopWindowChrome
       ),
-    [visibleItems, topActivityStripWidth, effectiveTab, hasDesktopWindowChrome, hiddenActiveItem]
+    [visibleItems, topActivityStripWidth, effectiveTab, hasDesktopWindowChrome]
   )
 
   const sideActivityBarIcons = visibleItems.map((item) => (
@@ -381,18 +381,16 @@ function RightSidebarInner(): React.JSX.Element {
                   >
                     {sideActivityBarIcons}
                   </SortableContext>
-                  {hiddenActiveItem && (
-                    <TopActivityOverflowMenu
-                      items={[hiddenActiveItem]}
-                      activeTab={effectiveTab}
-                      onSelect={selectActivityTab}
-                      checksStatus={checksStatus}
-                      arrangementItems={orderedItems}
-                      activityBarPosition={activityBarPosition}
-                      onChangeActivityBarPosition={setActivityBarPosition}
-                      isBotPage={isBotPage}
-                    />
-                  )}
+                  <RightSidebarMoreMenu
+                    items={hiddenActiveItem ? [hiddenActiveItem] : []}
+                    activeTab={effectiveTab}
+                    onSelect={selectActivityTab}
+                    checksStatus={checksStatus}
+                    arrangementItems={orderedItems}
+                    activityBarPosition={activityBarPosition}
+                    onChangeActivityBarPosition={setActivityBarPosition}
+                    isBotPage={isBotPage}
+                  />
                 </TooltipProvider>
               </div>
             </ContextMenuTrigger>
