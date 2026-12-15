@@ -2,7 +2,6 @@ import { Suspense, useMemo } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useAppStore } from '@/store'
 import { isBotPage } from '@/components/bots/bot-workspace'
-import { passeroKeepsEmptyWorkspaces } from './empty-workspace-policy'
 import { workspaceHostOf, type NewChatTarget } from './new-chat-target'
 import { isFloatingWorkspaceId } from '../../../../shared/workspace/identity/floating-workspace-worktree'
 
@@ -27,12 +26,7 @@ export function EmptyWorkspaceNewChat({
     () => ({ kind: 'workspace', workspace: { worktreeId, hostId } }),
     [worktreeId, hostId]
   )
-  if (
-    !empty ||
-    !passeroKeepsEmptyWorkspaces() ||
-    isFloatingWorkspaceId(worktreeId) ||
-    isBotPage(worktreeId)
-  ) {
+  if (!empty || isFloatingWorkspaceId(worktreeId) || isBotPage(worktreeId)) {
     return null
   }
   return (
