@@ -4,7 +4,6 @@ import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 import { keybindingMatchesAction } from '../../../../shared/keybindings/matching'
 import { newChatEntriesShown, openNewChat } from './new-chat-target'
-import { passeroKeepsEmptyWorkspaces } from './empty-workspace-policy'
 
 function onKeyDown(event: KeyboardEvent): void {
   if (
@@ -27,7 +26,7 @@ function onKeyDown(event: KeyboardEvent): void {
 }
 
 export function registerNewChatShortcut(unsubs: (() => void)[]): void {
-  if (!passeroKeepsEmptyWorkspaces() || !newChatEntriesShown()) {
+  if (!newChatEntriesShown()) {
     return
   }
   addAppKeyListener('keydown', onKeyDown)

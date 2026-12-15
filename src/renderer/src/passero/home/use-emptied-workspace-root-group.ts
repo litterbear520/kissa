@@ -6,7 +6,6 @@ import {
   isWorkspaceOwnedByThisWindow,
   useWindowOwnershipSnapshot
 } from '@/lib/workspace/ownership/window-ownership-client'
-import { passeroKeepsEmptyWorkspaces } from './empty-workspace-policy'
 
 export function useEmptiedWorkspaceRootGroup(worktreeId: string | null): void {
   const groupless = useAppStore(
@@ -22,7 +21,7 @@ export function useEmptiedWorkspaceRootGroup(worktreeId: string | null): void {
     isWorkspaceOwnedByThisWindow(worktreeId, hostId, snapshot)
   const tabsElsewhere = useAllTabsElsewhere(worktreeId ?? '', groupless)
   useEffect(() => {
-    if (worktreeId && groupless && ownedHere && !tabsElsewhere && passeroKeepsEmptyWorkspaces()) {
+    if (worktreeId && groupless && ownedHere && !tabsElsewhere) {
       // A tab window may still hold the root group's id while this window has no group.
       useAppStore.getState().ensureWorktreeRootGroup(worktreeId, undefined, { freshId: true })
     }

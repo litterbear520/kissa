@@ -9,7 +9,6 @@ import {
 } from '../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
-import { passeroKeepsEmptyWorkspaces } from './empty-workspace-policy'
 
 export type ProjectRef = { repoId: string; hostId: ExecutionHostId }
 export type WorkspaceRef = { worktreeId: string; hostId: ExecutionHostId }
@@ -155,21 +154,8 @@ export function newChatEntriesShown(): boolean {
   return isMainWindow()
 }
 
-function openNewWorkspaceOnWebClient(state: AppState, target: NewChatTarget): void {
-  const repoId =
-    target.kind === 'default' ? null : (resolveNewChatPlace(state, target).project?.repoId ?? null)
-  state.openModal('new-workspace-composer', {
-    telemetrySource: 'sidebar',
-    ...(repoId ? { initialRepoId: repoId } : {})
-  })
-}
-
 export function openNewChat(target: NewChatTarget): void {
   const state = useAppStore.getState()
-  if (!passeroKeepsEmptyWorkspaces()) {
-    openNewWorkspaceOnWebClient(state, target)
-    return
-  }
   const project = target.kind === 'default' ? defaultProject(state) : null
   const resolved: NewChatTarget = project ? { kind: 'project', project } : target
   useNewChatRequest.setState((request) => ({ target: resolved, seq: request.seq + 1 }))

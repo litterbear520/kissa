@@ -15,6 +15,7 @@ import { HOOKS as tabBarAndStatusBar } from './upstream-hooks/tab-bar-and-status
 import { HOOKS as composer } from './upstream-hooks/composer.mjs'
 import { HOOKS as bottomTerminal } from './upstream-hooks/bottom-terminal.mjs'
 import { HOOKS as botPageTabs } from './upstream-hooks/bot-page-tabs.mjs'
+import { HOOKS as mobileWebEmptyWorkspace } from './upstream-hooks/mobile-web-empty-workspace.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 
@@ -30,7 +31,8 @@ const HOOKS = [
   ...tabBarAndStatusBar,
   ...composer,
   ...bottomTerminal,
-  ...botPageTabs
+  ...botPageTabs,
+  ...mobileWebEmptyWorkspace
 ]
 
 for (const hook of HOOKS) {

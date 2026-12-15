@@ -8,12 +8,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAppStore } from '@/store'
 import { newChatEntriesShown, openNewChat, workspaceHostOf } from './new-chat-target'
-import { passeroKeepsEmptyWorkspaces } from './empty-workspace-policy'
 
 export function NewChatMenuItem({ worktreeId }: { worktreeId: string }): React.JSX.Element | null {
   const t = useTranslate()
   const shortcut = useOptionalShortcutLabel('chat.new')
-  if (!passeroKeepsEmptyWorkspaces() || !newChatEntriesShown()) {
+  if (!newChatEntriesShown()) {
     return null
   }
   return (

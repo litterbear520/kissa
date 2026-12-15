@@ -6,7 +6,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { newChatEntriesShown, openNewChat } from '@/passero/home/new-chat-target'
-import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'
 import AiVaultPanel from '@/components/right-sidebar/ai-vault/panel/AiVaultPanel'
 import type { AiVaultPanelHandle } from '@/components/right-sidebar/ai-vault/scope/ai-vault-panel-handle'
 import { useAiVaultSearchFocusRequest } from '@/components/right-sidebar/ai-vault/search/use-ai-vault-search-focus-request'
@@ -57,9 +56,7 @@ export default function AllSessionsPage(): React.JSX.Element {
     [status, ungrouped]
   )
   const sessionsPage = useMemo(() => ({ ungrouped }), [ungrouped])
-  const [newSessionCombo] = useShortcutKeyComboDetails(
-    passeroKeepsEmptyWorkspaces() ? 'chat.new' : 'workspace.create'
-  )
+  const [newSessionCombo] = useShortcutKeyComboDetails('chat.new')
   useAiVaultSearchFocusRequest(() => panelRef.current?.focusSearch('all'))
   useEffect(() => {
     if (!scopeChosen) {

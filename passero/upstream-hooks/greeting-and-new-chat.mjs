@@ -6,7 +6,7 @@ export const HOOKS = [
       'passeroKeepsEmptyWorkspaces() &&',
       '!defaultTabs?.tabs.length'
     ],
-    why: 'On desktop, a plain user open of an empty workspace (sidebar, keyboard, palette) no longer seeds a bare terminal or the default agent chat; the workspace shows the new chat page. Startup, setup, issue commands and default tabs still open, and creates that chose Blank Terminal keep their terminal because they do not pass seedUserDefaultSurface.',
+    why: 'A plain user open of an empty workspace (sidebar, keyboard, palette) no longer seeds a bare terminal or the default agent chat; the workspace shows the new chat page. Startup, setup, issue commands and default tabs still open, and creates that chose Blank Terminal keep their terminal because they do not pass seedUserDefaultSurface.',
     onConflict:
       "Keep upstream's version, then put !(opts?.seedUserDefaultSurface === true && passeroKeepsEmptyWorkspaces() && !defaultTabs?.tabs.length) first in shouldAutoCreate. If upstream renames seedUserDefaultSurface, gate on whatever marks a deliberate user open with no surface choice."
   },
@@ -16,7 +16,7 @@ export const HOOKS = [
       "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
       '!passeroKeepsEmptyWorkspaces() &&'
     ],
-    why: 'On desktop, an empty workspace that is active at startup shows the new chat page instead of getting a default terminal.',
+    why: 'An empty workspace that is active at startup shows the new chat page instead of getting a default terminal.',
     onConflict:
       "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() in front of the shouldSeedDefaultSurface check that creates the startup tab."
   },
@@ -26,7 +26,7 @@ export const HOOKS = [
       "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
       '!passeroKeepsEmptyWorkspaces() &&'
     ],
-    why: 'On desktop, closing the last tab keeps the workspace selected so its empty content area shows the new chat page.',
+    why: 'Closing the last tab keeps the workspace selected so its empty content area shows the new chat page.',
     onConflict:
       "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() in front of the empty check that calls setActiveWorktree(null)."
   },
@@ -43,7 +43,7 @@ export const HOOKS = [
       "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
       '!passeroKeepsEmptyWorkspaces() &&'
     ],
-    why: "On desktop, the store's close actions (terminal, agent and browser tabs) keep an emptied workspace selected instead of landing on the welcome page, so its content area shows the new chat page.",
+    why: "The store's close actions (terminal, agent and browser tabs) keep an emptied workspace selected instead of landing on the welcome page, so its content area shows the new chat page.",
     onConflict:
       "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() first in landsOnEmptiedWorktree's condition."
   },
@@ -53,16 +53,16 @@ export const HOOKS = [
       "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
       '} else if (passeroKeepsEmptyWorkspaces()) {'
     ],
-    why: 'On desktop, closing or exiting the last terminal keeps the workspace selected so its empty content area shows the new chat page. An open file or browser tab of the workspace is still picked first.',
+    why: 'Closing or exiting the last terminal keeps the workspace selected so its empty content area shows the new chat page. An open file or browser tab of the workspace is still picked first.',
     onConflict:
       "Keep upstream's version, then put an empty `else if (passeroKeepsEmptyWorkspaces())` branch in front of the branches that call setActiveWorktree(null) after the last terminal closes."
   },
   {
     file: 'src/renderer/src/app-shell/AppWorkspaceShell.tsx',
-    contains: ["const Landing = lazy(() => import('@/passero/home/HomeOrLanding'))"],
-    why: 'With no workspace selected the desktop main area shows the Passero new chat page (greeting, composer, project, location, host and model chips) instead of the Orca landing; paired web clients still get Landing through HomeOrLanding.',
+    contains: ["const Landing = lazy(() => import('@/passero/home/NewChatPage'))"],
+    why: 'With no workspace selected the main area, paired web clients included, shows the Passero new chat page (greeting, composer, project, location, host and model chips) instead of the Orca landing.',
     onConflict:
-      "Keep upstream's version, then make the lazy Landing import load '@/passero/home/HomeOrLanding' again. If upstream renames the slot, lazy-load HomeOrLanding wherever the no-workspace landing renders."
+      "Keep upstream's version, then make the lazy Landing import load '@/passero/home/NewChatPage' again. If upstream renames the slot, lazy-load NewChatPage wherever the no-workspace landing renders."
   },
   {
     file: 'src/renderer/src/components/tab-group/TabGroupPanel.tsx',
