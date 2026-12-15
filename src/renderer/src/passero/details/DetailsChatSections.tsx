@@ -27,7 +27,7 @@ import type {
 } from '../../../../shared/agent-status/contracts/agent-status-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { DetailsRow, DetailsSectionRow, DetailsTrayFrame, ShowMoreList } from './details-rows'
-import { toggleDetailsSection } from './details-state'
+import { toggleDetailsSection, useDetailsStore } from './details-state'
 
 const LOCAL: RuntimeClientTarget = { kind: 'local' }
 
@@ -65,6 +65,7 @@ export function DetailsConnectorsSection(): React.JSX.Element | null {
   const t = useTranslate()
   const chat = useFocusedChat()
   const managesMcp = useChatManagesMcp(chat)
+  const opens = useDetailsStore((state) => state.connectorsOpens)
   if (!chat || !managesMcp) {
     return null
   }
@@ -77,7 +78,7 @@ export function DetailsConnectorsSection(): React.JSX.Element | null {
           target={chat.target}
           agent={chat.agent}
           agentLabel={structuredAgentLabel(chat.agent)}
-          opens={1}
+          opens={opens}
           onClose={() => toggleDetailsSection('connectors')}
         />
       </DetailsTrayFrame>

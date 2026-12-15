@@ -136,7 +136,10 @@ export function useNativeChatStructuredComposerTransport(args: {
   const managesMcp =
     hostAgent?.capabilities.mcpServers === true &&
     (props.target.kind === 'local' || remoteManagesMcp)
-  const mcpTray = useMcpOpensDetails(useNativeChatMcpTray(props.sessionId, props.isVisible))
+  const mcpTray = useMcpOpensDetails(
+    useNativeChatMcpTray(props.sessionId, props.isVisible),
+    worktreeId
+  )
   const { fork, sideChat } = forks
   // Turned off while one shows: the read restarts without asking, and this hides what it held.
   const showsPromptSuggestions = useAppStore((state) =>

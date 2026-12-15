@@ -232,7 +232,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   }
 
   const left: NativeChatComposerControl[] = [
-    { id: 'attach', priority: 6, content: plusMenu },
+    { id: 'attach', priority: 6, content: plusMenu, overflow: () => attach },
     ...(roomReplies ? [{ id: 'room-replies', priority: 6, content: roomReplies }] : []),
     {
       id: 'permissions',
