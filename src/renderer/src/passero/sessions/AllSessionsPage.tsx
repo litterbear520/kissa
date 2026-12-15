@@ -5,7 +5,7 @@ import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
-import { openNewChat } from '@/passero/home/new-chat-target'
+import { newChatEntriesShown, openNewChat } from '@/passero/home/new-chat-target'
 import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'
 import AiVaultPanel from '@/components/right-sidebar/ai-vault/panel/AiVaultPanel'
 import type { AiVaultPanelHandle } from '@/components/right-sidebar/ai-vault/scope/ai-vault-panel-handle'
@@ -74,23 +74,25 @@ export default function AllSessionsPage(): React.JSX.Element {
         <div data-passero-sessions-title="">
           <h1>{t('passero.sessions.title', 'All sessions')}</h1>
           <span className="flex-1" />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => openNewChat({ kind: 'default' })}
-          >
-            <SquarePen className="size-3.5" />
-            {t('passero.sidebar.newSession', 'New session')}
-            {newSessionCombo ? (
-              <ShortcutKeyCombo
-                keys={newSessionCombo.keys}
-                doubleTap={newSessionCombo.doubleTap}
-                size="compact"
-                className="ml-1"
-              />
-            ) : null}
-          </Button>
+          {newChatEntriesShown() ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => openNewChat({ kind: 'default' })}
+            >
+              <SquarePen className="size-3.5" />
+              {t('passero.sidebar.newSession', 'New session')}
+              {newSessionCombo ? (
+                <ShortcutKeyCombo
+                  keys={newSessionCombo.keys}
+                  doubleTap={newSessionCombo.doubleTap}
+                  size="compact"
+                  className="ml-1"
+                />
+              ) : null}
+            </Button>
+          ) : null}
         </div>
         <SessionsPageStateContext.Provider value={pageState}>
           <OnSessionsPageContext.Provider value={true}>
