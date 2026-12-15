@@ -127,6 +127,18 @@ describe('launchWhenCreated', () => {
     expect(runs).toEqual([])
   })
 
+  it('gives the launch back when a failed creation is dismissed after another workspace joined the project', async () => {
+    addPending('c')
+    const runs: string[] = []
+    const launch = launchWhenCreated('c', async (workspace) => runs.push(workspace.worktreeId) > 0)
+    failCreation('c')
+    addPending('other')
+    finishCreation('other', 'Q')
+    useAppStore.setState({ pendingWorktreeCreations: {} })
+    expect(await stateAfterPendingJobs(launch)).toBe(false)
+    expect(runs).toEqual([])
+  })
+
   it('runs the launch once when a failed creation is retried and succeeds', async () => {
     addPending('c')
     const runs: string[] = []
