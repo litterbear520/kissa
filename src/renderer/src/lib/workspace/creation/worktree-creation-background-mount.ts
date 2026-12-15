@@ -111,7 +111,8 @@ export function seedBackgroundWorktreeCreationTerminals(args: {
   const hasExplicitTerminalWork = Boolean(
     startupOpt || result.setup || request.issueCommand || defaultTabs
   )
-  const callerProvidesSurface = request.agent !== null || setupIsOnlySurface
+  const callerProvidesSurface =
+    request.agent !== null || setupIsOnlySurface || request.callerProvidesSurface === true
   let primaryTabId: string | null = null
   if (request.agent === null || hasExplicitTerminalWork) {
     try {
@@ -138,7 +139,11 @@ export function seedBackgroundWorktreeCreationTerminals(args: {
       console.error('worktree create: background terminal mount failed', worktreeId, error)
     }
   }
-  if (!structuredLaunch && !backendSpawned) {
+  if (
+    !structuredLaunch &&
+    !backendSpawned &&
+    !(request.callerProvidesSurface === true && !hasExplicitTerminalWork)
+  ) {
     try {
       ensureWebRuntimeWorktreeTerminalAfterWake(worktreeId, {
         startup: startupOpt,

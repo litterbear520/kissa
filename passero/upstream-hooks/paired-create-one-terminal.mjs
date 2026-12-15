@@ -69,5 +69,15 @@ export const HOOKS = [
     why: "The host treats callerProvidesSurface like its own promised chat: the foreground provision, the background seed and folder creates all skip the empty shell for it. Setup and the user's startup command still open. caller-provides-surface.test.ts proves the round trip.",
     onConflict:
       "Keep upstream's version, then map params.callerProvidesSurface === true to whatever the host uses to know the caller provides the first surface (today promisedAgentChat)."
+  },
+  {
+    file: 'src/renderer/src/lib/workspace/creation/worktree-creation-background-mount.ts',
+    contains: [
+      'request.agent !== null || setupIsOnlySurface || request.callerProvidesSurface === true',
+      '!(request.callerProvidesSurface === true && !hasExplicitTerminalWork)'
+    ],
+    why: "When the user switches away while the greeting's workspace is being created, the client mounts it in the background and used to ask the paired host for an empty terminal of its own; the greeting then opened the chosen tab as a second one. Setup, default tabs, issue commands and startup still get their terminals.",
+    onConflict:
+      "Keep upstream's version, then treat request.callerProvidesSurface === true as callerProvidesSurface for the initial-terminal seed, and skip ensureWebRuntimeWorktreeTerminalAfterWake when it is set and the create has no explicit terminal work."
   }
 ]
