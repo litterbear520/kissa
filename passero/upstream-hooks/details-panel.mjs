@@ -1,5 +1,15 @@
 export const HOOKS = [
   {
+    file: 'src/renderer/src/App.tsx',
+    contains: [
+      "import { installDetailsRouting } from './passero/details/details-state'",
+      'const disposeDetailsRouting = installDetailsRouting()'
+    ],
+    why: "Routes to the Checks, Ports, Attached worktrees and PR Checks tabs (their shortcuts, a created PR, a restored tab) open Passero's Details with that section expanded; any other route, or closing the sidebar, leaves Details. installDetailsRouting subscribes once per window.",
+    onConflict:
+      "Keep upstream's version, then put the import back after the right-sidebar-closed-once import and call installDetailsRouting() once at module level, passing its dispose to import.meta.hot?.dispose, next to installRightSidebarClosedOnce."
+  },
+  {
     file: 'src/renderer/src/components/right-sidebar/RightSidebar.tsx',
     contains: [
       "} from '@/passero/details/details-state'",
