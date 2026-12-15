@@ -205,11 +205,13 @@ export function PasseroLaunchModelPicker({
         side="bottom"
         sideOffset={4}
         collisionPadding={8}
+        // Stays under the pill as in the prototype; a short window shortens the list instead of flipping.
+        avoidCollisions={!(settled && !zeroReady)}
         variant={settled && !zeroReady ? 'picker' : 'default'}
         data-passero-model-picker={settled && !zeroReady ? '' : undefined}
         className={
           settled && !zeroReady
-            ? 'flex w-[min(20rem,var(--radix-dropdown-menu-content-available-width))] flex-col overflow-hidden'
+            ? 'flex max-h-(--radix-dropdown-menu-content-available-height) w-[min(20rem,var(--radix-dropdown-menu-content-available-width))] flex-col overflow-hidden'
             : 'min-w-64'
         }
         onOpenAutoFocus={(event) => {
