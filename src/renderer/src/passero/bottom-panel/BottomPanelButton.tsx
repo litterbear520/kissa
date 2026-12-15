@@ -7,7 +7,8 @@ import { useShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 import { useAppStore } from '@/store'
 import { bottomDockOf } from './bottom-panel-layout'
-import { toggleBottomPanel, useBottomPanelStore } from './bottom-panel-state'
+import { toggleBottomPanel } from './bottom-panel-state'
+import { useBottomPanelStore } from './bottom-panel-store'
 import { shownWorkspaceId } from './bottom-panel-shortcut'
 
 export function BottomPanelButton(): React.JSX.Element | null {
@@ -19,7 +20,7 @@ export function BottomPanelButton(): React.JSX.Element | null {
   )
   const open = useBottomPanelStore((state) => {
     const record = worktreeId ? state.panels[worktreeId] : undefined
-    return record?.open === true && bottomDockOf(layout, record.groupId) !== null
+    return record?.open === true && bottomDockOf(layout, record.groupIds) !== null
   })
   if (!worktreeId) {
     return null

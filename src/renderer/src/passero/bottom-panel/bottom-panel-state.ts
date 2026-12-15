@@ -1,115 +1,17 @@
-import { create } from 'zustand'
 import { useAppStore } from '@/store'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { sendLayoutCommandToOwner } from '@/runtime/workspace-layout/commands/layout-owner-command'
-import { setGroupRatioThroughLayoutOwner } from '@/runtime/workspace-layout/commands/tab-group-layout-owner-commands'
 import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
 import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
-import { requestActiveTerminalPaneSplit } from '@/components/tab-bar/pane-actions/request-active-terminal-pane-split'
-import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
-import { MIN_SPLIT_RATIO } from '@/components/pane-resize/pane-split-drag-ratio'
-import { bottomDockOf, layoutGroupIds, type BottomDock } from './bottom-panel-layout'
-
-/** Per workspace: the group the panel was opened with, and whether it shows. */
-type PanelRecord = { groupId: string; open: boolean }
-
-type BottomPanelState = {
-  panels: Record<string, PanelRecord>
-  /** The main area's share of the height a new panel opens with: the last height dragged. */
-  ratio: number
-  maximized: string | null
-}
-
-const PANELS_KEY = 'passero.bottomPanel.panels'
-const RATIO_KEY = 'passero.bottomPanel.ratio'
-const DEFAULT_RATIO = 2 / 3
-
-function readJson(key: string): unknown {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null')
-  } catch {
-    return null
-  }
-}
-
-function writeJson(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {}
-}
-
-function readPanels(): Record<string, PanelRecord> {
-  const saved = readJson(PANELS_KEY)
-  const panels: Record<string, PanelRecord> = {}
-  if (saved && typeof saved === 'object') {
-    for (const [worktreeId, record] of Object.entries(saved)) {
-      if (typeof record?.groupId === 'string' && typeof record.open === 'boolean') {
-        panels[worktreeId] = { groupId: record.groupId, open: record.open }
-      }
-    }
-  }
-  return panels
-}
-
-function readRatio(): number {
-  const saved = readJson(RATIO_KEY)
-  return typeof saved === 'number' && saved >= MIN_SPLIT_RATIO && saved <= 1 - MIN_SPLIT_RATIO
-    ? saved
-    : DEFAULT_RATIO
-}
-
-export const useBottomPanelStore = create<BottomPanelState>()(() => ({
-  panels: readPanels(),
-  ratio: readRatio(),
-  maximized: null
-}))
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (event) => {
-    if (event.key === PANELS_KEY || event.key === RATIO_KEY) {
-      useBottomPanelStore.setState({ panels: readPanels(), ratio: readRatio() })
-    }
-  })
-}
-
-function setPanel(worktreeId: string, record: PanelRecord): void {
-  // Other windows write the same key; start from what they saved.
-  const panels = { ...readPanels(), [worktreeId]: record }
-  writeJson(PANELS_KEY, panels)
-  useBottomPanelStore.setState((state) => ({
-    panels,
-    maximized: state.maximized === worktreeId && !record.open ? null : state.maximized
-  }))
-}
-
-function dockOf(worktreeId: string): BottomDock | null {
-  return bottomDockOf(
-    useAppStore.getState().layoutByWorktree[worktreeId],
-    useBottomPanelStore.getState().panels[worktreeId]?.groupId
-  )
-}
-
-/** Groups whose panes must not show: a closed panel's, or the main area's under a maximized one. */
-export function hiddenGroupIdsKey(
-  worktreeId: string,
-  dock: BottomDock | null,
-  state: BottomPanelState
-): string {
-  if (!dock) {
-    return ''
-  }
-  if (!state.panels[worktreeId]?.open) {
-    return layoutGroupIds(dock.panel).join(' ')
-  }
-  return state.maximized === worktreeId && dock.main ? layoutGroupIds(dock.main).join(' ') : ''
-}
-
-export function rememberPanelRatio(worktreeId: string, ratio: number): void {
-  setGroupRatioThroughLayoutOwner(worktreeId, '', ratio)
-  writeJson(RATIO_KEY, ratio)
-  useBottomPanelStore.setState({ ratio })
-}
+import { layoutGroupIds, type BottomDock } from './bottom-panel-layout'
+import {
+  activePanelGroupId,
+  dockOf,
+  rememberPanelRatio,
+  setPanel,
+  useBottomPanelStore
+} from './bottom-panel-store'
 
 function focusGroupSurface(worktreeId: string, groupId: string): void {
   const state = useAppStore.getState()
@@ -125,10 +27,14 @@ function focusGroupSurface(worktreeId: string, groupId: string): void {
   }
 }
 
-function activePanelGroupId(worktreeId: string, dock: BottomDock): string {
+// The main area's group that had focus when the panel took it, so closing gives focus back there.
+const returnGroupIds = new Map<string, string>()
+
+function rememberReturnGroup(worktreeId: string, panelGroupIds: readonly string[]): void {
   const active = useAppStore.getState().activeGroupIdByWorktree[worktreeId]
-  const ids = layoutGroupIds(dock.panel)
-  return active && ids.includes(active) ? active : ids[0]!
+  if (active && !panelGroupIds.includes(active)) {
+    returnGroupIds.set(worktreeId, active)
+  }
 }
 
 // Main places an empty group above or below the whole tree, and its frame draws it; `placed` runs once it shows.
@@ -137,7 +43,8 @@ function placeRootGroup(
   worktreeId: string,
   groupId: string,
   direction: 'up' | 'down',
-  placed: (groupId: string) => void
+  placed: (groupId: string) => void,
+  failed: () => void
 ): void {
   const state = useAppStore.getState()
   const layout = state.layoutByWorktree[worktreeId]
@@ -150,6 +57,8 @@ function placeRootGroup(
       })
     if (created) {
       placed(created)
+    } else {
+      failed()
     }
   }
   if (ids.length === 1) {
@@ -164,29 +73,47 @@ function placeRootGroup(
       groupId,
       split: { besideGroupId: ids[0]!, besideLastGroupId: ids.at(-1)!, direction }
     },
-    { apply: () => placed(groupId), asToday: fallback }
+    { apply: () => placed(groupId), asToday: fallback, refused: failed }
   )
   if (!sent) {
     fallback()
   }
 }
 
+const creating = new Set<string>()
+
 function createPanel(worktreeId: string): void {
-  placeRootGroup(worktreeId, createNonSecureContextUuid(), 'down', (groupId) => {
-    setPanel(worktreeId, { groupId, open: true })
-    useBottomPanelStore.setState((state) => ({
-      maximized: state.maximized === worktreeId ? null : state.maximized
-    }))
-    useAppStore.getState().focusGroup(worktreeId, groupId)
-    rememberPanelRatio(worktreeId, useBottomPanelStore.getState().ratio)
-    void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, groupId)
-  })
+  if (creating.has(worktreeId)) {
+    return
+  }
+  creating.add(worktreeId)
+  rememberReturnGroup(worktreeId, [])
+  placeRootGroup(
+    worktreeId,
+    createNonSecureContextUuid(),
+    'down',
+    (groupId) => {
+      creating.delete(worktreeId)
+      setPanel(worktreeId, { groupIds: [groupId], open: true })
+      useBottomPanelStore.setState((state) => ({
+        maximized: state.maximized === worktreeId ? null : state.maximized
+      }))
+      useAppStore.getState().focusGroup(worktreeId, groupId)
+      // An old host may only split beside the last group; leave that split's width alone.
+      if (dockOf(worktreeId)?.main) {
+        rememberPanelRatio(worktreeId, useBottomPanelStore.getState().ratio)
+      }
+      void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, groupId)
+    },
+    () => creating.delete(worktreeId)
+  )
 }
 
 const restoring = new Set<string>()
 
-/** Puts an empty main area back above a panel left as the whole layout, once per wait for main's answer. */
-export function restoreMainArea(worktreeId: string, panelGroupId: string): void {
+/** Puts an empty main area back above a panel left as the whole layout, once per wait for main's answer. A closed
+ * panel gives the focus to it. */
+export function restoreMainArea(worktreeId: string, panel: BottomDock['panel']): void {
   if (restoring.has(worktreeId)) {
     return
   }
@@ -194,26 +121,34 @@ export function restoreMainArea(worktreeId: string, panelGroupId: string): void 
   const settle = (): void => {
     restoring.delete(worktreeId)
   }
-  const restored = (): void => {
+  const restored = (mainGroupId: string): void => {
     settle()
     rememberPanelRatio(worktreeId, useBottomPanelStore.getState().ratio)
+    if (!useBottomPanelStore.getState().panels[worktreeId]?.open) {
+      useAppStore.getState().focusGroup(worktreeId, mainGroupId)
+    }
   }
+  const ids = layoutGroupIds(panel)
   const groupId = createNonSecureContextUuid()
   const sent = sendLayoutCommandToOwner(
     worktreeId,
-    { type: 'createEmptyGroup', groupId, split: { besideGroupId: panelGroupId, direction: 'up' } },
     {
-      apply: restored,
-      asToday: () => {
-        settle()
-        placeRootGroup(worktreeId, groupId, 'up', restored)
-      },
+      type: 'createEmptyGroup',
+      groupId,
+      split: {
+        besideGroupId: ids[0]!,
+        ...(ids.length > 1 ? { besideLastGroupId: ids.at(-1)! } : {}),
+        direction: 'up'
+      }
+    },
+    {
+      apply: () => restored(groupId),
+      asToday: () => placeRootGroup(worktreeId, groupId, 'up', restored, settle),
       refused: settle
     }
   )
   if (!sent) {
-    settle()
-    placeRootGroup(worktreeId, groupId, 'up', restored)
+    placeRootGroup(worktreeId, groupId, 'up', restored, settle)
   }
 }
 
@@ -223,9 +158,10 @@ export function openBottomPanel(worktreeId: string): void {
     createPanel(worktreeId)
     return
   }
-  const groupId = activePanelGroupId(worktreeId, dock)
-  setPanel(worktreeId, { groupId, open: true })
-  focusGroupSurface(worktreeId, groupId)
+  const groupIds = layoutGroupIds(dock.panel)
+  rememberReturnGroup(worktreeId, groupIds)
+  setPanel(worktreeId, { groupIds, open: true })
+  focusGroupSurface(worktreeId, activePanelGroupId(worktreeId, dock))
 }
 
 export function closeBottomPanel(worktreeId: string): void {
@@ -236,9 +172,12 @@ export function closeBottomPanel(worktreeId: string): void {
   }
   setPanel(worktreeId, { ...record, open: false })
   const active = useAppStore.getState().activeGroupIdByWorktree[worktreeId]
-  if (dock.main && (!active || layoutGroupIds(dock.panel).includes(active))) {
-    focusGroupSurface(worktreeId, layoutGroupIds(dock.main)[0]!)
+  if (!dock.main || (active && !layoutGroupIds(dock.panel).includes(active))) {
+    return
   }
+  const mainIds = layoutGroupIds(dock.main)
+  const back = returnGroupIds.get(worktreeId)
+  focusGroupSurface(worktreeId, back && mainIds.includes(back) ? back : mainIds[0]!)
 }
 
 export function toggleBottomPanel(worktreeId: string): void {
@@ -252,41 +191,8 @@ export function toggleBottomPanel(worktreeId: string): void {
 export function toggleBottomPanelMaximized(worktreeId: string): void {
   const maximized = useBottomPanelStore.getState().maximized === worktreeId
   useBottomPanelStore.setState({ maximized: maximized ? null : worktreeId })
-}
-
-function activePanelTab(worktreeId: string) {
   const dock = dockOf(worktreeId)
-  if (!dock) {
-    return null
-  }
-  const state = useAppStore.getState()
-  const groupId = activePanelGroupId(worktreeId, dock)
-  const activeTabId = state.groupsByWorktree[worktreeId]?.find(
-    (group) => group.id === groupId
-  )?.activeTabId
-  return {
-    groupId,
-    tab: state.unifiedTabsByWorktree[worktreeId]?.find((tab) => tab.id === activeTabId) ?? null
-  }
-}
-
-export function newBottomPanelTerminal(worktreeId: string): void {
-  const active = activePanelTab(worktreeId)
-  if (active) {
-    void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, active.groupId)
-  }
-}
-
-export function splitBottomPanelTerminal(worktreeId: string): void {
-  const tab = activePanelTab(worktreeId)?.tab
-  if (tab?.contentType === 'terminal') {
-    requestActiveTerminalPaneSplit({ tabId: tab.entityId, direction: 'vertical' })
-  }
-}
-
-export function killBottomPanelTerminal(worktreeId: string): void {
-  const tab = activePanelTab(worktreeId)?.tab
-  if (tab?.contentType === 'terminal') {
-    closeTerminalTab(tab.entityId, { reason: 'user' })
+  if (!maximized && dock) {
+    focusGroupSurface(worktreeId, activePanelGroupId(worktreeId, dock))
   }
 }
