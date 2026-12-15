@@ -116,16 +116,29 @@ async function startTerminal(
   )
 }
 
-export async function startNewChatHere(
-  workspace: WorkspaceRef,
+// A paired host answers a terminal or CLI start later; the workspace opens only once the host took it, so a refusal
+// leaves the page that sent it, with what was typed.
+function waitsForHost(worktreeId: string, start: NewChatStart): boolean {
+  return (
+    (start.kind === 'terminal' || (start.kind === 'agent' && start.surface === 'terminal')) &&
+    isWebRuntimeSessionActive(
+      runtimeEnvironmentIdOrLocalUnlessTwin(useAppStore.getState(), worktreeId)
+    )
+  )
+}
+
+function tabIdsOf(worktreeId: string): Set<string> {
+  return new Set(
+    (useAppStore.getState().unifiedTabsByWorktree[worktreeId] ?? []).map((tab) => tab.id)
+  )
+}
+
+async function startInWorkspace(
+  worktreeId: string,
   start: NewChatStart,
-  activate: boolean
+  activate: boolean,
+  focusIntent: ReturnType<typeof captureNativeChatComposerFocusIntent>
 ): Promise<boolean> {
-  const focusIntent = captureNativeChatComposerFocusIntent()
-  if (activate && !(await openWorkspace(workspace))) {
-    return false
-  }
-  const { worktreeId } = workspace
   if (start.kind === 'terminal') {
     return startTerminal(worktreeId, start.command, activate)
   }
@@ -152,6 +165,33 @@ export async function startNewChatHere(
     !start.prompt ||
     agentLaunchPromptOwnership(result.promptDeliveryResult)
   )
+}
+
+export async function startNewChatHere(
+  workspace: WorkspaceRef,
+  start: NewChatStart,
+  activate: boolean
+): Promise<boolean> {
+  const focusIntent = captureNativeChatComposerFocusIntent()
+  const { worktreeId } = workspace
+  const opensAfterHost = activate && waitsForHost(worktreeId, start)
+  if (activate && !opensAfterHost && !(await openWorkspace(workspace))) {
+    return false
+  }
+  const tabsBefore = opensAfterHost ? tabIdsOf(worktreeId) : null
+  const launched = await startInWorkspace(
+    worktreeId,
+    start,
+    activate && !opensAfterHost,
+    focusIntent
+  )
+  if (launched && tabsBefore && (await openWorkspace(workspace))) {
+    const created = [...tabIdsOf(worktreeId)].find((id) => !tabsBefore.has(id))
+    if (created) {
+      useAppStore.getState().activateTab(created, { worktreeId })
+    }
+  }
+  return launched
 }
 
 async function startInOwnerWindow(
