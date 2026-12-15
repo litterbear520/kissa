@@ -12,6 +12,9 @@ export type NewChatStart =
       readonly inputs: AgentLaunchInputViews
     }
   | { readonly kind: 'terminal'; readonly command: string }
+  | NewChatPlusStart
+
+export type NewChatPlusStart = { readonly kind: 'browser' | 'changes' }
 
 export type PasseroNewChatLaunchPayload = {
   readonly kind: 'passero-new-chat'

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useAppStore } from '@/store'
 import { useShallow } from '@/store/shallow'
@@ -16,11 +16,8 @@ import { useComposerState } from '@/hooks/useComposerState'
 import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
 import { getProjectHostSetupSelectionKey } from '@/lib/workspace/creation/project-host-setup-options'
 import { pickGreeting } from './greeting'
-import {
-  submitAndClaimCreation,
-  whenWorkspaceCreated,
-  type CreationClaim
-} from './created-workspaces'
+import { useGreetingDraft } from './greeting-draft'
+import { launchWhenCreated, submitAndClaimCreation, type CreationClaim } from './created-workspaces'
 import {
   findProject,
   projectChatPlace,
@@ -33,18 +30,13 @@ import {
   type ProjectRef,
   type WorkspaceRef
 } from './new-chat-target'
-import {
-  launchInWorkspace,
-  runPlusAction,
-  type AgentPick,
-  type NewChatLaunch,
-  type NewChatPlusAction
-} from './new-chat-launch'
+import { launchInWorkspace, type AgentPick, type NewChatLaunch } from './new-chat-launch'
 import { usePlusAvailability } from '@/passero/composer/use-plus-availability'
 import { NewChatComposer, type NewChatMode } from './NewChatComposer'
 import { LocationChip, NewWorkspaceHostChip, ProjectChip, WorkspaceHostChip } from './NewChatChips'
 
 type DraftChoices = {
+  draftKey: string | undefined
   mode: NewChatMode
   onModeChange: (mode: NewChatMode) => void
   pick: AgentPick | undefined
@@ -78,11 +70,20 @@ function WorkspaceDraft({
   const detectionTarget = useAgentDetectionTargetForWorktree(worktreeId)
   const model = useNewTabAgentMenuRows(worktreeId, true, detectionTarget)
   const plus = usePlusAvailability(worktreeId)
+  // A location changed while the host answers swaps this draft out; its late answer then opens nothing.
+  const shown = useRef(true)
+  useEffect(() => {
+    shown.current = true
+    return () => {
+      shown.current = false
+    }
+  }, [])
   return (
     <NewChatComposer
       model={model}
       filesWorktreeId={worktreeId}
       executionHostId={hostId}
+      draftKey={choices.draftKey}
       mode={choices.mode}
       onModeChange={choices.onModeChange}
       pick={choices.pick}
@@ -93,12 +94,7 @@ function WorkspaceDraft({
           <WorkspaceHostChip hostId={hostId} />
         </>
       }
-      launch={(launch) => launchInWorkspace(workspace, repoId, launch)}
-      onPlusAction={(action) =>
-        void (action === 'terminal'
-          ? launchInWorkspace(workspace, repoId, { kind: 'terminal', command: '' })
-          : runPlusAction(workspace, action))
-      }
+      launch={(launch) => launchInWorkspace(workspace, repoId, launch, true, () => shown.current)}
       plusDisabled={{ browser: plus.browserDisabled, changes: plus.changesDisabled }}
     />
   )
@@ -152,10 +148,9 @@ function NewWorkspaceDraft({
       })
       return false
     }
-    whenWorkspaceCreated(creationId, (workspace, inView) => {
-      void launchInWorkspace(workspace, repoId, request, inView)
-    })
-    return true
+    return launchWhenCreated(creationId, (workspace, inView) =>
+      launchInWorkspace(workspace, repoId, request, inView)
+    )
   }
 
   const hostOptions = useMemo(
@@ -173,6 +168,7 @@ function NewWorkspaceDraft({
       model={observation.model}
       filesWorktreeId={sourceWorktreeId}
       executionHostId={cardProps.selectedRepoExecutionHostId ?? undefined}
+      draftKey={choices.draftKey}
       mode={choices.mode}
       onModeChange={choices.onModeChange}
       pick={choices.pick}
@@ -195,19 +191,19 @@ function NewWorkspaceDraft({
         </>
       }
       launch={launch}
-      onPlusAction={(action: NewChatPlusAction) => {
-        // One composer runs one creation at a time; a second would take the first one's claim.
-        if (action === 'terminal' && !cardProps.creating) {
-          void launch({ kind: 'terminal', command: '' })
-        }
-      }}
       plusDisabled={{ browser: true, changes: true }}
       sendDisabled={createDisabled || cardProps.creating}
     />
   )
 }
 
-export function NewChatSurface({ target }: { target: NewChatTarget }): React.JSX.Element {
+export function NewChatSurface({
+  target,
+  draftKey
+}: {
+  target: NewChatTarget
+  draftKey?: string
+}): React.JSX.Element {
   const ids = useAppStore(
     useShallow((state) => {
       const { project, location } = resolveNewChatPlace(state, target)
@@ -230,9 +226,9 @@ export function NewChatSurface({ target }: { target: NewChatTarget }): React.JSX
           : { kind: 'new-workspace' }
     }
   }, [ids])
-  const [chosen, setChosen] = useState<NewChatPlace | null>(null)
-  const [mode, setMode] = useState<NewChatMode>({ kind: 'chat' })
-  const [pick, setPick] = useState<AgentPick>()
+  const [chosen, setChosen] = useGreetingDraft(draftKey, 'chosen', null)
+  const [mode, setMode] = useGreetingDraft(draftKey, 'mode', { kind: 'chat' })
+  const [pick, setPick] = useGreetingDraft(draftKey, 'pick', undefined)
 
   const { project, location } = chosen ?? resolved
   // A folder workspace's id is not a project: it can neither switch project nor add a workspace.
@@ -256,6 +252,7 @@ export function NewChatSurface({ target }: { target: NewChatTarget }): React.JSX
     </>
   )
   const choices: DraftChoices = {
+    draftKey,
     mode,
     onModeChange: setMode,
     pick,

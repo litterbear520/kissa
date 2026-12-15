@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
+import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { makeVisiblePendingWorktreeCreation } from '@/lib/workspace/creation/pending-worktree-creation.test-fixture'
 import {
   claimNextCreation,
-  notifyPasseroWorkspaceCreated,
-  whenWorkspaceCreated
+  launchWhenCreated,
+  notifyPasseroWorkspaceCreated
 } from './created-workspaces'
 import type { WorkspaceRef } from './new-chat-target'
 
@@ -57,9 +58,70 @@ describe('notifyPasseroWorkspaceCreated', () => {
     'hands over the host the catalog files a workspace from %s under',
     (_, reported, created, filed) => {
       const seen: WorkspaceRef[] = []
-      whenWorkspaceCreated('c', (workspace) => seen.push(workspace))
+      addPending('c')
+      void launchWhenCreated('c', async (workspace) => seen.push(workspace) > 0)
       notifyPasseroWorkspaceCreated('c', { id: 'W', hostId: reported }, created, true)
       expect(seen).toEqual([{ worktreeId: 'W', hostId: filed }])
     }
   )
+})
+
+describe('launchWhenCreated', () => {
+  async function stateAfterPendingJobs(launch: Promise<boolean>): Promise<boolean | 'waiting'> {
+    let result: boolean | 'waiting' = 'waiting'
+    void launch.then((launched) => {
+      result = launched
+    })
+    for (let job = 0; job < 10; job++) {
+      await Promise.resolve()
+    }
+    return result
+  }
+
+  function finishCreation(creationId: string, worktreeId: string): void {
+    useAppStore.setState((state) => {
+      const { [creationId]: _done, ...pending } = state.pendingWorktreeCreations
+      return {
+        pendingWorktreeCreations: pending,
+        worktreesByRepo: {
+          ...state.worktreesByRepo,
+          repo: [
+            ...(state.worktreesByRepo.repo ?? []),
+            makeWorktree({ id: worktreeId, repoId: 'repo' })
+          ]
+        }
+      }
+    })
+  }
+
+  it.each([
+    [
+      'fails',
+      () =>
+        useAppStore.setState((state) => ({
+          pendingWorktreeCreations: {
+            c: { ...state.pendingWorktreeCreations.c!, status: 'error', error: 'no disk' }
+          }
+        }))
+    ],
+    ['is cancelled', () => useAppStore.setState({ pendingWorktreeCreations: {} })]
+  ])('gives the launch back when the creation %s, and never runs it later', async (_, end) => {
+    addPending('c')
+    const runs: string[] = []
+    const launch = launchWhenCreated('c', async (workspace) => runs.push(workspace.worktreeId) > 0)
+    expect(await stateAfterPendingJobs(launch)).toBe('waiting')
+    end()
+    expect(await stateAfterPendingJobs(launch)).toBe(false)
+    notifyPasseroWorkspaceCreated('c', { id: 'W' }, 'local', true)
+    expect(runs).toEqual([])
+  })
+
+  it('waits through a finished creation and resolves with what its launch did', async () => {
+    addPending('c')
+    const launch = launchWhenCreated('c', async () => false)
+    finishCreation('c', 'W')
+    expect(await stateAfterPendingJobs(launch)).toBe('waiting')
+    notifyPasseroWorkspaceCreated('c', { id: 'W' }, 'local', true)
+    expect(await stateAfterPendingJobs(launch)).toBe(false)
+  })
 })

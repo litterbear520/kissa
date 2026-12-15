@@ -4,6 +4,15 @@ import { resumeEphemeralVmWorkspace } from '@/lib/workspace/activation/sidebar-w
 import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab'
 import { captureNativeChatComposerFocusIntent } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { createNewTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-create'
+import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
+import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment'
+import { createWebRuntimeSessionTerminalOnHost } from '@/runtime/hosted-terminals/creation/web-runtime-terminal-creation'
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
+import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
+import { newAgentPromptOutcome } from '@/lib/agent-session/launch/prompt/new-agent-prompt-outcome'
+import { activeAgentNotesSendFailureMessage } from '@/lib/agent-session/messaging/terminal/active-agent-note-send-result'
+import type { StructuredPromptDeliveryResult } from '@/lib/agent-session/launch/structured-agent-session-launch-callers'
 import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
 import { showClientCreationActionError } from '@/lib/workspace/creation/surface-policy/client-creation-action-error'
 import {
@@ -25,7 +34,7 @@ import type {
   NewChatStart,
   PasseroNewChatLaunchPayload
 } from '../../../../shared/passero/new-chat-launch'
-import type { WorkspaceRef } from './new-chat-target'
+import { useNewChatRequest, type WorkspaceRef } from './new-chat-target'
 
 export type AgentPick = { agent: TuiAgent; draft?: AgentPickerDraft; entry?: AgentPickerEntry }
 
@@ -39,6 +48,7 @@ export type NewChatLaunch =
       pick: AgentPick | undefined
     }
   | { kind: 'terminal'; command: string }
+  | { kind: 'browser' | 'changes' }
 
 export type NewChatPlusAction = 'terminal' | 'browser' | 'changes'
 
@@ -72,7 +82,7 @@ export function pickLaunchInputs(
 }
 
 function toStart(launch: NewChatLaunch): NewChatStart {
-  return launch.kind === 'terminal'
+  return launch.kind !== 'agent'
     ? launch
     : {
         kind: 'agent',
@@ -84,23 +94,82 @@ function toStart(launch: NewChatLaunch): NewChatStart {
       }
 }
 
-export async function startNewChatHere(
-  workspace: WorkspaceRef,
-  start: NewChatStart,
-  activate: boolean
-): Promise<boolean> {
-  const focusIntent = captureNativeChatComposerFocusIntent()
-  if (activate && !(await openWorkspace(workspace))) {
-    return false
+type Started = { launched: boolean; tabId?: string }
+
+async function startTerminal(
+  worktreeId: string,
+  command: string,
+  activate: boolean,
+  selectWorktree: boolean
+): Promise<Started> {
+  const environmentId = runtimeEnvironmentIdOrLocalUnlessTwin(useAppStore.getState(), worktreeId)
+  if (isWebRuntimeSessionActive(environmentId)) {
+    const outcome = await createWebRuntimeSessionTerminalOnHost(
+      {
+        worktreeId,
+        environmentId,
+        ...(command ? { command } : {}),
+        activate,
+        selectWorktree: activate && selectWorktree
+      },
+      { userAct: true }
+    ).catch(() => null)
+    return outcome?.status === 'created'
+      ? { launched: true, ...(outcome.mirroredTabId ? { tabId: outcome.mirroredTabId } : {}) }
+      : { launched: false }
   }
-  const { worktreeId } = workspace
-  if (start.kind === 'terminal') {
-    return new Promise((resolve) =>
-      createNewTerminalTab(worktreeId, undefined, {
-        ...(start.command ? { command: start.command } : {}),
-        onSettled: resolve
-      })
+  return new Promise((resolve) =>
+    createNewTerminalTab(worktreeId, undefined, {
+      ...(command ? { command } : {}),
+      onSettled: (launched) => resolve({ launched })
+    })
+  )
+}
+
+function isPairedHostTerminalStart(worktreeId: string, start: NewChatStart): boolean {
+  return (
+    (start.kind === 'terminal' || (start.kind === 'agent' && start.surface === 'terminal')) &&
+    isWebRuntimeSessionActive(
+      runtimeEnvironmentIdOrLocalUnlessTwin(useAppStore.getState(), worktreeId)
     )
+  )
+}
+
+// The host took the first message; a refusal nothing has told yet says why once, as the tab bar's launch menu does.
+async function tookPrompt(
+  agent: TuiAgent,
+  delivery: Promise<StructuredPromptDeliveryResult>
+): Promise<boolean> {
+  const { delivered, failure } = await newAgentPromptOutcome({ delivery })
+  if (failure) {
+    toast.error(
+      translate('auto.store.slices.ui.53883b7bc3', "Couldn't send to {{value0}}", {
+        value0: getAgentLabel(agent)
+      }),
+      {
+        description: activeAgentNotesSendFailureMessage(failure.status, {
+          explicitTarget: true,
+          code: failure.code
+        })
+      }
+    )
+  }
+  return delivered
+}
+
+async function startInWorkspace(
+  worktreeId: string,
+  start: NewChatStart,
+  activate: boolean,
+  selectWorktree: boolean,
+  focusIntent: ReturnType<typeof captureNativeChatComposerFocusIntent>
+): Promise<Started> {
+  if (start.kind === 'terminal') {
+    return startTerminal(worktreeId, start.command, activate, selectWorktree)
+  }
+  if (start.kind !== 'agent') {
+    await runPlusActionInOpenWorkspace(worktreeId, start.kind)
+    return { launched: true }
   }
   const result = launchAgentInNewTabWithOutcome({
     requestId: createNonSecureContextUuid(),
@@ -111,9 +180,61 @@ export async function startNewChatHere(
     ...start.inputs,
     worktreeId,
     ...(start.prompt ? { prompt: start.prompt } : {}),
-    ...(activate ? {} : { activate: false })
+    ...(activate ? {} : { activate: false }),
+    ...(selectWorktree ? {} : { selectWorktree: false as const })
   })
-  return Boolean(result && !('refused' in result))
+  if (!result || 'refused' in result) {
+    return { launched: false }
+  }
+  if (result.surface.kind !== 'host-published') {
+    return { launched: true }
+  }
+  const completion = 'terminalCompletion' in result ? await result.terminalCompletion : undefined
+  const launched =
+    start.prompt && result.promptDeliveryResult
+      ? await tookPrompt(start.agent, result.promptDeliveryResult)
+      : !completion || completion.outcome.status === 'created'
+  return { launched, ...(completion?.tabId ? { tabId: completion.tabId } : {}) }
+}
+
+function pageShown(): string {
+  const { activeView, activeWorktreeId, activePendingCreationId } = useAppStore.getState()
+  return `${useNewChatRequest.getState().seq} ${activeView} ${activeWorktreeId ?? ''} ${activePendingCreationId ?? ''}`
+}
+
+export async function startNewChatHere(
+  workspace: WorkspaceRef,
+  start: NewChatStart,
+  activate: boolean,
+  senderShown: () => boolean = () => true
+): Promise<boolean> {
+  const focusIntent = captureNativeChatComposerFocusIntent()
+  const { worktreeId } = workspace
+  const opensWorkspaceOnlyIfHostAccepts = activate && isPairedHostTerminalStart(worktreeId, start)
+  if (activate && !opensWorkspaceOnlyIfHostAccepts && !(await openWorkspace(workspace))) {
+    return false
+  }
+  const pageAtSend = pageShown()
+  const { launched, tabId } = await startInWorkspace(
+    worktreeId,
+    start,
+    activate,
+    !opensWorkspaceOnlyIfHostAccepts,
+    focusIntent
+  )
+  const userStayed = pageShown() === pageAtSend && senderShown()
+  if (
+    launched &&
+    opensWorkspaceOnlyIfHostAccepts &&
+    userStayed &&
+    (await openWorkspace(workspace))
+  ) {
+    const state = useAppStore.getState()
+    if (tabId && state.unifiedTabsByWorktree[worktreeId]?.some((tab) => tab.id === tabId)) {
+      state.activateTab(tabId, { worktreeId })
+    }
+  }
+  return launched
 }
 
 async function startInOwnerWindow(
@@ -143,22 +264,14 @@ export async function launchInWorkspace(
   workspace: WorkspaceRef,
   repoId: string,
   launch: NewChatLaunch,
-  activate = true
+  activate = true,
+  senderShown?: () => boolean
 ): Promise<boolean> {
   const start = toStart(launch)
   const owner = ownerWindowKeyOfWorkspace(workspace.worktreeId, workspace.hostId)
   return owner === currentWindowKey()
-    ? startNewChatHere(workspace, start, activate)
+    ? startNewChatHere(workspace, start, activate, senderShown)
     : startInOwnerWindow(workspace, repoId, owner, start, activate)
-}
-
-export async function runPlusAction(
-  workspace: WorkspaceRef,
-  action: Exclude<NewChatPlusAction, 'terminal'>
-): Promise<void> {
-  if (await openWorkspace(workspace)) {
-    await runPlusActionInOpenWorkspace(workspace.worktreeId, action)
-  }
 }
 
 export async function runPlusActionInOpenWorkspace(

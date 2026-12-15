@@ -155,6 +155,9 @@ export async function commitPtySpawn(input: PtySpawnCommitInput): Promise<PtySpa
         input.expectedSourceBinding
       )
     }
+    if (!state.stablePaneOwner) {
+      runtime?.noteTerminalSpawnCommand?.(result.id, state.launchCommand ?? null)
+    }
     await savePtySpawnPaneBinding(state, input.paneBinding, state.args.connectionId)
   }
   const { registration } = input

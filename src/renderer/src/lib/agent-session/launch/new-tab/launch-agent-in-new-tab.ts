@@ -200,6 +200,7 @@ function openAgentInNewTab(
       launchShell: queuedShell,
       viewMode: 'terminal',
       ...(activate === false ? { activate } : {}),
+      ...(args.selectWorktree === false ? { selectWorktree: false } : {}),
       onPromptDelivered
     })
     return {
