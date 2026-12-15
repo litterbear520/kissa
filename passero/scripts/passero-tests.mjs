@@ -10,6 +10,7 @@ const VITEST = ['node_modules/vitest/vitest.mjs', 'run', '--config', 'config/vit
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/
 
 export function planTests(changedFiles, isUnitFile) {
+  /** @type {Record<'node' | 'vitest' | 'unrun', string[]>} */
   const plan = { node: [], vitest: [], unrun: [] }
   for (const file of changedFiles.filter((file) => TEST_FILE.test(file)).sort()) {
     if (matchesGlob(file, NODE_TESTS)) {
