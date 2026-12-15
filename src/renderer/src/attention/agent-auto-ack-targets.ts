@@ -9,7 +9,7 @@ import type {
 import { collectTabGroupLayoutGroupIds } from '../../../shared/workspace-layout/tab-groups/tab-group-moves'
 import { isPresenceConfirmed } from './agent-auto-ack-presence'
 import { botGroupRoomSessions } from '@/lib/bot-group-room-sessions'
-import { isTabGroupCoveredByBotPage } from '@/passero/bot-page/bot-page-state'
+import { isTabGroupCoveredByBotPage } from '@/passero/bot-page/bot-page-store'
 import {
   selectFloatingWorkspacePanelVisible,
   type FloatingWorkspacePanelVisibilityState

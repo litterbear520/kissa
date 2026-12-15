@@ -1,4 +1,3 @@
-import { create } from 'zustand'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { readBots, readBotsEnabled } from '@/lib/bot-catalog'
@@ -11,21 +10,10 @@ import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/perso
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { botPageRouteStep, type BotPageKind, type BotPageTab } from './bot-page-route'
 
+import { closeBotPageTab, useBotPageStore } from './bot-page-store'
+
 export type { BotPageTab } from './bot-page-route'
-
-type BotPageState = {
-  home: string | null
-  tab: BotPageTab | null
-  shownOverTabs: string | null
-  coveredGroupId: string | null
-}
-
-export const useBotPageStore = create<BotPageState>()(() => ({
-  home: null,
-  tab: null,
-  shownOverTabs: null,
-  coveredGroupId: null
-}))
+export { closeBotPageTab } from './bot-page-store'
 
 export function showBotPageTab(home: string, tab: BotPageTab | null): void {
   const state = useBotPageStore.getState()
@@ -33,28 +21,20 @@ export function showBotPageTab(home: string, tab: BotPageTab | null): void {
     return
   }
   endSharedBotPendingOpen()
-  useBotPageStore.setState({ home, tab, shownOverTabs: activeTabsOf(useAppStore.getState(), home) })
+  const coveredTabId = state.coveredGroupId
+    ? activeTabOf(useAppStore.getState(), home, state.coveredGroupId)
+    : null
+  useBotPageStore.setState({ home, tab, coveredTabId })
 }
 
-export function closeBotPageTab(): void {
-  if (useBotPageStore.getState().tab !== null) {
-    useBotPageStore.setState({ tab: null })
+export function coverBotPageGroup(home: string, groupId: string): void {
+  const state = useBotPageStore.getState()
+  if (state.coveredGroupId !== groupId) {
+    useBotPageStore.setState({
+      coveredGroupId: groupId,
+      coveredTabId: activeTabOf(useAppStore.getState(), home, groupId)
+    })
   }
-}
-
-export function coverBotPageGroup(groupId: string): () => void {
-  useBotPageStore.setState({ coveredGroupId: groupId })
-  return () => {
-    if (useBotPageStore.getState().coveredGroupId === groupId) {
-      useBotPageStore.setState({ coveredGroupId: null })
-    }
-  }
-}
-
-/** Passero: the bot page's open panel hides the chat under it, so that chat is not on screen. */
-export function isTabGroupCoveredByBotPage(worktreeId: string, groupId: string): boolean {
-  const { home, tab, coveredGroupId } = useBotPageStore.getState()
-  return tab !== null && home === worktreeId && coveredGroupId === groupId
 }
 
 function botPageKind(workspaceId: string | null): BotPageKind {
@@ -67,8 +47,10 @@ function botPageKind(workspaceId: string | null): BotPageKind {
   return botOfHomeWorkspace(readBotGroups(), physicalWorkspaceOf(workspaceId)) ? 'group' : null
 }
 
-function activeTabsOf(state: AppState, worktreeId: string): string {
-  return (state.groupsByWorktree[worktreeId] ?? []).map((group) => group.activeTabId).join('\n')
+function activeTabOf(state: AppState, worktreeId: string, groupId: string): string | null {
+  return (
+    state.groupsByWorktree[worktreeId]?.find((group) => group.id === groupId)?.activeTabId ?? null
+  )
 }
 
 function installRouteToBotPage(): () => void {
@@ -115,8 +97,13 @@ function installRouteToBotPage(): () => void {
 
 function installCloseOnTabActivation(): () => void {
   return useAppStore.subscribe((state) => {
-    const { home, tab, shownOverTabs } = useBotPageStore.getState()
-    if (home !== null && tab !== null && activeTabsOf(state, home) !== shownOverTabs) {
+    const { home, tab, coveredGroupId, coveredTabId } = useBotPageStore.getState()
+    if (
+      home !== null &&
+      tab !== null &&
+      coveredGroupId !== null &&
+      activeTabOf(state, home, coveredGroupId) !== coveredTabId
+    ) {
       closeBotPageTab()
     }
   })

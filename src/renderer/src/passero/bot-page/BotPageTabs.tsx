@@ -41,14 +41,6 @@ export function BotPageTabs({
   return bot || group ? <BotPageTabRow bot={bot} groupId={groupId} /> : null
 }
 
-function coversCenterOf(panel: Element, target: Element): boolean {
-  const cover = panel.getBoundingClientRect()
-  const box = target.getBoundingClientRect()
-  const x = box.left + box.width / 2
-  const y = box.top + box.height / 2
-  return x >= cover.left && x <= cover.right && y >= cover.top && y <= cover.bottom
-}
-
 function connectorPageShown(bot: Bot): boolean {
   return readBotConnectorPage()?.startsWith(botConnectorRowKey(bot, '')) === true
 }
@@ -90,26 +82,14 @@ function BotPageTabRow({ bot, groupId }: { bot: Bot | null; groupId: string }): 
         closeBotPageTab()
       }
     }
-    const onFocusIn = (event: FocusEvent): void => {
-      const panel = frame.querySelector('[data-passero-bot-panel]')
-      if (
-        panel &&
-        event.target instanceof Element &&
-        !panel.contains(event.target) &&
-        !rowRef.current?.contains(event.target) &&
-        coversCenterOf(panel, event.target)
-      ) {
-        closeBotPageTab()
-      }
-    }
     frame.addEventListener('click', onClick, true)
-    document.addEventListener('focusin', onFocusIn)
-    return () => {
-      frame.removeEventListener('click', onClick, true)
-      document.removeEventListener('focusin', onFocusIn)
-    }
+    return () => frame.removeEventListener('click', onClick, true)
   }, [tab])
-  useEffect(() => (tab ? coverBotPageGroup(groupId) : undefined), [tab, groupId])
+  useEffect(() => {
+    if (tab && home) {
+      coverBotPageGroup(home, groupId)
+    }
+  }, [tab, home, groupId])
   const choose = (value: string): void => {
     if (home === null) {
       return

@@ -68,7 +68,7 @@ export const HOOKS = [
   {
     file: 'src/renderer/src/attention/agent-auto-ack-targets.ts',
     contains: [
-      "import { isTabGroupCoveredByBotPage } from '@/passero/bot-page/bot-page-state'",
+      "import { isTabGroupCoveredByBotPage } from '@/passero/bot-page/bot-page-store'",
       'if (isTabGroupCoveredByBotPage(worktreeId, groupId)) {'
     ],
     why: "A bot page's open panel covers its chat, so a turn that finishes under it is not on screen: it stays unread and is not auto-acknowledged.",
@@ -94,5 +94,15 @@ export const HOOKS = [
     why: 'The teammate-viewing row leaves the same room for the window controls as the tab strip, by whether the right sidebar is drawn.',
     onConflict:
       "Keep upstream's version, then read rightSidebarOpen in TeammateViewingRow from useRightSidebarShown() instead of the store."
+  },
+  {
+    file: 'src/renderer/src/components/native-chat/composer/focus/native-chat-composer-focus-intent.ts',
+    contains: [
+      "import { closeBotPageTabOverChat } from '@/passero/bot-page/bot-page-store'",
+      'closeBotPageTabOverChat(tabId)'
+    ],
+    why: "Reopening the chat a bot page's open panel covers (its row in the Chats panel or the left sidebar) only asks for that chat's composer, since its tab is already active; that request takes the panel away so the chat shows. A composer that focuses itself on reveal does not go through here, so it never closes the panel.",
+    onConflict:
+      "Keep upstream's version, then call closeBotPageTabOverChat(tabId) in requestNativeChatComposerFocus right after the onlyIfFocusUnclaimed early return, and import it."
   }
 ]
