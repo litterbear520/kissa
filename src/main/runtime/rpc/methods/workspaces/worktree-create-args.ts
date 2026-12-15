@@ -101,6 +101,7 @@ export function buildManagedWorktreeCreateArgs(
     setupDecision: params.setupDecision,
     ...pickApprovedSetupHashes(params),
     ...(params.setupOnly !== undefined ? { setupOnly: params.setupOnly } : {}),
+    ...(params.callerProvidesSurface === true ? { promisedAgentChat: true } : {}),
     createdWithAgent: params.createdWithAgent ?? params.startupAgent,
     ...provenance,
     ...(params.botOwner && origin?.pairedDeviceId && origin.callerScope?.kind !== 'bot-share'
