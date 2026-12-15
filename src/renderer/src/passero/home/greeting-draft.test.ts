@@ -46,7 +46,7 @@ it('gives a refused command back with the box unlocked', () => {
   })
 })
 
-it('carries only its own unsent prompt across targets, past another launcher\'s prompt', () => {
+it("carries only its own unsent prompt across targets, past another launcher's prompt", () => {
   const prompt = (scope: string): string => readNativeChatComposerDraft(scope).text
   const write = (scope: string, text: string): void =>
     updateNativeChatComposerDraft(scope, { text }, 'immediate')
