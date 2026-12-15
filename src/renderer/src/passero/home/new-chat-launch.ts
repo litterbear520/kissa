@@ -117,9 +117,7 @@ async function startTerminal(
   )
 }
 
-// A paired host answers a terminal or CLI start later; the workspace opens only once the host took it, so a refusal
-// leaves the page that sent it, with what was typed.
-function waitsForHost(worktreeId: string, start: NewChatStart): boolean {
+function isPairedHostTerminalStart(worktreeId: string, start: NewChatStart): boolean {
   return (
     (start.kind === 'terminal' || (start.kind === 'agent' && start.surface === 'terminal')) &&
     isWebRuntimeSessionActive(
@@ -171,12 +169,18 @@ export async function startNewChatHere(
 ): Promise<boolean> {
   const focusIntent = captureNativeChatComposerFocusIntent()
   const { worktreeId } = workspace
-  const opensAfterHost = activate && waitsForHost(worktreeId, start)
-  if (activate && !opensAfterHost && !(await openWorkspace(workspace))) {
+  const opensWorkspaceOnlyIfHostAccepts = activate && isPairedHostTerminalStart(worktreeId, start)
+  if (activate && !opensWorkspaceOnlyIfHostAccepts && !(await openWorkspace(workspace))) {
     return false
   }
-  const launched = await startInWorkspace(worktreeId, start, activate, !opensAfterHost, focusIntent)
-  if (launched && opensAfterHost) {
+  const launched = await startInWorkspace(
+    worktreeId,
+    start,
+    activate,
+    !opensWorkspaceOnlyIfHostAccepts,
+    focusIntent
+  )
+  if (launched && opensWorkspaceOnlyIfHostAccepts) {
     await openWorkspace(workspace)
   }
   return launched
