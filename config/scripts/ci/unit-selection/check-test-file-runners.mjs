@@ -94,7 +94,13 @@ const NON_UNIT_TEST_RUNNERS = [
     include: [`${dir}/${VITEST_DEFAULT_INCLUDE}`],
     sources: [`${dir}/package.json`],
     mirrors: ['vitest run']
-  }))
+  })),
+  {
+    name: 'Passero node tests (passero-sync)',
+    include: ['passero/**/*.test.mjs'],
+    sources: ['.github/workflows/passero-sync.yml'],
+    mirrors: ["node --test 'passero/**/*.test.mjs'"]
+  }
 ]
 
 const DEDICATED_UNIT_FILES = UNIT_EXCLUDE.filter((glob) => !defaultExclude.includes(glob))
