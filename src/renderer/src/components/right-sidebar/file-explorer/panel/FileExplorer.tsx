@@ -44,6 +44,7 @@ import { useWslHostReadOutage } from '../../../wsl-host-stopped/use-stopped-wsl-
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { appStoreActions } from '@/store/actions'
+import { useExplorerPanelOpen } from '@/passero/bot-page/bot-page-state'
 
 /** Coordinates scoped navigation while retaining the actual worktree root for file operations and runtime routing. */
 function FileExplorerFiles(): React.JSX.Element {
@@ -73,7 +74,7 @@ function FileExplorerFiles(): React.JSX.Element {
   )
   const collapseAllDirs = appStoreActions.collapseAllDirs
   const activeFileId = useAppStore((s) => s.activeFileId)
-  const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
+  const rightSidebarOpen = useExplorerPanelOpen()
   const showDotfiles = useAppStore((s) =>
     activeWorktreeId ? (s.showDotfilesByWorktree[activeWorktreeId] ?? true) : true
   )

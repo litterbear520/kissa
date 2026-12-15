@@ -23,6 +23,7 @@ import {
   hasRequestedBackgroundTerminalWorktreeMount,
   subscribeBackgroundTerminalWorktreeMountRequests
 } from '../../components/terminal/workspace-mounting/background-terminal-worktree-mount'
+import { useRightSidebarOnPage } from '@/passero/bot-page/right-sidebar-on-bot-page'
 
 export type AppChromeLayout = ReturnType<typeof useAppChromeLayout>
 
@@ -161,7 +162,8 @@ export function useAppChromeLayout() {
     0,
     collapsedSidebarHeaderWidth - appRailWidth
   )
-  const showRightSidebarControls = canShowRightSidebarForView(activeView)
+  const rightSidebarOnPage = useRightSidebarOnPage()
+  const showRightSidebarControls = canShowRightSidebarForView(activeView) && rightSidebarOnPage
   const showTitlebarExpandButton = workspaceChromeActive && !hasTabBar && effectiveActiveTabExpanded
   const statusBarShown = statusBarVisible && !workspaceWindowMode
 

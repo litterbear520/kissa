@@ -17,6 +17,7 @@ import type {
 import type { FileExplorerTreeOwner } from '../tree/file-explorer-worktree-snapshots'
 import type { InlineInput } from '../mutations/file-explorer-inline-input-row'
 import { useAppStore } from '@/store/index'
+import { useExplorerPanelOpen } from '@/passero/bot-page/bot-page-state'
 import type { FileExplorerCoverageDebtLedger } from './file-explorer-coverage-debt'
 import { bindFileExplorerWatch } from './bind-file-explorer-watch'
 import { useWindowsDriveFocusRefresh } from './file-explorer-windows-drive-focus-refresh'
@@ -103,7 +104,7 @@ export function useFileExplorerWatch({
   const watchConnectionId = useAppStore((s) =>
     getFileExplorerWatchConnectionId(s, activeWorktreeId, operationOwner)
   )
-  const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
+  const rightSidebarOpen = useExplorerPanelOpen()
   const followSymlinks = useAppStore((s) => s.settings?.followSymlinkedDirectories ?? false)
 
   // Keep handler values in refs to avoid listener resubscription on every render.
