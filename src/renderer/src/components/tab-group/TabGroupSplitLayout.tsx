@@ -1,5 +1,5 @@
 import type { TabGroupLayoutNode } from '../../../../shared/workspace-layout/tab-groups/tab-types'
-import { TabGroupSplitNodeTree } from './TabGroupSplitNodeTree'
+import { BottomDockedSplitTree } from '@/passero/bottom-panel/BottomDockedSplitTree'
 import { WorkspaceTabDragLayer } from './WorkspaceTabDragLayer'
 import { BotHomeChat } from '../bots/BotHomeChat'
 import { TeammateViewingRow } from '../bots/people/TeammateViewingRow'
@@ -34,7 +34,7 @@ export default function TabGroupSplitLayout({
             data-teammate-split-body={showTeammateBanner ? '' : undefined}
             className="flex flex-1 min-w-0 min-h-0 overflow-hidden"
           >
-            <TabGroupSplitNodeTree
+            <BottomDockedSplitTree
               layout={layout}
               worktreeId={worktreeId}
               focusedGroupId={focusedGroupId}

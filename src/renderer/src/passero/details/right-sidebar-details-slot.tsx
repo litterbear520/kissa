@@ -6,7 +6,9 @@ import { RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME } from '@/components/right-side
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { DetailsButton } from './DetailsButton'
+import { BottomPanelButton } from '../bottom-panel/BottomPanelButton'
 import { useDetailsWorkspaceShown } from './details-state'
+import { useRightSidebarHasTabs } from '../bot-page/right-sidebar-on-bot-page'
 
 const DetailsPanel = lazy(() =>
   import('./DetailsPanel').then((module) => ({ default: module.DetailsPanel }))
@@ -45,8 +47,9 @@ export function RightSidebarSlotToggle({
   reservesTabStripWidth = false
 }: {
   reservesTabStripWidth?: boolean
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const workspaceShown = useDetailsWorkspaceShown()
+  const sidebarHasTabs = useRightSidebarHasTabs()
   // Floating over the tab strip, whose right spacer is sized for the toggle alone.
   useLayoutEffect(() => {
     if (!reservesTabStripWidth || !workspaceShown) {
@@ -55,15 +58,19 @@ export function RightSidebarSlotToggle({
     const root = document.documentElement.style
     root.setProperty(
       '--passero-details-button-width',
-      `${SLOT_BUTTON_PX + SLOT_GAP_PX - TAB_STRIP_END_PADDING_PX}px`
+      `${2 * (SLOT_BUTTON_PX + SLOT_GAP_PX) - TAB_STRIP_END_PADDING_PX}px`
     )
     return () => {
       root.removeProperty('--passero-details-button-width')
     }
   }, [reservesTabStripWidth, workspaceShown])
+  if (!sidebarHasTabs) {
+    return null
+  }
   return (
     <SlotButtonRow>
       {workspaceShown ? <DetailsButton /> : null}
+      {workspaceShown ? <BottomPanelButton /> : null}
       <RightSidebarToggle />
     </SlotButtonRow>
   )
@@ -119,4 +126,16 @@ export function DetailsSlotHeader({
       </TooltipProvider>
     </div>
   )
+}
+
+// With the sidebar open, Details and its toggle sit in the sidebar's header; the bottom panel button stays on the tab strip.
+export function TabStripSlotButtons({ shown }: { shown: boolean }): React.JSX.Element | null {
+  const workspaceShown = useDetailsWorkspaceShown()
+  return shown && workspaceShown ? (
+    <div className="flex shrink-0 items-center pr-2">
+      <SlotButtonRow>
+        <BottomPanelButton />
+      </SlotButtonRow>
+    </div>
+  ) : null
 }

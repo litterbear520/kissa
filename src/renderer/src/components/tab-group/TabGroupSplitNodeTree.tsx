@@ -154,7 +154,9 @@ export function TabGroupSplitNodeTree({
   isTabDragActive,
   hoveredTabInsertion,
   reservedTopRightWidth,
-  markdownAnnotationsEnabled = true
+  markdownAnnotationsEnabled = true,
+  nodePath = '',
+  hasSplitGroups
 }: {
   layout: TabGroupLayoutNode
   worktreeId: string
@@ -166,17 +168,20 @@ export function TabGroupSplitNodeTree({
   reservedTopRightWidth?: number
   /** Off for scratch workspaces (the floating panel) whose markdown is not a review surface. */
   markdownAnnotationsEnabled?: boolean
+  /** Where `layout` sits in the workspace's tree, for a host drawing one branch of it. */
+  nodePath?: string
+  hasSplitGroups?: boolean
 }): React.JSX.Element {
-  const hasSplitGroups = layout.type === 'split'
   const edgesByGroupId = resolveTabGroupEdgesById(layout)
+  const splitGroups = hasSplitGroups ?? layout.type === 'split'
   return (
     <SplitNode
       node={layout}
-      nodePath=""
+      nodePath={nodePath}
       worktreeId={worktreeId}
       focusedGroupId={focusedGroupId}
       isWorktreeActive={isWorktreeActive}
-      hasSplitGroups={hasSplitGroups}
+      hasSplitGroups={splitGroups}
       edgesByGroupId={edgesByGroupId}
       reservedTopRightWidth={reservedTopRightWidth}
       touchesTopRight

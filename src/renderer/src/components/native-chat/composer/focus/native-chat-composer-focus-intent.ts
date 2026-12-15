@@ -6,6 +6,7 @@ import {
   overlayFocusContains,
   subscribeOverlayFocusChanges
 } from '@/lib/overlay-interaction/overlay-focus-ownership'
+import { closeBotPageTabOverChat } from '@/passero/bot-page/bot-page-store'
 
 const PENDING_FOCUS_MS = 1000
 
@@ -135,6 +136,7 @@ export function requestNativeChatComposerFocus(
     revealedComposerReclaims.get(tabId)?.reclaim(true)
     return
   }
+  closeBotPageTabOverChat(tabId)
   const text: ComposerFocusText | undefined =
     options.append !== undefined
       ? { append: options.append }

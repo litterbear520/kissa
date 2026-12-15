@@ -29164,7 +29164,8 @@
       "pageSearch": "在此页面中搜索",
       "editorNavigateBack": "后退导航",
       "editorNavigateForward": "前进导航",
-      "editorGoToSymbolInWorkspace": "转到工作区中的符号"
+      "editorGoToSymbolInWorkspace": "转到工作区中的符号",
+      "bottomPanelToggle": "切换底部面板"
     },
     "group": {
       "global": "全局",
@@ -35375,6 +35376,16 @@
       "createPullRequest": "创建 PR",
       "showMore": "显示更多",
       "showLess": "收起"
+    },
+    "bottomPanel": {
+      "title": "底部面板",
+      "newTerminal": "新建终端",
+      "split": "拆分",
+      "killTerminal": "删除终端",
+      "maximize": "最大化",
+      "restore": "还原",
+      "close": "关闭（{{shortcut}}）",
+      "closePlain": "关闭"
     }
   }
 }

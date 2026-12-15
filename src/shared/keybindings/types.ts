@@ -35,6 +35,7 @@ export type KeybindingActionId =
   | 'app.settings'
   | 'app.forceReload'
   | 'chat.new'
+  | 'bottomPanel.toggle'
   | 'workspace.create'
   | 'workspace.rename'
   | 'workspace.delete'

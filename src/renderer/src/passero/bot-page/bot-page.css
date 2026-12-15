@@ -1,0 +1,7 @@
+[data-passero-bot-page-tabs] [data-passero-bot-tab]::after {
+  bottom: 0;
+}
+
+[data-passero-bot-page-tabs] [data-passero-bot-tab][data-state='on']::after {
+  background-color: var(--primary);
+}

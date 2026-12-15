@@ -19,6 +19,7 @@ import { captureWorkspaceEmptiedReaction } from '../../../lib/workspace/tabs/clo
 import { TerminalRestoringPlaceholder } from './TerminalRestoringPlaceholder'
 import { useTerminalTabColdParking } from '../parking/lifecycle/use-terminal-tab-cold-parking'
 import { appStoreActions } from '@/store/actions'
+import { useHiddenPanelGroupIds } from '@/passero/bottom-panel/use-hidden-panel-groups'
 
 type TerminalOverlayAssignment = {
   unifiedTabId: string
@@ -104,6 +105,7 @@ const TerminalPaneOverlayLayer = memo(function TerminalPaneOverlayLayer({
     return lookup
   }, [groups])
 
+  const hiddenPanelGroupIds = useHiddenPanelGroupIds(worktreeId)
   const assignments = useMemo(() => {
     const entries = new Map<string, TerminalOverlayAssignment>()
     for (const tab of unifiedTabs) {
@@ -113,11 +115,12 @@ const TerminalPaneOverlayLayer = memo(function TerminalPaneOverlayLayer({
       entries.set(tab.entityId, {
         unifiedTabId: tab.id,
         groupId: tab.groupId,
-        isActiveInGroup: groupActiveTabById[tab.groupId] === tab.id
+        isActiveInGroup:
+          groupActiveTabById[tab.groupId] === tab.id && !hiddenPanelGroupIds.has(tab.groupId)
       })
     }
     return entries
-  }, [groupActiveTabById, unifiedTabs])
+  }, [groupActiveTabById, hiddenPanelGroupIds, unifiedTabs])
 
   const activeTerminalTabId = useMemo(() => {
     if (!activeGroupId) {

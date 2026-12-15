@@ -15,6 +15,8 @@ import type { ClientHostedBrowserRow } from '../../../../../shared/browser/clien
 import { useClientHostedBrowserRows } from '@/runtime/browser/client-hosting/client-hosted-browser-row-state'
 import { resolveClientHostedBrowserRowStripGroupId } from '../../tab-bar/browser-tabs/client-hosted-browser-row-strip-placement'
 import { holdTabStripPointerGestureUntilRelease } from '../../tab-bar/strip/tab-strip-pointer-gesture'
+import { TabStripSlotButtons } from '@/passero/details/right-sidebar-details-slot'
+import { useRightSidebarShown } from '@/passero/bot-page/right-sidebar-on-bot-page'
 
 const EMPTY_GROUPS: readonly TabGroup[] = []
 const EMPTY_CLIENT_HOSTED_ROWS: readonly ClientHostedBrowserRow[] = []
@@ -56,7 +58,7 @@ export function TabGroupHeaderStrip({
   trailing,
   hoveredTabInsertion
 }: TabGroupHeaderStripProps): React.JSX.Element {
-  const rightSidebarOpen = useAppStore((state) => state.rightSidebarOpen)
+  const rightSidebarOpen = useRightSidebarShown()
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
   const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen
   const model = useTabGroupWorkspaceModel({ groupId, worktreeId })
@@ -247,7 +249,9 @@ export function TabGroupHeaderStrip({
           <div className="shrink-0" style={RIGHT_TITLEBAR_SPACER_STYLE} />
         ) : null}
       </div>
-      {trailing}
+      {trailing ?? (
+        <TabStripSlotButtons shown={reserveClosedExplorerToggleSpace && rightSidebarOpen} />
+      )}
     </div>
   )
 }
