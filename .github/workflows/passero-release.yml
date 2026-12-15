@@ -91,8 +91,30 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-  linux:
+  source-tests:
     needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+
+      - name: Run Passero's tests on the source tree
+        run: node passero/scripts/passero-tests.mjs
+
+  linux:
+    needs: [prepare, source-tests]
     if: inputs.platforms == 'all' || inputs.platforms == 'linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -170,9 +192,6 @@ jobs:
       - name: Write the Passero version
         run: npm pkg set "version=$PASSERO_VERSION"
 
-      - name: Run Passero's unit tests
-        run: pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/passero/
-
       - name: Build
         run: pnpm build:release
 
@@ -198,7 +217,7 @@ jobs:
           retention-days: 7
 
   linux-server:
-    needs: prepare
+    needs: [prepare, source-tests]
     if: inputs.platforms == 'all' || inputs.platforms == 'linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -254,7 +273,7 @@ jobs:
           retention-days: 7
 
   windows:
-    needs: prepare
+    needs: [prepare, source-tests]
     if: inputs.platforms == 'all' || inputs.platforms == 'windows'
     runs-on: windows-2022
     timeout-minutes: 120
@@ -353,7 +372,7 @@ jobs:
           retention-days: 7
 
   mac:
-    needs: prepare
+    needs: [prepare, source-tests]
     if: inputs.platforms == 'all' || inputs.platforms == 'mac'
     runs-on: ${{ inputs.mac_runner || 'namespace-profile-mac' }}
     timeout-minutes: 150
