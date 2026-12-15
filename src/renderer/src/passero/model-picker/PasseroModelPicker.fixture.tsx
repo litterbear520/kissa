@@ -48,7 +48,8 @@ const MODELS: Record<Agent, ModelSpec[]> = {
     { id: 'gpt-6.2-sol', name: 'gpt-6.2-sol', levels: upTo(CODEX_LEVELS, 'ultra') },
     { id: 'gpt-6.2-astra', name: 'gpt-6.2-astra', levels: upTo(CODEX_LEVELS, 'ultra') },
     { id: 'gpt-6.1-terra', name: 'gpt-6.1-terra', levels: upTo(CODEX_LEVELS, 'max') },
-    { id: 'gpt-6.1-sol', name: 'gpt-6.1-sol', levels: upTo(CODEX_LEVELS, 'xhigh') }
+    { id: 'gpt-6.1-sol', name: 'gpt-6.1-sol', levels: upTo(CODEX_LEVELS, 'xhigh') },
+    { id: 'gpt-6-mini', name: 'gpt-6-mini', levels: ['medium'] }
   ],
   antigravity: [
     { id: 'gemini-4-neon', name: 'Gemini 4 Neon', levels: ANTIGRAVITY_LEVELS },
@@ -166,6 +167,7 @@ export const codexUltra = picker('codex', 'gpt-6.2-sol', 'ultra')
 export const codexPersistent = picker('codex', 'gpt-6.3-astra', 'persistent')
 export const codexNoPersistent = picker('codex', 'gpt-6.1-sol', 'xhigh')
 export const antigravityHigh = picker('antigravity', 'gemini-4-neon', 'high')
+export const codexOneLevel = picker('codex', 'gpt-6-mini', 'medium')
 
 const menuModel: NewTabAgentMenuModel = {
   state: 'settled',

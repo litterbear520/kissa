@@ -260,6 +260,34 @@ it('keeps the switching-off in-chat picker and trigger identical to main', () =>
   expect(onSwitch).not.toHaveBeenCalled()
 })
 
+it('keeps one whole-row list height with a catalog warning across agents and search', async () => {
+  // Passero's list: whole 32px rows inside a 5px inset, at most the prototype's 236px.
+  const listPx = () => {
+    const list = document.querySelector<HTMLElement>('[data-passero-model-list]')
+    const px = Number(/^(\d+)px$/.exec(list?.style.height ?? '')?.[1])
+    return px <= 236 && (px - 10) % 32 === 0 ? `whole-${px}` : `cut ${list?.style.height}`
+  }
+  const warned = entry('claude', 'Claude', {
+    catalog: {
+      origin: 'probe',
+      fetchedAt: 1,
+      unavailable: { reason: 'agentCommandNotRunnable' },
+      models: MODELS.claude.map((id) => ({ id, label: id, isDefault: false, efforts: [] }))
+    }
+  })
+  render(<Harness entries={[warned, entry('codex', 'Codex')]} />)
+  expect(document.querySelector('[data-slot="command-list"] [role="status"]')).toBeNull()
+  const states = [listPx()]
+  await act(async () => fireEvent.change(search(), { target: { value: 'GPT' } }))
+  states.push(listPx())
+  await act(async () => fireEvent.change(search(), { target: { value: '' } }))
+  await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Codex' })))
+  states.push(listPx())
+  await act(async () => fireEvent.change(search(), { target: { value: 'GPT' } }))
+  states.push(listPx())
+  expect(states).toEqual(['whole-234', 'whole-234', 'whole-234', 'whole-234'])
+})
+
 it('labels the switching trigger with 12px icon, WCAG accessible name, and aria-description', () => {
   render(<Harness snapshot={[...LIVE, ...EFFORT_FAST]} />)
   const trigger = screen.getByRole('button', { name: 'Sonnet 5.5 Med Fast, Claude' })

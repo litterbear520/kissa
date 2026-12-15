@@ -98,6 +98,8 @@ function EffortLevels({
   const choices = descriptor?.kind.type === 'select' ? descriptor.kind.choices : []
   const current = descriptor?.kind.type === 'select' ? descriptor.kind.currentValue : undefined
   const { stops, mode } = passeroEffortLevels(choices)
+  // A model with one level has nothing to slide; it shows that level as a filled bar.
+  const fixedLevel = stops.length === 1 && !mode && !agentMode ? stops[0] : undefined
   const modeOn = mode !== undefined && current === mode.value
   const [levelBeforeMode, setLevelBeforeMode] = useState(() =>
     modeOn ? levelBeforeModeByAgent.get(agent) : current
@@ -142,7 +144,7 @@ function EffortLevels({
       ? stops.at(-1)?.value
       : underMode
     : (current ?? stops.find((stop) => stop.value === TEXT_ACTION_DEFAULT_MODEL)?.value)
-  const shownStop = stops.find((stop) => stop.value === level)
+  const shownStop = fixedLevel ?? stops.find((stop) => stop.value === level)
   const offTrackChoice = modeOn
     ? undefined
     : choices.find((choice) => choice.value === current && !stops.includes(choice))
@@ -202,25 +204,40 @@ function EffortLevels({
         </span>
       </div>
       <div ref={sliderRow} data-option-id={descriptor?.id} className="flex items-center gap-2.5">
-        <NativeChatEffortSlider
-          stops={stops.map((stop) => ({ value: stop.value, label: name(stop), name: name(stop) }))}
-          value={level}
-          onValueChange={(value) => descriptor && onSet(descriptor, value)}
-          ariaLabel={descriptor ? nativeChatSessionOptionLabel(descriptor, say) : say('effort')}
-          emptyReason={reason ?? say('noEffortLevels')}
-          labelSizers={[]}
-          unsetLabel={
-            offTrackChoice
-              ? name(offTrackChoice)
-              : !agentDefault && stops.length
-                ? say('notSet')
-                : undefined
-          }
-          unsetText={agentDefault ? title : undefined}
-          disabled={off}
-          dimmed={modeOn}
-          className="[&>span:first-child]:hidden"
-        />
+        {fixedLevel ? (
+          <span
+            data-passero-fixed-level=""
+            role="img"
+            aria-label={`${descriptor ? nativeChatSessionOptionLabel(descriptor, say) : say('effort')}: ${name(fixedLevel)}`}
+            className="flex h-7 min-w-0 flex-1 items-center"
+          >
+            <span className="h-4 w-full rounded-full" />
+          </span>
+        ) : (
+          <NativeChatEffortSlider
+            stops={stops.map((stop) => ({
+              value: stop.value,
+              label: name(stop),
+              name: name(stop)
+            }))}
+            value={level}
+            onValueChange={(value) => descriptor && onSet(descriptor, value)}
+            ariaLabel={descriptor ? nativeChatSessionOptionLabel(descriptor, say) : say('effort')}
+            emptyReason={reason ?? say('noEffortLevels')}
+            labelSizers={[]}
+            unsetLabel={
+              offTrackChoice
+                ? name(offTrackChoice)
+                : !agentDefault && stops.length
+                  ? say('notSet')
+                  : undefined
+            }
+            unsetText={agentDefault ? title : undefined}
+            disabled={off}
+            dimmed={modeOn}
+            className="[&>span:first-child]:hidden"
+          />
+        )}
         {modeChoice ? (
           <Toggle
             variant="chip"

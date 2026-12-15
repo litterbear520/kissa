@@ -9,14 +9,14 @@ import {
 import { SquareTerminal } from 'lucide-react'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { AgentDefaultContextMenu } from '@/components/agent/agent-combobox-items'
-import {
-  SWITCHER_GEOMETRY,
-  type AgentPickerAgentRail
-} from '@/components/agent/AgentPickerAgentRail'
+import type { AgentPickerAgentRail } from '@/components/agent/AgentPickerAgentRail'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import './model-picker.css'
+
+/** Whole 32px rows inside the list's 5px inset: seven rows, under the prototype's 236px cap. */
+export const MODEL_LIST_PX = 7 * 32 + 2 * 5
 
 type RailProps = ComponentProps<typeof AgentPickerAgentRail>
 
@@ -31,7 +31,6 @@ const focusSearch = (from: Element): boolean => {
 export function PasseroAgentTabs({
   paneRef,
   searchRef,
-  listPx,
   entries,
   pane,
   blankTerminal,
@@ -142,8 +141,10 @@ export function PasseroAgentTabs({
         ref={paneRef}
         // The setup panel's surface marker, so portaled model rows keep its flat highlight.
         data-agent-launch-setup=""
-        className="flex min-h-0 min-w-0 flex-col [&_[cmdk-list]]:h-auto [&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:min-h-0! [&>[cmdk-root]]:min-h-0! [&>[cmdk-root]]:overflow-y-auto [&>[cmdk-root]]:scrollbar-sleek"
-        style={{ maxHeight: `${listPx ?? SWITCHER_GEOMETRY.list}px` }}
+        data-passero-model-list=""
+        className="flex min-h-0 min-w-0 shrink-0 flex-col [&_[cmdk-list]]:h-auto [&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:min-h-0! [&>[cmdk-root]]:min-h-0! [&>[cmdk-root]]:overflow-y-auto [&>[cmdk-root]]:scrollbar-sleek"
+        // One height for every agent, search and pending state, so the tabs never move under the pointer.
+        style={{ height: `${MODEL_LIST_PX}px` }}
       />
     </div>
   )

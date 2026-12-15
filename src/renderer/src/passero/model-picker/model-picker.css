@@ -325,3 +325,18 @@ button:not(:focus-visible):has([data-passero-effort='ultracode']) {
     opacity: 0 !important;
   }
 }
+
+[data-passero-model-list] [cmdk-list] {
+  padding: 5px;
+}
+[data-passero-model-list] > [cmdk-root] {
+  scroll-padding-block: 5px;
+}
+[data-passero-model-list] [cmdk-item] {
+  height: 32px;
+  border-radius: 7px;
+}
+
+[data-passero-fixed-level] > span {
+  background-color: color-mix(in srgb, var(--passero-level) 55%, var(--muted));
+}
