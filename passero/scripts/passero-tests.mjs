@@ -25,8 +25,8 @@ export function planTests(changedFiles, isUnitFile) {
 
 function filesChangedSinceMergePoint(root) {
   const { mergePoint } = JSON.parse(readFileSync(join(root, 'passero', 'upstream.json'), 'utf8'))
-  const args = ['diff', '--name-only', '--no-renames', '--diff-filter=d', mergePoint, 'HEAD']
-  return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
+  const args = ['diff', '--name-only', '-z', '--no-renames', '--diff-filter=d', mergePoint, 'HEAD']
+  return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean)
 }
 
 function run(root, args) {
