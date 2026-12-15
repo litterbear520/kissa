@@ -28,7 +28,6 @@ const LazyRightSidebarMoreMenuContent = lazyWithRetry(
 )
 
 export type RightSidebarMoreMenuProps = {
-  /** Tabs that sit under More: overflowed strip tabs and an open unpinned plugin tab. */
   items: ActivityBarItem[]
   arrangementItems: ActivityBarItem[]
   activityBarPosition: ActivityBarPosition
@@ -48,7 +47,6 @@ export function RightSidebarMoreMenu(props: RightSidebarMoreMenuProps): React.JS
   const [menuOpen, setMenuOpen] = useState(false)
   const hasOpenedMenu = useLatchedOpen(menuOpen)
   const holdsActiveTab = items.some((item) => item.id === activeTab)
-  // A steady green "all checks passed" is not a flag; failing or running checks are.
   const hiddenChecksStatus =
     checksStatus &&
     checksStatus !== 'neutral' &&

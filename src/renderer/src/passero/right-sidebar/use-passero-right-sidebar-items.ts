@@ -8,7 +8,7 @@ import { appStoreActions } from '@/store/actions'
 import type { AppState } from '@/store/types'
 import type { GitStatusEntry } from '../../../../shared/git/status/git-status-types'
 import { FolderClosedIcon } from '../sidebar/ProjectFolderIcon'
-import { readSeenPluginTabs, reconcilePluginTabPins, writeSeenPluginTabs } from './plugin-tab-pins'
+import { readSeenPluginTabs, hideUnseenPluginTabs, writeSeenPluginTabs } from './plugin-tab-pins'
 
 const ICONS: Partial<Record<ActivityBarItem['id'], ActivityBarItem['icon']>> = {
   'source-control': FileDiff,
@@ -18,7 +18,6 @@ const ICONS: Partial<Record<ActivityBarItem['id'], ActivityBarItem['icon']>> = {
 
 const changedFileCounts = new WeakMap<readonly GitStatusEntry[], number>()
 
-// A number, so a status poll that returns the same files does not re-render the sidebar.
 function selectChangedFileCount(state: AppState): number {
   const worktreeId = selectRightSidebarOwnerWorktreeId(state)
   const entries = worktreeId ? state.gitStatusByWorktree[worktreeId] : undefined
@@ -48,7 +47,6 @@ function withSourceControlBeforeExplorer(items: ActivityBarItem[]): ActivityBarI
 }
 
 function presentItem(item: ActivityBarItem, changedFiles: number, t: Translate): ActivityBarItem {
-  // Labeled tabs (a group's Home) keep their own icon.
   const icon = item.labeledTab ? undefined : ICONS[item.id]
   const presented = icon ? { ...item, icon } : item
   if (item.id !== 'source-control' || changedFiles === 0) {
@@ -70,12 +68,11 @@ function usePluginTabPins(items: ActivityBarItem[]): void {
     .filter((item) => item.pluginKey)
     .map((item) => item.id)
     .join('\n')
-  // Before paint, so a new plugin tab never flashes into the strip.
   useLayoutEffect(() => {
     if (!ready || !pluginIds) {
       return
     }
-    const next = reconcilePluginTabPins({
+    const next = hideUnseenPluginTabs({
       pluginIds: pluginIds.split('\n'),
       seen: readSeenPluginTabs(),
       hidden: useAppStore.getState().activityBarHidden

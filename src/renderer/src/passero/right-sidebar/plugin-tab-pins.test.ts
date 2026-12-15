@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { reconcilePluginTabPins } from './plugin-tab-pins'
+import { hideUnseenPluginTabs } from './plugin-tab-pins'
 
-describe('reconcilePluginTabPins', () => {
+describe('hideUnseenPluginTabs', () => {
   it('starts a new plugin tab unpinned and keeps the pin the user gave a seen one', () => {
     expect(
-      reconcilePluginTabPins({
+      hideUnseenPluginTabs({
         pluginIds: ['plugin:fleet/monitor', 'plugin:ports/forward'],
         seen: ['plugin:fleet/monitor'],
         hidden: []
@@ -17,7 +17,7 @@ describe('reconcilePluginTabPins', () => {
 
   it('changes nothing once every plugin tab has been seen', () => {
     expect(
-      reconcilePluginTabPins({
+      hideUnseenPluginTabs({
         pluginIds: ['plugin:fleet/monitor'],
         seen: ['plugin:fleet/monitor'],
         hidden: []
@@ -27,7 +27,7 @@ describe('reconcilePluginTabPins', () => {
 
   it('does not list an already hidden tab twice', () => {
     expect(
-      reconcilePluginTabPins({
+      hideUnseenPluginTabs({
         pluginIds: ['plugin:fleet/monitor'],
         seen: [],
         hidden: ['plugin:fleet/monitor']

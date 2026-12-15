@@ -12,7 +12,6 @@ import { RIGHT_SIDEBAR_TOP_ACTIVITY_STRIP_PADDING } from '@/components/right-sid
 import { useMeasuredWidth } from '@/components/right-sidebar/layout/right-sidebar-measured-width'
 import { usePasseroRightSidebarItems } from './use-passero-right-sidebar-items'
 
-// A git workspace whose focused chat has started workers: Activity joins the strip.
 const CHAT_WORKER_ITEMS = getVisibleRightSidebarActivityItems(
   getDefaultRightSidebarActivityItems({
     t: translate,

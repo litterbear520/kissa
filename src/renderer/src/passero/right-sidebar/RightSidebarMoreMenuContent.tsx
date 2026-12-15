@@ -57,7 +57,6 @@ export function RightSidebarMoreMenuContent({
   const hidden = useAppStore((s) => s.activityBarHidden)
   const builtInItems = items.filter((item) => !item.pluginKey)
   const pluginItems = arrangementItems.filter((item) => item.pluginKey)
-  // Focus on More when it opened means the keyboard opened it.
   const openedFromKeyboard = (): boolean => focusBeforeOpenRef.current === triggerRef.current
   const removeLabel = t('passero.rightSidebar.removeFromTabBar', 'Remove from tab bar')
 
@@ -77,7 +76,6 @@ export function RightSidebarMoreMenuContent({
   )
 
   const unpin = (item: ActivityBarItem): void => {
-    // As the tab menu's Hide does: an open tab hands the panel to its neighbour in the strip.
     const shown = arrangementItems.filter((entry) => !entry.pluginKey || !hidden.includes(entry.id))
     const index = shown.findIndex((entry) => entry.id === item.id)
     const neighbour = shown[index + 1] ?? shown[index - 1]

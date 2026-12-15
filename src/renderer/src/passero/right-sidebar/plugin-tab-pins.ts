@@ -2,8 +2,7 @@ const SEEN_PLUGIN_TABS_KEY = 'passero.rightSidebar.seenPluginTabs'
 
 export type PluginTabPins = { seen: string[]; hidden: string[] }
 
-// Pinned = not in activityBarHidden. Unseen plugin tabs start unpinned; seen ones keep the user's choice.
-export function reconcilePluginTabPins({
+export function hideUnseenPluginTabs({
   pluginIds,
   seen,
   hidden
@@ -34,7 +33,5 @@ export function readSeenPluginTabs(): string[] {
 export function writeSeenPluginTabs(seen: readonly string[]): void {
   try {
     localStorage.setItem(SEEN_PLUGIN_TABS_KEY, JSON.stringify(seen))
-  } catch {
-    // Unsaved, the tabs count as new again next launch and start unpinned.
-  }
+  } catch {}
 }

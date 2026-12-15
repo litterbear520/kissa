@@ -13,12 +13,9 @@ function readClosedOnce(): boolean {
 function writeClosedOnce(): void {
   try {
     localStorage.setItem(CLOSED_ONCE_KEY, '1')
-  } catch {
-    // Without storage the close repeats next launch, which matches the new default anyway.
-  }
+  } catch {}
 }
 
-// Profiles saved before Passero defaulted the right sidebar to closed get it closed once.
 export function installRightSidebarClosedOnce(): () => void {
   let unsubscribe: (() => void) | null = null
   const closeOnce = (): boolean => {
