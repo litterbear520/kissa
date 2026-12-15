@@ -32,7 +32,7 @@ type OnSet = (option: SessionOptionDescriptor, value: SessionOptionValue) => voi
 
 const NO_PENDING: ReadonlySet<string> = new Set()
 
-// Outlives the popover, whose subtree unmounts on close, so a mode switched off later returns to it.
+// Written when a mode is switched on; outlives the popover, whose subtree unmounts on close.
 const levelBeforeModeByAgent = new Map<string, string>()
 
 const isEffortLevels = (descriptor: SessionOptionDescriptor): boolean =>
@@ -99,20 +99,19 @@ function EffortLevels({
   const current = descriptor?.kind.type === 'select' ? descriptor.kind.currentValue : undefined
   const { stops, mode } = passeroEffortLevels(choices)
   // A model with one level has nothing to slide; it shows that level as a filled bar.
-  const fixedLevel = stops.length === 1 && !mode && !agentMode ? stops[0] : undefined
-  const noLevels = stops.length === 0 && !mode && !agentMode
+  const fixedLevel = stops.length === 1 && !mode ? stops[0] : undefined
+  const noLevels = stops.length === 0 && !mode
   const modeOn = mode !== undefined && current === mode.value
+  // The level shown while no mode is on, the launch draft's Default included.
+  const plainLevel = modeOn
+    ? undefined
+    : (current ?? stops.find((stop) => stop.value === TEXT_ACTION_DEFAULT_MODEL)?.value)
   const [levelBeforeMode, setLevelBeforeMode] = useState(() =>
-    modeOn ? levelBeforeModeByAgent.get(agent) : current
+    modeOn ? levelBeforeModeByAgent.get(agent) : plainLevel
   )
-  if (current !== undefined && !modeOn && current !== levelBeforeMode) {
-    setLevelBeforeMode(current)
+  if (plainLevel !== undefined && plainLevel !== levelBeforeMode) {
+    setLevelBeforeMode(plainLevel)
   }
-  useEffect(() => {
-    if (levelBeforeMode !== undefined) {
-      levelBeforeModeByAgent.set(agent, levelBeforeMode)
-    }
-  }, [agent, levelBeforeMode])
   // The slider keeps its drag to itself; its attributes name the stop under the pointer before release.
   const sliderRow = useRef<HTMLDivElement>(null)
   const stopsKey = stops.map((stop) => stop.value).join(' ')
@@ -144,7 +143,7 @@ function EffortLevels({
     ? mode.value === PERSISTENT_EFFORT
       ? stops.at(-1)?.value
       : underMode
-    : (current ?? stops.find((stop) => stop.value === TEXT_ACTION_DEFAULT_MODEL)?.value)
+    : plainLevel
   const shownStop = fixedLevel ?? stops.find((stop) => stop.value === level)
   const offTrackChoice = modeOn
     ? undefined
@@ -180,6 +179,9 @@ function EffortLevels({
   const setMode = (on: boolean) => {
     if (!descriptor || !mode) {
       return
+    }
+    if (on && levelBeforeMode !== undefined) {
+      levelBeforeModeByAgent.set(agent, levelBeforeMode)
     }
     const next = on ? mode.value : levelWhenModeOff(stops, levelBeforeMode, mode.value)
     if (next) {

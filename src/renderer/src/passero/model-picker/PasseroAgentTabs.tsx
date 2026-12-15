@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -43,6 +44,17 @@ export function PasseroAgentTabs({
 }: RailProps): React.JSX.Element {
   const t = useTranslate()
   const tablist = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  // The picker keeps the height it opened at; a pending-switch notice or catalog warning shrinks the
+  // list instead of moving the tabs under the pointer.
+  const [frozen, setFrozen] = useState(false)
+  useLayoutEffect(() => {
+    const picker = body.current?.closest<HTMLElement>('[data-agent-launch-picker]')
+    if (picker?.offsetHeight) {
+      picker.style.height = `${picker.offsetHeight}px`
+      setFrozen(true)
+    }
+  }, [])
   // Many agents overflow the row; the one shown stays in view.
   useEffect(() => {
     tablist.current
@@ -50,7 +62,7 @@ export function PasseroAgentTabs({
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [pane])
   return (
-    <div className="flex shrink-0 flex-col">
+    <div ref={body} className={frozen ? 'flex min-h-0 flex-1 flex-col' : 'flex shrink-0 flex-col'}>
       <div
         ref={tablist}
         role="tablist"
@@ -143,8 +155,7 @@ export function PasseroAgentTabs({
         data-agent-launch-setup=""
         data-passero-model-list=""
         className="flex min-h-0 min-w-0 shrink-0 flex-col [&_[cmdk-list]]:h-auto [&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:min-h-0! [&>[cmdk-root]]:min-h-0! [&>[cmdk-root]]:overflow-y-auto [&>[cmdk-root]]:scrollbar-sleek"
-        // One height for every agent, search and pending state, so the tabs never move under the pointer.
-        style={{ height: `${MODEL_LIST_PX}px` }}
+        style={frozen ? { flex: '1 1 0' } : { height: `${MODEL_LIST_PX}px` }}
       />
     </div>
   )

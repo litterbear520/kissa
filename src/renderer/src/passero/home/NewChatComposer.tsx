@@ -184,10 +184,12 @@ export function NewChatComposer({
     } else {
       const next = promptEntry(nextAgent, rows, filesWorktreeId, executionHostId)
       const moves = agentLaunchPromptScopeKey(next) !== agentLaunchPromptScopeKey(entry)
-      if ((moves || mode.kind === 'terminal') && text) {
+      // Another launcher's unsent prompt for that agent is kept; this text then stays with its own.
+      const carries = Boolean(text) && !readPrompt(next)
+      if ((moves || mode.kind === 'terminal') && carries) {
         writePrompt(next, text)
       }
-      if (moves && mode.kind !== 'terminal' && text) {
+      if (moves && mode.kind !== 'terminal' && carries) {
         writePrompt(entry, '')
       }
     }
@@ -388,7 +390,7 @@ export function NewChatComposer({
               model={model}
               agent={agent}
               value={pick?.agent === agent ? pick.draft : undefined}
-              cli={mode.kind === 'cli'}
+              cli={surface === 'terminal'}
               worktreeId={filesWorktreeId}
               onPick={(picked, draft, pickedEntry, pickedSurface) =>
                 changeAgent(

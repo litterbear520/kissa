@@ -51,7 +51,7 @@ export function PasseroLaunchModelPicker({
   const t = useTranslate()
   const languageRevision = useUiLanguageRevision()
   // The page's Chat or CLI mode decides which models and levels show; the picker never changes it.
-  const surface = cli ? 'terminal' : 'chat'
+  const surface: AgentPickerDraft['surface'] = cli ? 'terminal' : 'chat'
   const [initialQuery, setInitialQuery] = useState('')
   const draftScope = useAgentPickerDraftScope()
   const [open, setOpen] = useState(false)
@@ -65,7 +65,11 @@ export function PasseroLaunchModelPicker({
   )
   const entries = suppliedEntries ?? observed
   const entry = entries.find((candidate) => candidate.agent === agent)
-  const surfaceValue = value?.agent === agent && value?.surface === surface ? value : undefined
+  // The page launches its pick in the page's mode, so the pill shows it in that mode too.
+  const surfaceValue =
+    value?.agent === agent ? (value.surface === surface ? value : { ...value, surface }) : undefined
+  // Each agent's last pick, so going back to its tab brings back its model and level.
+  const picksByAgent = useRef(new Map<Agent, AgentPickerDraft>())
   const draftForEntry = useCallback(
     (candidate: AgentPickerEntry) => agentPickerDraft(candidate, surface),
     [surface]
@@ -137,7 +141,11 @@ export function PasseroLaunchModelPicker({
       if (next && from) {
         rememberPickedAgentModel(from, next)
       }
-      onPick(picked, next && { ...next, surface }, from, undefined, permissionPicked)
+      const draft = next ? { ...next, surface } : picksByAgent.current.get(picked)
+      if (draft) {
+        picksByAgent.current.set(picked, draft)
+      }
+      onPick(picked, draft, from, undefined, permissionPicked)
     },
     [onPick, surface]
   )
