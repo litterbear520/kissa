@@ -29164,7 +29164,8 @@
       "pageSearch": "搜尋此頁面",
       "editorNavigateBack": "往回導覽",
       "editorNavigateForward": "往前導覽",
-      "editorGoToSymbolInWorkspace": "前往工作區中的符號"
+      "editorGoToSymbolInWorkspace": "前往工作區中的符號",
+      "bottomPanelToggle": "切換底部面板"
     },
     "group": {
       "global": "全域",
@@ -35375,6 +35376,16 @@
       "createPullRequest": "建立 PR",
       "showMore": "顯示更多",
       "showLess": "收起"
+    },
+    "bottomPanel": {
+      "title": "底部面板",
+      "newTerminal": "新增終端機",
+      "split": "分割",
+      "killTerminal": "刪除終端機",
+      "maximize": "最大化",
+      "restore": "還原",
+      "close": "關閉（{{shortcut}}）",
+      "closePlain": "關閉"
     }
   }
 }

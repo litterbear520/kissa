@@ -1,0 +1,4 @@
+/* The seam above the bottom panel is the quiet border line, unless Settings picked a divider color. */
+[data-passero-bottom-dock] > .panel-drag-handle.is-gutter {
+  --split-divider: var(--border);
+}

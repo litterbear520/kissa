@@ -19,9 +19,11 @@ import { registerUnmountedWorkspaceCycleShortcutListener } from './unmounted-wor
 import { moveActiveTabToNewWindow } from '@/lib/workspace/ownership/move-active-tab-to-new-window'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 import { registerNewChatShortcut } from '@/passero/home/new-chat-shortcut'
+import { registerBottomPanelShortcut } from '@/passero/bottom-panel/bottom-panel-shortcut'
 
 export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void {
   registerNewChatShortcut(unsubs)
+  registerBottomPanelShortcut(unsubs)
   unsubs.push(registerUnmountedWorkspaceCycleShortcutListener())
   unsubs.push(
     window.api.ui.onToggleQuickOpen(() => {

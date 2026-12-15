@@ -13,6 +13,7 @@ import { HOOKS as greetingAndWindows } from './upstream-hooks/greeting-and-windo
 import { HOOKS as detailsPanel } from './upstream-hooks/details-panel.mjs'
 import { HOOKS as tabBarAndStatusBar } from './upstream-hooks/tab-bar-and-status-bar.mjs'
 import { HOOKS as composer } from './upstream-hooks/composer.mjs'
+import { HOOKS as bottomTerminal } from './upstream-hooks/bottom-terminal.mjs'
 import { HOOKS as botPageTabs } from './upstream-hooks/bot-page-tabs.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
@@ -28,6 +29,7 @@ const HOOKS = [
   ...detailsPanel,
   ...tabBarAndStatusBar,
   ...composer,
+  ...bottomTerminal,
   ...botPageTabs
 ]
 
