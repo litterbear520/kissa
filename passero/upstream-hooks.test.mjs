@@ -1,39 +1,20 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { HOOKS as leftSidebar } from './upstream-hooks/left-sidebar.mjs'
-import { HOOKS as themeAndMark } from './upstream-hooks/theme-and-mark.mjs'
-import { HOOKS as recentAndHistory } from './upstream-hooks/recent-and-history.mjs'
-import { HOOKS as greetingAndNewChat } from './upstream-hooks/greeting-and-new-chat.mjs'
-import { HOOKS as rightSidebar } from './upstream-hooks/right-sidebar.mjs'
-import { HOOKS as modelPicker } from './upstream-hooks/model-picker.mjs'
-import { HOOKS as greetingAndWindows } from './upstream-hooks/greeting-and-windows.mjs'
-import { HOOKS as detailsPanel } from './upstream-hooks/details-panel.mjs'
-import { HOOKS as tabBarAndStatusBar } from './upstream-hooks/tab-bar-and-status-bar.mjs'
-import { HOOKS as composer } from './upstream-hooks/composer.mjs'
-import { HOOKS as bottomTerminal } from './upstream-hooks/bottom-terminal.mjs'
-import { HOOKS as botPageTabs } from './upstream-hooks/bot-page-tabs.mjs'
-import { HOOKS as mobileWebEmptyWorkspace } from './upstream-hooks/mobile-web-empty-workspace.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
+const HOOK_DIR = new URL('./upstream-hooks/', import.meta.url)
 
-const HOOKS = [
-  ...leftSidebar,
-  ...themeAndMark,
-  ...recentAndHistory,
-  ...greetingAndNewChat,
-  ...rightSidebar,
-  ...modelPicker,
-  ...greetingAndWindows,
-  ...detailsPanel,
-  ...tabBarAndStatusBar,
-  ...composer,
-  ...bottomTerminal,
-  ...botPageTabs,
-  ...mobileWebEmptyWorkspace
-]
+const HOOKS = []
+for (const name of readdirSync(HOOK_DIR)
+  .filter((name) => name.endsWith('.mjs'))
+  .sort()) {
+  const { HOOKS: hooks } = await import(new URL(name, HOOK_DIR).href)
+  assert.ok(Array.isArray(hooks), `passero/upstream-hooks/${name} must export a HOOKS array`)
+  HOOKS.push(...hooks)
+}
 
 for (const hook of HOOKS) {
   test(`${hook.file} keeps Passero's hook`, () => {
