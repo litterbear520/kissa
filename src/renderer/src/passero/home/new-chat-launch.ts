@@ -29,7 +29,7 @@ import type {
   NewChatStart,
   PasseroNewChatLaunchPayload
 } from '../../../../shared/passero/new-chat-launch'
-import type { WorkspaceRef } from './new-chat-target'
+import { useNewChatRequest, type WorkspaceRef } from './new-chat-target'
 
 export type AgentPick = { agent: TuiAgent; draft?: AgentPickerDraft; entry?: AgentPickerEntry }
 
@@ -89,12 +89,14 @@ function toStart(launch: NewChatLaunch): NewChatStart {
       }
 }
 
+type Started = { launched: boolean; tabId?: string }
+
 async function startTerminal(
   worktreeId: string,
   command: string,
   activate: boolean,
   selectWorktree: boolean
-): Promise<boolean> {
+): Promise<Started> {
   const environmentId = runtimeEnvironmentIdOrLocalUnlessTwin(useAppStore.getState(), worktreeId)
   if (isWebRuntimeSessionActive(environmentId)) {
     const outcome = await createWebRuntimeSessionTerminalOnHost(
@@ -108,11 +110,13 @@ async function startTerminal(
       { userAct: true }
     ).catch(() => null)
     return outcome?.status === 'created'
+      ? { launched: true, ...(outcome.mirroredTabId ? { tabId: outcome.mirroredTabId } : {}) }
+      : { launched: false }
   }
   return new Promise((resolve) =>
     createNewTerminalTab(worktreeId, undefined, {
       ...(command ? { command } : {}),
-      onSettled: resolve
+      onSettled: (launched) => resolve({ launched })
     })
   )
 }
@@ -132,13 +136,13 @@ async function startInWorkspace(
   activate: boolean,
   selectWorktree: boolean,
   focusIntent: ReturnType<typeof captureNativeChatComposerFocusIntent>
-): Promise<boolean> {
+): Promise<Started> {
   if (start.kind === 'terminal') {
     return startTerminal(worktreeId, start.command, activate, selectWorktree)
   }
   if (start.kind !== 'agent') {
     await runPlusActionInOpenWorkspace(worktreeId, start.kind)
-    return true
+    return { launched: true }
   }
   const result = launchAgentInNewTabWithOutcome({
     requestId: createNonSecureContextUuid(),
@@ -153,13 +157,21 @@ async function startInWorkspace(
     ...(selectWorktree ? {} : { selectWorktree: false as const })
   })
   if (!result || 'refused' in result) {
-    return false
+    return { launched: false }
   }
-  return (
-    result.surface.kind !== 'host-published' ||
-    !start.prompt ||
-    agentLaunchPromptOwnership(result.promptDeliveryResult)
-  )
+  if (result.surface.kind !== 'host-published') {
+    return { launched: true }
+  }
+  const completion = await result.terminalCompletion
+  const launched = start.prompt
+    ? await agentLaunchPromptOwnership(result.promptDeliveryResult)
+    : completion?.outcome.status === 'created'
+  return { launched, ...(completion?.tabId ? { tabId: completion.tabId } : {}) }
+}
+
+function pageShown(): string {
+  const { activeView, activeWorktreeId } = useAppStore.getState()
+  return `${useNewChatRequest.getState().seq} ${activeView} ${activeWorktreeId ?? ''}`
 }
 
 export async function startNewChatHere(
@@ -173,15 +185,25 @@ export async function startNewChatHere(
   if (activate && !opensWorkspaceOnlyIfHostAccepts && !(await openWorkspace(workspace))) {
     return false
   }
-  const launched = await startInWorkspace(
+  const pageAtSend = pageShown()
+  const { launched, tabId } = await startInWorkspace(
     worktreeId,
     start,
     activate,
     !opensWorkspaceOnlyIfHostAccepts,
     focusIntent
   )
-  if (launched && opensWorkspaceOnlyIfHostAccepts) {
-    await openWorkspace(workspace)
+  const userStayed = pageShown() === pageAtSend
+  if (
+    launched &&
+    opensWorkspaceOnlyIfHostAccepts &&
+    userStayed &&
+    (await openWorkspace(workspace))
+  ) {
+    const state = useAppStore.getState()
+    if (tabId && state.unifiedTabsByWorktree[worktreeId]?.some((tab) => tab.id === tabId)) {
+      state.activateTab(tabId, { worktreeId })
+    }
   }
   return launched
 }
