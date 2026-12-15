@@ -162,10 +162,10 @@ async function startInWorkspace(
   if (result.surface.kind !== 'host-published') {
     return { launched: true }
   }
-  const completion = await result.terminalCompletion
+  const completion = 'terminalCompletion' in result ? await result.terminalCompletion : undefined
   const launched = start.prompt
     ? await agentLaunchPromptOwnership(result.promptDeliveryResult)
-    : completion?.outcome.status === 'created'
+    : !completion || completion.outcome.status === 'created'
   return { launched, ...(completion?.tabId ? { tabId: completion.tabId } : {}) }
 }
 

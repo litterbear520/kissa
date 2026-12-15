@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, it, vi } from 'vitest'
 import type { NewChatStart } from '../../../../shared/passero/new-chat-launch'
+import type { WorkspaceRef } from './new-chat-target'
 
 const launch = vi.hoisted(() => ({ outcome: null as unknown }))
 vi.mock('@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab', () => ({
@@ -9,7 +10,7 @@ vi.mock('@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab', () => ({
 
 const { startNewChatHere } = await import('./new-chat-launch')
 
-const WORKSPACE = { worktreeId: 'wt-paired', hostId: 'runtime:box' }
+const WORKSPACE: WorkspaceRef = { worktreeId: 'wt-paired', hostId: 'runtime:box' }
 
 function firstMessage(surface: 'chat' | 'terminal', prompt: string): NewChatStart {
   return { kind: 'agent', agent: 'pi', surface, prompt, executionHostId: undefined, inputs: {} }
