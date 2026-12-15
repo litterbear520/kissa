@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Runs every test Passero added or changed since the upstream merge point.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, matchesGlob } from 'node:path'
@@ -24,7 +23,7 @@ export function planTests(changedFiles, isUnitFile) {
   return plan
 }
 
-function changedFiles(root) {
+function filesChangedSinceMergePoint(root) {
   const { mergePoint } = JSON.parse(readFileSync(join(root, 'passero', 'upstream.json'), 'utf8'))
   const args = ['diff', '--name-only', '--no-renames', '--diff-filter=d', mergePoint, 'HEAD']
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
@@ -38,7 +37,7 @@ function run(root, args) {
 async function main(root) {
   const { discoverUnitFiles } = await import(pathToFileURL(join(root, UNIT_FILES)).href)
   const unitFiles = new Set(discoverUnitFiles(root))
-  const plan = planTests(changedFiles(root), (file) => unitFiles.has(file))
+  const plan = planTests(filesChangedSinceMergePoint(root), (file) => unitFiles.has(file))
   console.log(`node --test, ${plan.node.length} files:\n  ${plan.node.join('\n  ')}`)
   console.log(`vitest, ${plan.vitest.length} files:\n  ${plan.vitest.join('\n  ')}`)
   if (plan.unrun.length > 0) {

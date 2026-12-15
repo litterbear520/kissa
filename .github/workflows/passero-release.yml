@@ -91,8 +91,7 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Before the identity is applied: Passero's node tests check the source tree as upstream ships it.
-  tests:
+  source-tests:
     needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -103,7 +102,6 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: ${{ needs.prepare.outputs.sha }}
-          # History back to the upstream merge point, which tells Passero's test files apart.
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
@@ -112,11 +110,11 @@ jobs:
         with:
           native-runtime: node
 
-      - name: Run Passero's tests
+      - name: Run Passero's tests on the source tree
         run: node passero/scripts/passero-tests.mjs
 
   linux:
-    needs: [prepare, tests]
+    needs: [prepare, source-tests]
     if: inputs.platforms == 'all' || inputs.platforms == 'linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -219,7 +217,7 @@ jobs:
           retention-days: 7
 
   linux-server:
-    needs: [prepare, tests]
+    needs: [prepare, source-tests]
     if: inputs.platforms == 'all' || inputs.platforms == 'linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -275,7 +273,7 @@ jobs:
           retention-days: 7
 
   windows:
-    needs: [prepare, tests]
+    needs: [prepare, source-tests]
     if: inputs.platforms == 'all' || inputs.platforms == 'windows'
     runs-on: windows-2022
     timeout-minutes: 120
@@ -374,7 +372,7 @@ jobs:
           retention-days: 7
 
   mac:
-    needs: [prepare, tests]
+    needs: [prepare, source-tests]
     if: inputs.platforms == 'all' || inputs.platforms == 'mac'
     runs-on: ${{ inputs.mac_runner || 'namespace-profile-mac' }}
     timeout-minutes: 150
