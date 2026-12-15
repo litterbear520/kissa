@@ -12,6 +12,7 @@ import {
 import { bottomDockOf, type BottomDock } from './bottom-panel-layout'
 import { rememberPanelRatio, restoreMainArea, useBottomPanelStore } from './bottom-panel-state'
 import { BOTTOM_PANEL_CONTROLS_WIDTH, BottomPanelControls } from './BottomPanelControls'
+import './bottom-panel.css'
 
 type TreeProps = React.ComponentProps<typeof TabGroupSplitNodeTree>
 
@@ -73,7 +74,7 @@ export function BottomDockedSplitTree(props: TreeProps): React.JSX.Element {
   }
   const showMain = !(record.open && maximized)
   return (
-    <div className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden">
+    <div className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden" data-passero-bottom-dock="">
       {showMain ? (
         <div
           className="flex min-w-0 min-h-0 overflow-hidden"
