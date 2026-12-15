@@ -24,6 +24,7 @@ import {
 import { useShallow } from '@/store/shallow'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { getTranslatedExecutionHostLabel } from '@/runtime/hosts/display/execution-host-label'
+import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
@@ -203,10 +204,15 @@ export function WorkspaceHostChip({
   hostId: ExecutionHostId | undefined
 }): React.JSX.Element {
   const t = useTranslate()
+  const label = useAppStore((state) =>
+    hostId
+      ? selectExecutionHostDisplayLabel(state, hostId, { t })
+      : getTranslatedExecutionHostLabel(hostId, t)
+  )
   return (
     <span className="inline-flex h-6 min-w-0 items-center gap-1.5 px-2 text-xs text-muted-foreground">
       {hostIcon(hostId)}
-      <span className="truncate">{getTranslatedExecutionHostLabel(hostId, t)}</span>
+      <span className="truncate">{label}</span>
     </span>
   )
 }
