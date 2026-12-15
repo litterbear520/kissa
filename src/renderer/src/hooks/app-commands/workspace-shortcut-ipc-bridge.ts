@@ -18,8 +18,10 @@ import { canNavigateWorktreeHistory } from '../../app-shell/chrome/titlebar-work
 import { registerUnmountedWorkspaceCycleShortcutListener } from './unmounted-workspace-cycle-shortcut'
 import { moveActiveTabToNewWindow } from '@/lib/workspace/ownership/move-active-tab-to-new-window'
 import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
+import { registerNewChatShortcut } from '@/passero/home/new-chat-shortcut'
 
 export function registerWorkspaceShortcutIpcBridge(unsubs: (() => void)[]): void {
+  registerNewChatShortcut(unsubs)
   unsubs.push(registerUnmountedWorkspaceCycleShortcutListener())
   unsubs.push(
     window.api.ui.onToggleQuickOpen(() => {

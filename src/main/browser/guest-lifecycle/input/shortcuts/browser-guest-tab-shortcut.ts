@@ -28,12 +28,16 @@ export function matchesGuestTabShortcut(
   keybindings: KeybindingOverrides | undefined,
   isMobileEmulatorEnabled: boolean
 ): boolean {
-  return KEYBINDING_DEFINITIONS.some(
-    (definition) =>
-      definition.scope === 'tabs' &&
-      !TAB_ACTIONS_WITHOUT_KEYBOARD_OWNER.has(definition.id) &&
-      (definition.id !== 'tab.newSimulator' || isMobileEmulatorEnabled) &&
-      keybindingMatchesAction(definition.id, input, platform, keybindings)
+  return (
+    KEYBINDING_DEFINITIONS.some(
+      (definition) =>
+        definition.scope === 'tabs' &&
+        !TAB_ACTIONS_WITHOUT_KEYBOARD_OWNER.has(definition.id) &&
+        (definition.id !== 'tab.newSimulator' || isMobileEmulatorEnabled) &&
+        keybindingMatchesAction(definition.id, input, platform, keybindings)
+    ) ||
+    // Passero: New chat is a renderer shortcut, so a focused page hands it back the same way.
+    keybindingMatchesAction('chat.new', input, platform, keybindings)
   )
 }
 

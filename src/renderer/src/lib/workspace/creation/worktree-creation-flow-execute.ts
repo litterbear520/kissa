@@ -34,6 +34,7 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 import { dispatchWorktreeCreationInOwnerWindow } from '@/lib/workspace/creation/worktree-creation-cross-window-launch'
 import { launchCreatedWorktreeInWindow } from '@/lib/workspace/creation/worktree-creation-flow-launch'
+import { notifyPasseroWorkspaceCreated } from '@/passero/home/created-workspaces'
 import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 
 export async function executeWorktreeCreation(
@@ -218,4 +219,5 @@ export async function executeWorktreeCreation(
     creationHostId,
     shouldActivateOnCompletion
   })
+  notifyPasseroWorkspaceCreated(creationId, worktree.id, shouldActivateOnCompletion)
 }

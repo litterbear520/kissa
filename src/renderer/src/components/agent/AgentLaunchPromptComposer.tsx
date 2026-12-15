@@ -45,11 +45,13 @@ export function AgentLaunchPromptComposer({
   entry,
   composerRef,
   disabled,
+  placeholder,
   onLaunch
 }: {
   entry: AgentPickerEntry
   composerRef: Ref<NativeChatComposerHandle>
   disabled?: boolean
+  placeholder?: string
   onLaunch: (prompt: string) => boolean | void | Promise<boolean>
 }): React.JSX.Element {
   const t = useTranslate()
@@ -102,11 +104,13 @@ export function AgentLaunchPromptComposer({
           clearNativeChatComposerDraftIfUnchanged(scopeKey, submitted)
         }
       },
-      placeholder: getNativeChatAgentProfile(entry.agent)
-        ? t('agentPicker.promptPlaceholder', 'Add a prompt (optional): / for skills, @ for files')
-        : t('agentPicker.promptPlaceholderFilesOnly', 'Add a prompt (optional): @ for files')
+      placeholder:
+        placeholder ??
+        (getNativeChatAgentProfile(entry.agent)
+          ? t('agentPicker.promptPlaceholder', 'Add a prompt (optional): / for skills, @ for files')
+          : t('agentPicker.promptPlaceholderFilesOnly', 'Add a prompt (optional): @ for files'))
     }),
-    [entry.agent, onLaunch, scopeKey, t]
+    [entry.agent, onLaunch, placeholder, scopeKey, t]
   )
   return (
     <NativeChatComposer

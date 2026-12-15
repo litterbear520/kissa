@@ -29,6 +29,7 @@ import {
   AllTabsElsewhereNotice,
   useAllTabsElsewhere
 } from '../terminal/workbench/AllTabsElsewhereNotice'
+import { EmptyWorkspaceNewChat } from '@/passero/home/EmptyWorkspaceNewChat'
 import { isSplitLandingGroup } from '@/store/slices/tabs/split-landing-groups'
 import { TabGroupEditorSlot } from './TabGroupEditorSlot'
 import { useIsQuickCommandEditorOpen } from '../tab-bar/quick-commands/quick-command-editor-presence'
@@ -311,6 +312,9 @@ export default function TabGroupPanel({
             />
           )}
 
+        {isVisible && !showsSplitLanding && !allTabsElsewhere && !hasSplitGroups && !activeTabId ? (
+          <EmptyWorkspaceNewChat worktreeId={worktreeId} groupId={groupId} />
+        ) : null}
         {isVisible && (showsSplitLanding || allTabsElsewhere) ? (
           <SplitPaneLanding
             worktreeId={worktreeId}
