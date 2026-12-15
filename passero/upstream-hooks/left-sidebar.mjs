@@ -71,9 +71,9 @@ export const HOOKS = [
       "import { ProjectRowActions } from '@/passero/sidebar/ProjectRowActions'",
       '<ProjectRowActions'
     ],
-    why: 'A project row shows ⋯ and New chat on hover. ⋯ holds New chat, New workspace…, Reveal in Finder and every project action; it replaces the + (New workspace) button.',
+    why: 'A project row shows ⋯ and New chat on hover. ⋯ holds New chat, New workspace…, Reveal in Finder and every project action; in the main window it replaces the + (New workspace) button, and other windows keep the +.',
     onConflict:
-      "Keep upstream's version, then render ProjectRowActions where upstream renders RepoHeaderProjectActionsMenu and RepoHeaderCreateWorkspaceButton for repo rows, passing the props both took. If upstream adds props to either, pass them through ProjectRowActions."
+      "Keep upstream's version, then render <ProjectRowActions /> where upstream renders RepoHeaderProjectActionsMenu and RepoHeaderCreateWorkspaceButton for repo rows. It reads the row's props from ProjectRowMenuScope; if upstream adds props to either, add them to ProjectRowMenuProps."
   },
   {
     file: 'src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx',

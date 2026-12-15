@@ -17,6 +17,7 @@ import type {
   OwnershipAgentLaunchRequest
 } from '../../../../shared/window-ownership/window-ownership-contracts'
 import { isWorkspaceReleasingInThisWindow } from './window-ownership-release-listener'
+import { startNewChatHere } from '@/passero/home/new-chat-launch'
 
 export type OwnerLaunchExecutionOutcome = {
   readonly ok: boolean
@@ -65,6 +66,10 @@ async function executeOwnerWindowAgentLaunch(
       return { ok: true }
     case 'worktree-creation':
       return await launchCreatedWorktreeFromCrossWindowPayload(worktreeId, hostId, request.payload)
+    case 'passero-new-chat': {
+      const { start, activate } = request.payload
+      return { ok: await startNewChatHere({ worktreeId, hostId }, start, activate) }
+    }
   }
 }
 

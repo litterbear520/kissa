@@ -10,6 +10,7 @@ import type {
   WorktreeSetupLaunch
 } from '../worktree/creation/launch-types'
 import type { WindowWorkspaceRef } from './window-claims'
+import type { PasseroNewChatLaunchPayload } from '../passero/new-chat-launch'
 
 export const OWNERSHIP_LAUNCH_AGENT_CHANNEL = 'ownership:launchAgent'
 export const OWNERSHIP_LAUNCH_AGENT_RESULT_CHANNEL = 'ownership:launchAgentResult'
@@ -112,6 +113,7 @@ export type OwnershipAgentLaunchPayload =
   | OwnershipSessionForkLaunchPayload
   | OwnershipWorktreeCreationPreparePayload
   | OwnershipWorktreeCreationLaunchPayload
+  | PasseroNewChatLaunchPayload
 
 export type OwnershipAgentLaunchRequest = {
   readonly requestId: string
@@ -186,7 +188,8 @@ function isOwnershipAgentLaunchRequest(raw: unknown): raw is OwnershipAgentLaunc
     kind === 'work-item-direct' ||
     kind === 'session-fork' ||
     kind === 'worktree-creation-prepare' ||
-    kind === 'worktree-creation'
+    kind === 'worktree-creation' ||
+    kind === 'passero-new-chat'
   )
 }
 
