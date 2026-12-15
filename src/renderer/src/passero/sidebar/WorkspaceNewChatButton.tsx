@@ -4,15 +4,18 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { WorktreeCardController } from '@/components/sidebar/workspace-card/controller/use-worktree-card-controller'
-import { openNewChat } from '@/passero/home/new-chat-target'
+import { newChatEntriesShown, openNewChat } from '@/passero/home/new-chat-target'
 
 export function WorkspaceNewChatButton({
   card
 }: {
   card: WorktreeCardController
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const t = useTranslate()
   const label = t('passero.sidebar.newChat', 'New chat')
+  if (!newChatEntriesShown()) {
+    return null
+  }
   return (
     <Tooltip>
       <TooltipTrigger asChild>

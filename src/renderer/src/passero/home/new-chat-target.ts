@@ -3,6 +3,7 @@ import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { passeroKeepsEmptyWorkspaces } from './empty-workspace-policy'
 
 export type NewChatTarget =
@@ -78,6 +79,11 @@ export function resolveNewChatPlace(state: PlaceState, target: NewChatTarget): N
     }
   }
   return projectChatPlace(state, target.kind === 'project' ? target.repoId : defaultRepoId(state))
+}
+
+// Project, workspace and tab windows keep their workspace selected, so they cannot show the new chat page.
+export function newChatEntriesShown(): boolean {
+  return isMainWindow()
 }
 
 function openNewWorkspaceOnWebClient(state: AppState, target: NewChatTarget): void {
