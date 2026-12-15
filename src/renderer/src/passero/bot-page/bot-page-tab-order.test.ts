@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrangeBotPageTabs, moveBotPageTab } from './bot-page-tab-order'
+import { arrangeBotPageTabs, moveBotPageTab, resetBotPageTabs } from './bot-page-tab-order'
 
 const oldSidebarOrder = ['bot-chats', 'plugin:x', 'explorer', 'bot-activity', 'bot-connectors']
 
@@ -37,5 +37,13 @@ describe('bot page tab order', () => {
         'bot-chats'
       )
     ).toEqual(['bot-activity', 'plugin:x', 'bot-chats', 'explorer', 'bot-connectors'])
+  })
+
+  it('resets only the bot tabs and keeps the plugin tab order', () => {
+    const saved = ['bot-chats', 'plugin:b', 'explorer', 'plugin:a', 'bot-activity']
+    expect(resetBotPageTabs(saved)).toEqual(['plugin:b', 'plugin:a'])
+    expect(
+      arrangeBotPageTabs(['bot-activity', 'bot-chats', 'explorer'], resetBotPageTabs(saved))
+    ).toEqual(['bot-activity', 'bot-chats', 'explorer'])
   })
 })
