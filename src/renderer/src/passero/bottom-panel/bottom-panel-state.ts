@@ -102,11 +102,14 @@ function createPanel(worktreeId: string): void {
     'down',
     (groupId) => {
       creating.delete(worktreeId)
-      setPanel(worktreeId, { groupIds: [groupId], open: true })
+      const closedMeanwhile = useBottomPanelStore.getState().panels[worktreeId]?.open === false
+      setPanel(worktreeId, { groupIds: [groupId], open: !closedMeanwhile })
       useBottomPanelStore.setState((state) => ({
         maximized: state.maximized === worktreeId ? null : state.maximized
       }))
-      useAppStore.getState().focusGroup(worktreeId, groupId)
+      if (!closedMeanwhile) {
+        useAppStore.getState().focusGroup(worktreeId, groupId)
+      }
       // An old host may only split beside the last group; leave that split's width alone.
       if (dockOf(worktreeId)?.main) {
         rememberPanelRatio(worktreeId, useBottomPanelStore.getState().ratio)

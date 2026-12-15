@@ -218,7 +218,7 @@ export function NewChatSurface({
           : { kind: 'new-workspace' }
     }
   }, [ids])
-  const [chosen, setChosen] = useState<NewChatPlace | null>(null)
+  const [chosen, setChosen] = useGreetingDraft(draftKey, 'chosen', null)
   const [mode, setMode] = useGreetingDraft(draftKey, 'mode', { kind: 'chat' })
   const [pick, setPick] = useGreetingDraft(draftKey, 'pick', undefined)
 

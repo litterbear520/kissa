@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { ArrowUp, Check, ChevronDown, MessageSquare, SquareTerminal } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { isWindowsDesktopClient } from '@/lib/files/os-open/windows-path-access'
@@ -44,7 +44,7 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import type { AgentPick, NewChatLaunch, NewChatPlusAction } from './new-chat-launch'
-import { forgetGreetingDraft, useGreetingDraft } from './greeting-draft'
+import { settleGreetingDraftLaunch, useGreetingDraft } from './greeting-draft'
 
 export type NewChatMode = { kind: 'chat' } | { kind: 'cli'; agent: TuiAgent } | { kind: 'terminal' }
 
@@ -165,7 +165,7 @@ export function NewChatComposer({
   const commandRef = useRef<HTMLTextAreaElement>(null)
   const [command, setCommand] = useGreetingDraft(draftKey, 'command', '')
   const launchInFlightRef = useRef(false)
-  const [starting, setStarting] = useState(false)
+  const [starting, setStarting] = useGreetingDraft(draftKey, 'launching', false)
   const blocked = sendDisabled || starting
   const cliAgents = useMemo(
     () => [...new Set(listAgentMenuRows(rows).map((row) => row.agent))],
@@ -204,24 +204,30 @@ export function NewChatComposer({
   }
 
   const startLaunch = (request: NewChatLaunch): Promise<boolean> => {
-    if (sendDisabled || launchInFlightRef.current) {
+    if (blocked || launchInFlightRef.current) {
       return Promise.resolve(false)
     }
     launchInFlightRef.current = true
     setStarting(true)
+    const sent =
+      request.kind === 'agent'
+        ? command.trim()
+        : request.kind === 'terminal' && request.command
+          ? request.command
+          : null
     return Promise.resolve(launch(request))
+      .catch(() => false)
       .then((launched) => {
-        if (
-          launched &&
-          (request.kind === 'agent' || (request.kind === 'terminal' && request.command))
-        ) {
-          forgetGreetingDraft(draftKey)
+        launchInFlightRef.current = false
+        if (draftKey !== undefined) {
+          settleGreetingDraftLaunch(draftKey, launched ? sent : null)
+        } else {
+          setStarting(false)
+          if (launched && request.kind === 'terminal' && request.command) {
+            setCommand('')
+          }
         }
         return launched
-      })
-      .finally(() => {
-        launchInFlightRef.current = false
-        setStarting(false)
       })
   }
 
@@ -241,12 +247,7 @@ export function NewChatComposer({
 
   const send = (): void => {
     if (mode.kind === 'terminal') {
-      const sent = command.trim()
-      void startLaunch({ kind: 'terminal', command: sent }).then((launched) => {
-        if (launched) {
-          setCommand('')
-        }
-      })
+      void startLaunch({ kind: 'terminal', command: command.trim() })
       return
     }
     if (!blocked) {
@@ -328,6 +329,7 @@ export function NewChatComposer({
             }
             workspace={{
               run: runPlusAction,
+              terminalDisabled: blocked,
               browserDisabled: plusDisabled.browser,
               changesDisabled: plusDisabled.changes
             }}

@@ -14,6 +14,7 @@ import type { NewChatPlusAction } from '@/passero/home/new-chat-launch'
 
 export type PasseroPlusWorkspace = {
   run: (action: NewChatPlusAction) => void
+  terminalDisabled?: boolean
   browserDisabled?: boolean
   changesDisabled?: boolean
 }
@@ -66,7 +67,10 @@ export function PasseroPlusMenu({
         {workspace ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => workspace.run('terminal')}>
+            <DropdownMenuItem
+              disabled={workspace.terminalDisabled}
+              onSelect={() => workspace.run('terminal')}
+            >
               <SquareTerminal />
               {t('passero.home.openTerminal', 'Open terminal')}
             </DropdownMenuItem>
