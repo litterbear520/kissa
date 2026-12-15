@@ -24,8 +24,7 @@ export function PasseroComposerChatProvider({
   )
 }
 
-function useChatWorkspace(): string | null {
-  const chat = useContext(PasseroComposerChatContext)
+function useChatWorkspace(chat: PasseroComposerChat | null): string | null {
   const selectOwner = useMemo(
     () => (chat ? createNativeChatTabOwnerSelector(chat.tabId) : () => null),
     [chat]
@@ -44,11 +43,20 @@ export function ChatPlusMenu({
   onAttach: () => void
   attachDisabled?: boolean
 }): React.JSX.Element {
-  const worktreeId = useChatWorkspace()
+  const chat = useContext(PasseroComposerChatContext)
+  const worktreeId = useChatWorkspace(chat)
   const availability = usePlusAvailability(worktreeId)
   const workspace: PasseroPlusWorkspace | null = worktreeId
     ? {
-        run: (action) => void runPlusActionInOpenWorkspace(worktreeId, action),
+        run: (action) => {
+          // The chat's own group, so a split pane's terminal opens beside it, as the tab bar's + does.
+          const groupId = useAppStore
+            .getState()
+            .unifiedTabsByWorktree[worktreeId]?.find(
+              (tab) => tab.id === chat?.tabId || tab.entityId === chat?.tabId
+            )?.groupId
+          void runPlusActionInOpenWorkspace(worktreeId, action, groupId)
+        },
         ...availability
       }
     : null
