@@ -13,8 +13,6 @@ import {
 
 export const PERSISTENT_EFFORT = 'persistent'
 
-export type PasseroEffortMode = typeof ULTRACODE_EFFORT | typeof PERSISTENT_EFFORT
-
 export function passeroEffortLevels(choices: readonly SessionOptionSelectChoice[]): {
   stops: SessionOptionSelectChoice[]
   mode: SessionOptionSelectChoice | undefined
@@ -27,16 +25,13 @@ export function passeroEffortLevels(choices: readonly SessionOptionSelectChoice[
   }
 }
 
-export function anyModelEffortMode(entry: AgentPickerEntry): PasseroEffortMode | null {
-  const values =
-    entry.catalog.origin === 'unknown'
-      ? []
-      : entry.catalog.models.flatMap((model) => model.efforts.map((choice) => choice.value))
-  return values.includes(ULTRACODE_EFFORT)
-    ? ULTRACODE_EFFORT
-    : values.includes(PERSISTENT_EFFORT)
-      ? PERSISTENT_EFFORT
-      : null
+export function anyModelEffortMode(entry: AgentPickerEntry): SessionOptionSelectChoice | undefined {
+  const choices =
+    entry.catalog.origin === 'unknown' ? [] : entry.catalog.models.flatMap((model) => model.efforts)
+  return (
+    choices.find((choice) => choice.value === ULTRACODE_EFFORT) ??
+    choices.find((choice) => choice.value === PERSISTENT_EFFORT)
+  )
 }
 
 export function levelWhenModeOff(

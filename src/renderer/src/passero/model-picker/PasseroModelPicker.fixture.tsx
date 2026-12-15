@@ -1,5 +1,8 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
-import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
+import type {
+  AgentPickerDraft,
+  AgentPickerEntry
+} from '../../../../shared/agent-launch/picker/agent-launch-picker'
 import type {
   SessionOptionDescriptor,
   SessionOptionsSurface
@@ -7,7 +10,6 @@ import type {
 import { useState } from 'react'
 import { NativeChatSessionOptionPickers } from '@/components/native-chat/session/options/controls/NativeChatSessionOptionPickers'
 import type { NewTabAgentMenuModel } from '@/components/agent/launch-menu/new-tab-agent-menu-model'
-import type { AgentPickerDraft } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 import { PasseroLaunchModelPicker } from './PasseroLaunchModelPicker'
 
 const LEVEL_LABELS: Record<string, string> = {
@@ -60,7 +62,9 @@ const LABELS: Record<Agent, string> = {
   antigravity: 'Antigravity'
 }
 
-const entries: AgentPickerEntry[] = (Object.keys(MODELS) as Agent[]).map((agent) => ({
+const AGENTS: Agent[] = ['claude', 'codex', 'antigravity']
+
+const entries: AgentPickerEntry[] = AGENTS.map((agent) => ({
   agent,
   label: LABELS[agent],
   rows: [{ kind: 'cli', agent, chat: true as const }],
@@ -177,8 +181,8 @@ const menuModel: NewTabAgentMenuModel = {
 }
 
 function GreetingPicker({ draft }: { draft: AgentPickerDraft }): React.JSX.Element {
-  const [pick, setPick] = useState<{ agent: Agent; draft?: AgentPickerDraft }>({
-    agent: draft.agent as Agent,
+  const [pick, setPick] = useState<{ agent: AgentPickerEntry['agent']; draft?: AgentPickerDraft }>({
+    agent: draft.agent,
     draft
   })
   return (
@@ -189,7 +193,7 @@ function GreetingPicker({ draft }: { draft: AgentPickerDraft }): React.JSX.Eleme
           entries={entries}
           agent={pick.agent}
           value={pick.draft}
-          onPick={(agent, next) => setPick({ agent: agent as Agent, draft: next })}
+          onPick={(agent, next) => setPick({ agent, draft: next })}
         />
       </div>
     </div>

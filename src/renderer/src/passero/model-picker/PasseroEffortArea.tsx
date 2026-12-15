@@ -4,10 +4,11 @@ import { Toggle } from '@/components/ui/toggle'
 import { NativeChatEffortSlider } from '@/components/native-chat/session/options/controls/NativeChatEffortSlider'
 import { NativeChatSessionOptionRows } from '@/components/native-chat/session/options/controls/NativeChatSessionOptionRows'
 import { NativeChatSessionSpeedButton } from '@/components/native-chat/session/options/controls/NativeChatSessionSpeedButton'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   isReadOnlySessionOptionValue,
   type SessionOptionDescriptor,
+  type SessionOptionSelectChoice,
   type SessionOptionValue
 } from '../../../../shared/native-chat/input/native-chat-session-options'
 import {
@@ -23,8 +24,7 @@ import {
   levelWhenModeOff,
   passeroEffortLevels,
   PERSISTENT_EFFORT,
-  sayPasseroOption as say,
-  type PasseroEffortMode
+  sayPasseroOption as say
 } from './passero-effort-levels'
 import './model-picker.css'
 
@@ -56,7 +56,7 @@ export function PasseroEffortArea({
     <div className="flex shrink-0 flex-col border-t border-border px-3.5 pt-2.5 pb-3.5">
       <EffortLevels
         descriptor={effort ?? null}
-        agentMode={effort ? anyModelEffortMode(entry) : null}
+        agentMode={effort ? anyModelEffortMode(entry) : undefined}
         speed={speed}
         onSet={onSet}
       />
@@ -84,10 +84,11 @@ function EffortLevels({
   onSet
 }: {
   descriptor: SessionOptionDescriptor | null
-  agentMode: PasseroEffortMode | null
+  agentMode: SessionOptionSelectChoice | undefined
   speed: readonly SessionOptionDescriptor[]
   onSet: OnSet
 }): React.JSX.Element {
+  const t = useTranslate()
   const choices = descriptor?.kind.type === 'select' ? descriptor.kind.choices : []
   const current = descriptor?.kind.type === 'select' ? descriptor.kind.currentValue : undefined
   const { stops, mode } = passeroEffortLevels(choices)
@@ -124,13 +125,13 @@ function EffortLevels({
         : offTrackChoice
           ? name(offTrackChoice)
           : agentDefault
-            ? translate('agentPicker.effortDefault', 'Default')
+            ? t('agentPicker.effortDefault', 'Default')
             : '—'
   const shownLevel = modeOn && mode ? mode.value : (shownStop?.value ?? 'none')
   const reason = descriptor
     ? nativeChatSessionOptionDisabledReason(descriptor.disabledReason, say)
     : null
-  const modeKind = (mode?.value as PasseroEffortMode | undefined) ?? agentMode
+  const modeChoice = mode ?? agentMode
   const setMode = (on: boolean) => {
     if (!descriptor || !mode) {
       return
@@ -185,24 +186,22 @@ function EffortLevels({
           dimmed={modeOn}
           className="[&>span:first-child]:hidden"
         />
-        {modeKind ? (
+        {modeChoice ? (
           <Toggle
             variant="chip"
             size="xs"
-            data-passero-mode={modeKind}
-            aria-label={
-              mode ? name(mode) : modeKind === PERSISTENT_EFFORT ? 'Persistent' : say('ultracode')
-            }
+            data-passero-mode={modeChoice.value}
+            aria-label={name(modeChoice)}
             pressed={modeOn}
             disabled={off || !mode}
             onPressedChange={setMode}
           >
-            {modeKind === PERSISTENT_EFFORT ? (
+            {modeChoice.value === PERSISTENT_EFFORT ? (
               <InfinityIcon className="size-4" />
             ) : (
               <>
                 <Workflow className="size-3.5" />
-                {mode ? name(mode) : say('ultracode')}
+                {name(modeChoice)}
               </>
             )}
           </Toggle>
