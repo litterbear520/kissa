@@ -57,15 +57,15 @@ export function moveUnsentPromptToScope(key: string | undefined, scope: string):
     return
   }
   const from = lastPromptScopeByDraft.get(key)
-  lastPromptScopeByDraft.set(key, scope)
-  if (from === undefined || from === scope) {
-    return
-  }
-  const text = readNativeChatComposerDraft(from).text
-  if (text && !readNativeChatComposerDraft(scope).text) {
+  const text = from === undefined || from === scope ? '' : readNativeChatComposerDraft(from).text
+  if (from !== undefined && text) {
+    if (readNativeChatComposerDraft(scope).text) {
+      return
+    }
     writeLaunchPrompt(scope, text)
     writeLaunchPrompt(from, '')
   }
+  lastPromptScopeByDraft.set(key, scope)
 }
 
 export function clearGreetingDraft(key: string): void {
