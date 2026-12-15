@@ -120,13 +120,16 @@ async function openFirstPanel(
     useAppStore.getState().createTab(WT, rightGroupId)
     await main!.settle()
   }
-  const mainGroupIds = layoutGroupIds(useAppStore.getState().layoutByWorktree[WT]!)
+  const mainTabs = groupsAndTabs()
+  const mainGroupIds = Object.keys(mainTabs)
+  expect(mainGroupIds).toHaveLength(splitMain ? 2 : 1)
+  expect(Object.values(mainTabs).every((tabs) => tabs.length === 1)).toBe(true)
   toggleBottomPanel(WT)
   await main!.settle()
   const panelGroupId = useBottomPanelStore.getState().panels[WT]!.groupIds[0]!
   expect(dock()?.panel).toEqual({ type: 'leaf', groupId: panelGroupId })
   expect(layoutGroupIds(dock()!.main!)).toEqual(mainGroupIds)
-  expect(groupsAndTabs()[panelGroupId]).toHaveLength(1)
+  expect(groupsAndTabs()).toEqual({ ...mainTabs, [panelGroupId]: [expect.any(String)] })
   return { mainGroupIds, panelGroupId }
 }
 

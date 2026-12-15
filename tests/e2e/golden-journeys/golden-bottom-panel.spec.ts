@@ -11,8 +11,10 @@ import {
   waitForActiveWorktree,
   waitForSessionReady
 } from '../desktop/renderer-probes/store'
-import { focusActiveTerminalInput, waitForActivePanePtyId } from '../terminal/input/terminal'
-import { getTerminalContent } from '../terminal/layout/terminal-pane-identity'
+import { waitForActivePanePtyId } from '../terminal/input/terminal'
+import { nodeTerminalCommand } from '../terminal/input/terminal-node-command'
+import { getTerminalContentForPtyId } from '../terminal/lifecycle/terminal-pty-readiness'
+import { execInTerminal, sendToTerminal } from '../terminal/layout/terminal-pane-operations'
 import { createSeededTestRepo } from '../workspaces/repository-fixtures/seeded-test-repo'
 import { cleanupTestRepository } from '../global-teardown'
 
@@ -22,7 +24,8 @@ fs.writeFileSync(out + '.cwd', process.cwd())
 let i = 0
 setInterval(() => {
   i += 1
-  fs.writeFileSync(out, String(i))
+  fs.writeFileSync(out + '.tmp', String(i))
+  fs.renameSync(out + '.tmp', out)
   process.stdout.write('tick-' + i + '\\n')
 }, 200)
 `
@@ -46,6 +49,28 @@ function readPanel(page: Page): Promise<PanelView> {
       dockHeight: dock?.getBoundingClientRect().height ?? 0,
       ratio: layout?.type === 'split' ? (layout.ratio ?? 0.5) : null
     }
+  })
+}
+
+/** The PTY of the terminal the open panel shows, once main has handed its tab back. */
+function panelPtyId(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    const groupId = document
+      .querySelector('[data-passero-bottom-panel=""] [data-tab-group-strip-id]')
+      ?.getAttribute('data-tab-group-strip-id')
+    const state = window.__store!.getState()
+    const worktreeId = state.activeWorktreeId
+    if (!groupId || !worktreeId) {
+      return null
+    }
+    const group = state.groupsByWorktree[worktreeId]?.find((entry) => entry.id === groupId)
+    const tab = state.unifiedTabsByWorktree[worktreeId]?.find(
+      (entry) => entry.id === group?.activeTabId && entry.contentType === 'terminal'
+    )
+    const manager = tab ? window.__paneManagers?.get(tab.entityId) : undefined
+    return (
+      (manager?.getActivePane?.() ?? manager?.getPanes?.()[0])?.container?.dataset?.ptyId ?? null
+    )
   })
 }
 
@@ -74,15 +99,14 @@ test('bottom panel opens with Ctrl+`, keeps its program running while closed, an
     await waitForActiveWorktree(page)
     await ensureTerminalVisible(page)
 
+    const mainPtyId = await waitForActivePanePtyId(page, 30_000)
     await page.keyboard.press('Control+Backquote')
     await expect.poll(async () => (await readPanel(page)).state, T).toBe('')
     expect((await readPanel(page)).panelHeight).toBeGreaterThan(50)
-    await waitForActivePanePtyId(page, 30_000)
-    await focusActiveTerminalInput(page)
-    // PowerShell, Windows' default shell, runs a quoted path only through its call operator.
-    const call = process.platform === 'win32' ? '& ' : ''
-    await page.keyboard.type(`${call}'${process.execPath}' '${ticker}' '${counter}'`)
-    await page.keyboard.press('Enter')
+    await expect.poll(() => panelPtyId(page), T).not.toBeNull()
+    const ptyId = (await panelPtyId(page))!
+    expect(ptyId).not.toBe(mainPtyId)
+    await execInTerminal(page, ptyId, nodeTerminalCommand([ticker, counter]))
     await expect.poll(() => readCount(counter), T).toBeGreaterThan(0)
     expect(fs.realpathSync(fs.readFileSync(`${counter}.cwd`, 'utf8'))).toBe(
       fs.realpathSync(repoPath)
@@ -97,14 +121,17 @@ test('bottom panel opens with Ctrl+`, keeps its program running while closed, an
     await page.keyboard.press('Control+Backquote')
     await expect.poll(async () => (await readPanel(page)).state, T).toBe('')
     const countWhenReopened = readCount(counter)
+    expect(countWhenReopened).toBeGreaterThan(countWhenClosed + 5)
+    expect(await panelPtyId(page)).toBe(ptyId)
     await expect
       .poll(async () => {
-        const ticks = [...(await getTerminalContent(page)).matchAll(/tick-(\d+)/g)]
+        const ticks = [
+          ...(await getTerminalContentForPtyId(page, ptyId, 4000)).matchAll(/tick-(\d+)/g)
+        ]
         return Number(ticks.at(-1)?.[1] ?? 0)
       }, T)
       .toBeGreaterThanOrEqual(countWhenReopened)
-    await focusActiveTerminalInput(page)
-    await page.keyboard.press('Control+C')
+    await sendToTerminal(page, ptyId, '\x03')
 
     const before = await readPanel(page)
     const seam = await page.evaluate(() => {
