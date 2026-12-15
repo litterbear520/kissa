@@ -10,6 +10,7 @@ function addPending(creationId: string): void {
   useAppStore.setState((state) => ({
     pendingWorktreeCreations: {
       ...state.pendingWorktreeCreations,
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: claimNextCreation reads only the map's keys
       [creationId]: { creationId } as PendingWorktreeCreation
     }
   }))

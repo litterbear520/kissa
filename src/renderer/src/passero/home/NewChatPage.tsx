@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useAppStore } from '@/store'
+import { useShallow } from '@/store/shallow'
 import { useTranslate } from '@/i18n/use-translate'
 import { PasseroMark } from '@/passero/brand/PasseroMark'
 import { GitHubStarButton, LandingPreflight } from '@/components/onboarding/landing/Landing'
@@ -14,7 +15,11 @@ import { useAgentDetectionTargetForWorktree } from '@/lib/agent-session/launch/i
 import { useComposerState } from '@/hooks/useComposerState'
 import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
 import { pickGreeting } from './greeting'
-import { claimNextCreation, whenWorkspaceCreated, type CreationClaim } from './created-workspaces'
+import {
+  submitAndClaimCreation,
+  whenWorkspaceCreated,
+  type CreationClaim
+} from './created-workspaces'
 import {
   findProject,
   projectChatPlace,
@@ -130,15 +135,9 @@ function NewWorkspaceDraft({
   const submitLatest = useLatestHandler(submitQuick)
 
   const launch = async (request: NewChatLaunch): Promise<boolean> => {
-    const current = claimNextCreation()
-    claim.current = current
-    let creationId: string | null = null
-    try {
-      await submitLatest(null, { setupOnly: true })
-    } finally {
-      claim.current = null
-      creationId = current.finish()
-    }
+    const creationId = await submitAndClaimCreation(claim, () =>
+      submitLatest(null, { setupOnly: true })
+    )
     if (!creationId) {
       // The quick create stopped before creating (e.g. a setup script that asks first); its window can ask.
       useAppStore.getState().openModal('new-workspace-composer', {
@@ -195,9 +194,29 @@ function NewWorkspaceDraft({
 }
 
 export function NewChatSurface({ target }: { target: NewChatTarget }): React.JSX.Element {
-  // A string key keeps the selector's result stable; the place itself is plain ids.
-  const resolvedKey = useAppStore((state) => JSON.stringify(resolveNewChatPlace(state, target)))
-  const resolved = useMemo(() => JSON.parse(resolvedKey) as NewChatPlace, [resolvedKey])
+  // Flat ids keep the selector's result stable between store changes.
+  const ids = useAppStore(
+    useShallow((state) => {
+      const { project, location } = resolveNewChatPlace(state, target)
+      const workspace = location.kind === 'workspace' ? location.workspace : null
+      return {
+        repoId: project?.repoId,
+        repoHostId: project?.hostId,
+        worktreeId: workspace?.worktreeId,
+        worktreeHostId: workspace?.hostId
+      }
+    })
+  )
+  const resolved = useMemo<NewChatPlace>(() => {
+    const { repoId, repoHostId, worktreeId, worktreeHostId } = ids
+    return {
+      project: repoId && repoHostId ? { repoId, hostId: repoHostId } : null,
+      location:
+        worktreeId && worktreeHostId
+          ? { kind: 'workspace', workspace: { worktreeId, hostId: worktreeHostId } }
+          : { kind: 'new-workspace' }
+    }
+  }, [ids])
   const [chosen, setChosen] = useState<NewChatPlace | null>(null)
   const [mode, setMode] = useState<NewChatMode>({ kind: 'chat' })
   const [pick, setPick] = useState<AgentPick>()

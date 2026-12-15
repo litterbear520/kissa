@@ -59,3 +59,20 @@ export function claimNextCreation(): CreationClaim {
     }
   }
 }
+
+/** Runs one submit and returns the creation it started, or null when none started. */
+export async function submitAndClaimCreation(
+  holder: { current: CreationClaim | null },
+  submit: () => Promise<void>
+): Promise<string | null> {
+  const claim = claimNextCreation()
+  holder.current = claim
+  let creationId: string | null = null
+  try {
+    await submit()
+  } finally {
+    holder.current = null
+    creationId = claim.finish()
+  }
+  return creationId
+}
