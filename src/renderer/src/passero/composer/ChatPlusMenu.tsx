@@ -7,7 +7,6 @@ import { runPlusActionInOpenWorkspace } from '@/passero/home/new-chat-launch'
 import { PasseroPlusMenu, type PasseroPlusWorkspace } from './PasseroPlusMenu'
 import { usePlusAvailability } from './use-plus-availability'
 
-/** The chat tab a composer writes to, and its workspace when the transport already knows it. */
 export type PasseroComposerChat = { tabId: string; worktreeId?: string }
 
 const PasseroComposerChatContext = createContext<PasseroComposerChat | null>(null)
@@ -38,7 +37,6 @@ function useChatWorkspace(): string | null {
   return worktreeId && !isFloatingWorkspaceId(worktreeId) && !bot && !group ? worktreeId : null
 }
 
-/** The chat composer's +: the greeting page's menu, acting on the chat's own workspace. */
 export function ChatPlusMenu({
   onAttach,
   attachDisabled

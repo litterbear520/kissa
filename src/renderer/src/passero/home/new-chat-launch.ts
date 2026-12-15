@@ -160,7 +160,6 @@ export async function runPlusAction(
   }
 }
 
-/** For a chat on screen in this window: its workspace is already open here, so no activation. */
 export async function runPlusActionInOpenWorkspace(
   worktreeId: string,
   action: NewChatPlusAction

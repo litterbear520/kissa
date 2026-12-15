@@ -5,9 +5,22 @@ import { getWorkspaceClientCreationActionPolicy } from '@/lib/workspace/creation
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
 import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import type { Repo } from '../../../../shared/repository/repo-types'
+import type { Worktree } from '../../../../shared/worktree/types'
 
-/** Which of the +'s workspace actions this workspace can take: a browser where its host may open one,
- *  Changes where the right sidebar has that panel (not for a plain folder; a folder workspace has it). */
+// The right sidebar's rule (use-right-sidebar-activity-items): Changes is hidden only for a plain folder.
+function hasChangesPanel(
+  worktreeId: string,
+  worktree: Pick<Worktree, 'taskFolderRoot' | 'taskFolderMembers'> | null,
+  repo: Repo | null | undefined
+): boolean {
+  const folderWorkspace = parseWorkspaceKey(physicalWorkspaceOf(worktreeId))?.type === 'folder'
+  const gitMembers =
+    Boolean(worktree?.taskFolderRoot) &&
+    (worktree?.taskFolderMembers?.some((member) => member.kind === 'git') ?? false)
+  return folderWorkspace || !repo || !isFolderRepo(repo) || gitMembers
+}
+
 export function usePlusAvailability(worktreeId: string | null): {
   browserDisabled: boolean
   changesDisabled: boolean
@@ -18,14 +31,12 @@ export function usePlusAvailability(worktreeId: string | null): {
           .state === 'enabled'
       : false
   )
-  const repoId = useAppStore((state) =>
-    worktreeId ? (state.getKnownWorktreeById(worktreeId)?.repoId ?? null) : null
+  const worktree = useAppStore((state) =>
+    worktreeId ? (state.getKnownWorktreeById(worktreeId) ?? null) : null
   )
-  const repo = useRepoById(repoId)
-  const folderWorkspace =
-    parseWorkspaceKey(worktreeId ? physicalWorkspaceOf(worktreeId) : '')?.type === 'folder'
+  const repo = useRepoById(worktree?.repoId ?? null)
   return {
     browserDisabled: !browserEnabled,
-    changesDisabled: !worktreeId || (!folderWorkspace && Boolean(repo && isFolderRepo(repo)))
+    changesDisabled: !worktreeId || !hasChangesPanel(worktreeId, worktree, repo)
   }
 }

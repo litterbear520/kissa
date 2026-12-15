@@ -99,7 +99,6 @@ function revealDetailsSection(section: DetailsSection): void {
   )
 }
 
-/** `/mcp` in a chat: Details with its Connectors section open, in place of the composer's tray. */
 export function openDetailsConnectors(): void {
   expandDetailsSection('connectors')
   useDetailsStore.setState({ open: true })

@@ -16,7 +16,6 @@ export type PasseroPlusWorkspace = {
   changesDisabled?: boolean
 }
 
-/** The composer's +: attach files, or open a terminal, a browser or the changes in the chat's workspace. */
 export function PasseroPlusMenu({
   onAttach,
   attachDisabled,
@@ -27,7 +26,6 @@ export function PasseroPlusMenu({
 }: {
   onAttach: () => void
   attachDisabled?: boolean
-  /** Absent where the chat has no workspace of its own, e.g. a bot's page: the menu only attaches. */
   workspace?: PasseroPlusWorkspace | null
   variant?: 'ghost' | 'ghost-muted'
   side?: 'top' | 'bottom'
