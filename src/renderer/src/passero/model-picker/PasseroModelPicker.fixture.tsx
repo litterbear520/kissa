@@ -53,7 +53,8 @@ const MODELS: Record<Agent, ModelSpec[]> = {
   ],
   antigravity: [
     { id: 'gemini-4-neon', name: 'Gemini 4 Neon', levels: ANTIGRAVITY_LEVELS },
-    { id: 'gemini-4-flash', name: 'Gemini 4 Flash', levels: upTo(ANTIGRAVITY_LEVELS, 'high') }
+    { id: 'gemini-4-flash', name: 'Gemini 4 Flash', levels: upTo(ANTIGRAVITY_LEVELS, 'high') },
+    { id: 'gemini-4-nano', name: 'Gemini 4 Nano', levels: [] }
   ]
 }
 
@@ -168,6 +169,7 @@ export const codexPersistent = picker('codex', 'gpt-6.3-astra', 'persistent')
 export const codexNoPersistent = picker('codex', 'gpt-6.1-sol', 'xhigh')
 export const antigravityHigh = picker('antigravity', 'gemini-4-neon', 'high')
 export const codexOneLevel = picker('codex', 'gpt-6-mini', 'medium')
+export const antigravityNoLevels = picker('antigravity', 'gemini-4-nano', '')
 
 const menuModel: NewTabAgentMenuModel = {
   state: 'settled',

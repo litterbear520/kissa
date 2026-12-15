@@ -340,3 +340,6 @@ button:not(:focus-visible):has([data-passero-effort='ultracode']) {
 [data-passero-fixed-level] > span {
   background-color: color-mix(in srgb, var(--passero-level) 55%, var(--muted));
 }
+[data-passero-fixed-level='empty'] > span {
+  background-color: var(--muted);
+}

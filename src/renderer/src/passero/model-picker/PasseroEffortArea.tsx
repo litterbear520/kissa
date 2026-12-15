@@ -100,6 +100,7 @@ function EffortLevels({
   const { stops, mode } = passeroEffortLevels(choices)
   // A model with one level has nothing to slide; it shows that level as a filled bar.
   const fixedLevel = stops.length === 1 && !mode && !agentMode ? stops[0] : undefined
+  const noLevels = stops.length === 0 && !mode && !agentMode
   const modeOn = mode !== undefined && current === mode.value
   const [levelBeforeMode, setLevelBeforeMode] = useState(() =>
     modeOn ? levelBeforeModeByAgent.get(agent) : current
@@ -166,7 +167,10 @@ function EffortLevels({
           ? name(offTrackChoice)
           : agentDefault
             ? t('agentPicker.effortDefault', 'Default')
-            : '—'
+            : noLevels
+              ? (nativeChatSessionOptionDisabledReason(descriptor?.disabledReason, say) ??
+                say('noEffortLevels'))
+              : '—'
   const shownLevel =
     draggedStop?.value ?? (modeOn && mode ? mode.value : (shownStop?.value ?? 'none'))
   const reason = descriptor
@@ -204,11 +208,11 @@ function EffortLevels({
         </span>
       </div>
       <div ref={sliderRow} data-option-id={descriptor?.id} className="flex items-center gap-2.5">
-        {fixedLevel ? (
+        {fixedLevel || noLevels ? (
           <span
-            data-passero-fixed-level=""
+            data-passero-fixed-level={noLevels ? 'empty' : ''}
             role="img"
-            aria-label={`${descriptor ? nativeChatSessionOptionLabel(descriptor, say) : say('effort')}: ${name(fixedLevel)}`}
+            aria-label={`${descriptor ? nativeChatSessionOptionLabel(descriptor, say) : say('effort')}: ${title}`}
             className="flex h-7 min-w-0 flex-1 items-center"
           >
             <span className="h-4 w-full rounded-full" />
@@ -259,7 +263,9 @@ function EffortLevels({
           </Toggle>
         ) : null}
       </div>
-      {off && reason ? <p className="text-xs text-muted-foreground">{reason}</p> : null}
+      {off && reason && !noLevels ? (
+        <p className="text-xs text-muted-foreground">{reason}</p>
+      ) : null}
     </div>
   )
 }
