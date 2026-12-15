@@ -85,5 +85,12 @@ export const HOOKS = [
     why: 'Registers the Ctrl+` listener with the app keyboard router.',
     onConflict:
       "Keep upstream's version, then call registerBottomPanelShortcut(unsubs) at the top of registerWorkspaceShortcutIpcBridge."
+  },
+  {
+    file: 'config/build-plugins/main-chunk-budget-guard.ts',
+    contains: ["'orca-profiles/profile-index-store': 3008 * 1024"],
+    why: "The keybinding table is in this worker's static closure. Passero's chat.new and bottomPanel.toggle entries added 427 bytes, and the release's rebrand adds 453, so the closure measured 3072207 bytes against a 3072000 budget (Passero ticket 15).",
+    onConflict:
+      "Keep upstream's version. If upstream's budget for orca-profiles/profile-index-store is still under 3008 * 1024, raise it to 3008 * 1024; if upstream already allows more, keep upstream's number and drop this hook."
   }
 ]

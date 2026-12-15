@@ -170,6 +170,9 @@ jobs:
       - name: Write the Passero version
         run: npm pkg set "version=$PASSERO_VERSION"
 
+      - name: Run Passero's unit tests
+        run: pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/passero/
+
       - name: Build
         run: pnpm build:release
 
