@@ -35385,6 +35385,13 @@
         "friday": "It's Friday",
         "weekend": "Happy weekend"
       }
+    },
+    "rightSidebar": {
+      "changedFiles_one": "{{count}} changed file",
+      "changedFiles_other": "{{count}} changed files",
+      "plugins": "Plugins",
+      "removeFromTabBar": "Remove from tab bar",
+      "managePlugins": "Manage plugins…"
     }
   }
 }

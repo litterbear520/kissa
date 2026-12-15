@@ -35357,6 +35357,13 @@
         "friday": "週五了",
         "weekend": "週末好"
       }
+    },
+    "rightSidebar": {
+      "changedFiles_one": "{{count}} 個檔案改動",
+      "changedFiles_other": "{{count}} 個檔案改動",
+      "plugins": "外掛",
+      "removeFromTabBar": "從標籤列移除",
+      "managePlugins": "管理外掛…"
     }
   }
 }

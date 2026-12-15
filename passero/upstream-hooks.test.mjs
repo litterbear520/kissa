@@ -355,6 +355,17 @@ const HOOKS = [
       "Keep upstream's version, then remove the 'vault' item and its AgentSessionHistoryIcon import."
   },
   {
+    file: 'src/renderer/src/components/right-sidebar/RightSidebar.tsx',
+    contains: [
+      "import { usePasseroRightSidebarItems } from '@/passero/right-sidebar/use-passero-right-sidebar-items'",
+      'visibleItems: upstreamItems,',
+      'const availableItems = usePasseroRightSidebarItems(upstreamItems, isBotPage)'
+    ],
+    why: 'Outside bot pages the tabs show as in the prototype: Source Control first with a FileDiff icon and a changed-file count, Explorer as a closed folder, the chat workers tab as people. New plugin tabs start unpinned (in activityBarHidden) until picked from the More menu.',
+    onConflict:
+      "Keep upstream's version, then rename the visibleItems that useRightSidebarActivityItems returns to upstreamItems and pass it through usePasseroRightSidebarItems(upstreamItems, isBotPage) into availableItems, before anything reads availableItems."
+  },
+  {
     file: 'src/renderer/src/store/slices/right-sidebar/right-sidebar-route.ts',
     contains: ["if (tab === 'search' || tab === 'vault') {"],
     why: "A saved or requested 'vault' tab opens Files, since the right sidebar has no Agents tab in Passero.",
@@ -406,10 +417,11 @@ const HOOKS = [
       '"passero": {',
       '"newSession": "New session"',
       '"title": "All sessions"',
-      '"openInSidebar": "Open All sessions"'
+      '"openInSidebar": "Open All sessions"',
+      '"removeFromTabBar": "Remove from tab bar"'
     ],
     absent: ['"aiVaultSessionHistory"'],
-    why: 'Strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
+    why: 'Strings for the Passero sidebar, All sessions page and right sidebar (passero.sidebar.*, passero.sessions.*, passero.rightSidebar.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
     onConflict:
       "Keep upstream's version, add the passero block back at the end, and set sessionHistory.settings.openInSidebar back to the All sessions wording."
   },
@@ -419,10 +431,11 @@ const HOOKS = [
       '"newSession": "新會話"',
       '"newChat": "新對話"',
       '"title": "全部會話"',
-      '"openInSidebar": "打開全部會話"'
+      '"openInSidebar": "打開全部會話"',
+      '"removeFromTabBar": "從標籤列移除"'
     ],
     absent: ['"aiVaultSessionHistory"'],
-    why: 'Traditional Chinese strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
+    why: 'Traditional Chinese strings for the Passero sidebar, All sessions page and right sidebar (passero.sidebar.*, passero.sessions.*, passero.rightSidebar.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
     onConflict:
       "Keep upstream's version, add the passero block back at the end, and set sessionHistory.settings.openInSidebar back to the All sessions wording."
   },
@@ -432,10 +445,11 @@ const HOOKS = [
       '"newSession": "新会话"',
       '"newChat": "新对话"',
       '"title": "全部会话"',
-      '"openInSidebar": "打开全部会话"'
+      '"openInSidebar": "打开全部会话"',
+      '"removeFromTabBar": "从标签栏移除"'
     ],
     absent: ['"aiVaultSessionHistory"'],
-    why: 'Chinese strings for the Passero sidebar and All sessions page (passero.sidebar.*, passero.sessions.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
+    why: 'Chinese strings for the Passero sidebar, All sessions page and right sidebar (passero.sidebar.*, passero.sessions.*, passero.rightSidebar.*); the Settings label sessionHistory.settings.openInSidebar names the page it now opens.',
     onConflict:
       "Keep upstream's version, add the passero block back at the end, and set sessionHistory.settings.openInSidebar back to the All sessions wording."
   },

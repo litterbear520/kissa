@@ -35357,6 +35357,13 @@
         "friday": "周五了",
         "weekend": "周末好"
       }
+    },
+    "rightSidebar": {
+      "changedFiles_one": "{{count}} 个文件改动",
+      "changedFiles_other": "{{count}} 个文件改动",
+      "plugins": "插件",
+      "removeFromTabBar": "从标签栏移除",
+      "managePlugins": "管理插件…"
     }
   }
 }

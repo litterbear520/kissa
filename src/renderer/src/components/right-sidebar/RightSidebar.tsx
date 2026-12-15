@@ -57,6 +57,7 @@ import { useRightSidebarTabRouting } from './activity-bar/use-right-sidebar-tab-
 import { useRightSidebarPanelWidth } from './layout/use-right-sidebar-panel-width'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { appStoreActions } from '@/store/actions'
+import { usePasseroRightSidebarItems } from '@/passero/right-sidebar/use-passero-right-sidebar-items'
 
 function RightSidebarInner(): React.JSX.Element {
   const t = useTranslate()
@@ -87,13 +88,14 @@ function RightSidebarInner(): React.JSX.Element {
   const setActivityBarPosition = appStoreActions.setActivityBarPosition
   const [topActivityStripWidth, setTopActivityStripWidth] = useState<number | null>(null)
   const {
-    visibleItems: availableItems,
+    visibleItems: upstreamItems,
     activeFolderWorkspaceKey,
     pluginSystemEnabled,
     pluginFetchStatus,
     installedPluginTabKeys,
     isBotPage
   } = useRightSidebarActivityItems({ rightSidebarOpen })
+  const availableItems = usePasseroRightSidebarItems(upstreamItems, isBotPage)
   const { effectiveTab, selectActivityTab } = useRightSidebarTabRouting({
     visibleItems: availableItems,
     activeFolderWorkspaceKey,
