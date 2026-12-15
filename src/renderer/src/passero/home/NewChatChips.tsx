@@ -1,3 +1,4 @@
+import { cn } from '@/lib/class-names'
 import type { ReactNode } from 'react'
 import {
   Check,
@@ -30,10 +31,18 @@ import type { NewChatLocation } from './new-chat-target'
 
 const ICON = 'size-3.5'
 
-function Chip({ icon, label }: { icon: ReactNode; label: string }): React.JSX.Element {
+function Chip({
+  icon,
+  label,
+  className
+}: {
+  icon: ReactNode
+  label: string
+  className?: string
+}): React.JSX.Element {
   return (
     <DropdownMenuTrigger asChild>
-      <Button type="button" variant="ghost-muted" size="xs" className="min-w-0">
+      <Button type="button" variant="ghost-muted" size="xs" className={cn('min-w-0', className)}>
         {icon}
         <span className="truncate">{label}</span>
         <ChevronDown className="size-3 opacity-60" />
@@ -42,7 +51,8 @@ function Chip({ icon, label }: { icon: ReactNode; label: string }): React.JSX.El
   )
 }
 
-const checked = (on: boolean): ReactNode => (on ? <Check className="ml-auto size-3.5" /> : null)
+const checked = (on: boolean, className?: string): ReactNode =>
+  on ? <Check className={cn('ml-auto size-3.5', className)} /> : null
 
 export function ProjectChip({
   repoId,
@@ -121,6 +131,9 @@ export function LocationChip({
       <Chip
         icon={current ? <GitBranch className={ICON} /> : <Plus className={ICON} />}
         label={current?.displayName ?? newLabel}
+        className={
+          location.kind === 'new-workspace' ? 'text-primary hover:text-primary' : undefined
+        }
       />
       <DropdownMenuContent align="start" className="w-64">
         {(worktrees ?? []).map((worktree) => (
@@ -130,14 +143,17 @@ export function LocationChip({
           >
             <GitBranch />
             <span className="truncate">{worktree.displayName}</span>
-            {checked(location.kind === 'workspace' && location.worktreeId === worktree.id)}
+            {checked(
+              location.kind === 'workspace' && location.worktreeId === worktree.id,
+              'text-primary'
+            )}
           </DropdownMenuItem>
         ))}
         {worktrees?.length ? <DropdownMenuSeparator /> : null}
         <DropdownMenuItem onSelect={() => onChange({ kind: 'new-workspace' })}>
           <Plus />
           {newLabel}
-          {checked(location.kind === 'new-workspace')}
+          {checked(location.kind === 'new-workspace', 'text-primary')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
