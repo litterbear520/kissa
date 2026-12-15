@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -43,6 +43,7 @@ export function BotPageTabStrip({
     botOrder
   )
   const ordered = ids.flatMap((id) => items.find((item) => item.id === id) ?? [])
+  const dragging = useRef(false)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
   const move = (fromId: string, toId: string | undefined): void => {
     const next = toId ? moveBotPageTab(botOrder, ids, fromId, toId) : null
@@ -61,14 +62,32 @@ export function BotPageTabStrip({
       collisionDetection={closestCenter}
       modifiers={[(args) => ({ ...args.transform, y: 0 })]}
       accessibility={{ announcements: activityBarDragAnnouncements(ordered, t) }}
+      onDragStart={() => {
+        dragging.current = true
+      }}
+      onDragCancel={() => {
+        dragging.current = false
+      }}
       onDragEnd={({ active, over }) => {
+        dragging.current = false
         if (over && active.id !== over.id) {
           move(String(active.id), String(over.id))
         }
       }}
     >
       <SortableContext items={ids} strategy={horizontalListSortingStrategy}>
-        <ToggleGroup type="single" variant="underline" value={tab ?? ''} onValueChange={onChoose}>
+        <ToggleGroup
+          type="single"
+          variant="underline"
+          value={tab ?? ''}
+          onValueChange={onChoose}
+          onKeyDown={(event) => {
+            // Escape mid-drag only cancels the drag; the row would also close the open panel.
+            if (event.key === 'Escape' && dragging.current) {
+              event.preventDefault()
+            }
+          }}
+        >
           {ordered.map((item, index) => (
             <SortableBotPageTab key={item.id} item={item} selected={tab === item.id}>
               <ContextMenuContent data-passero-bot-tab-menu="">
