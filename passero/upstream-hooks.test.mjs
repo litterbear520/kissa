@@ -126,6 +126,23 @@ const HOOKS = [
       "Keep upstream's version, then put the import back after the store import and call installAppRailRemoval() once at module level, keeping its dispose for hot reload."
   },
   {
+    file: 'src/renderer/src/App.tsx',
+    contains: [
+      "import { installRightSidebarClosedOnce } from './passero/right-sidebar/right-sidebar-closed-once'",
+      'const disposeRightSidebarClosedOnce = installRightSidebarClosedOnce()'
+    ],
+    why: 'Passero opens with the right sidebar closed. installRightSidebarClosedOnce closes it once for profiles saved while the old default kept it open, then remembers that in localStorage so the user can open it again.',
+    onConflict:
+      "Keep upstream's version, then put the import back after the app-rail-removal import and call installRightSidebarClosedOnce() once at module level next to installAppRailRemoval, keeping its dispose for hot reload."
+  },
+  {
+    file: 'src/shared/orca-profiles/constants.ts',
+    contains: ['rightSidebarOpen: false,', 'rightSidebarWidth: 300,'],
+    why: "New profiles start with the right sidebar closed and, once opened, at the prototype's 300 px width.",
+    onConflict:
+      "Keep upstream's version, then set rightSidebarOpen to false and rightSidebarWidth to 300 in getDefaultUIState."
+  },
+  {
     file: 'src/renderer/src/components/settings/advanced/ExperimentalPane.tsx',
     contains: ['<EphemeralVmsExperimentalSetting'],
     absent: ['<AppRailExperimentalSetting', '<ActivityCenterExperimentalSetting'],

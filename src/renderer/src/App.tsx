@@ -55,12 +55,15 @@ import { isManagedAuthBlocked } from '../../shared/orca-profiles/orca-managed-au
 import { ManagedSignInGate } from './components/orca-profiles/ManagedSignInGate'
 import { useAppStore } from './store'
 import { installAppRailRemoval } from './passero/sidebar/app-rail-removal'
+import { installRightSidebarClosedOnce } from './passero/right-sidebar/right-sidebar-closed-once'
 
 // Local browser pages and the Space window have no event source on paired web clients.
 const desktop = !isWebClientLocation()
 const showsDockBadge = isMac && desktop
 const disposeAppRailRemoval = installAppRailRemoval()
 import.meta.hot?.dispose(disposeAppRailRemoval)
+const disposeRightSidebarClosedOnce = installRightSidebarClosedOnce()
+import.meta.hot?.dispose(disposeRightSidebarClosedOnce)
 
 function AppGlobalKeybindings({
   layout,
