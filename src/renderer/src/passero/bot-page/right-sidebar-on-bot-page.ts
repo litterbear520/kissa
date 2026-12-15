@@ -3,8 +3,7 @@ import { selectRightSidebarOwnerWorktreeId } from '@/lib/workspace/creation/work
 import { usePluginPanels } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { useBotForWorkspace, useBotGroupForWorkspace } from '@/components/bots/bot-workspace'
 
-/** A bot's page keeps only plugin tabs in the right sidebar and a group's page none; with none left the sidebar and its toggle hide. */
-export function useRightSidebarOnPage(): boolean {
+export function useRightSidebarHasTabs(): boolean {
   const ownerId = useAppStore(selectRightSidebarOwnerWorktreeId)
   const bot = useBotForWorkspace(ownerId)
   const group = useBotGroupForWorkspace(ownerId)

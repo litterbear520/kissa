@@ -19,7 +19,6 @@ import { closeBotPageTab, showBotPageTab, useShownBotPageTab } from './bot-page-
 import { BotPagePanel } from './BotPagePanel'
 import './bot-page.css'
 
-/** A bot or group page's tabs, under the chat tab strip of the group that carries the page's chrome. */
 export function BotPageTabs({
   worktreeId,
   visible,
@@ -41,7 +40,6 @@ function connectorPageShown(bot: Bot): boolean {
 
 function BotPageTabRow({ bot }: { bot: Bot | null }): React.JSX.Element {
   const t = useTranslate()
-  // The same tabs, names and needs-you counts the right sidebar gave a bot's page.
   const { visibleItems } = useRightSidebarActivityItems({ rightSidebarOpen: true })
   const items = BOT_PAGE_TABS.flatMap((id) => visibleItems.find((item) => item.id === id) ?? [])
   const home = useAppStore(selectRightSidebarOwnerWorktreeId)
@@ -57,13 +55,11 @@ function BotPageTabRow({ bot }: { bot: Bot | null }): React.JSX.Element {
     }
     const measure = (): void => setTop(row.offsetTop + row.offsetHeight)
     measure()
-    // The paused banner above the row comes and goes.
     const observer = new ResizeObserver(measure)
     observer.observe(frame)
     observer.observe(row)
     return () => observer.disconnect()
   }, [])
-  // A click on a tab in this group's strip, the active one included, goes back to the chat.
   useEffect(() => {
     const frame = rowRef.current?.parentElement
     if (!tab || !frame) {
@@ -82,20 +78,16 @@ function BotPageTabRow({ bot }: { bot: Bot | null }): React.JSX.Element {
       return
     }
     if (value === 'explorer') {
-      // Its route resets the explorer to its files; bot page routing shows it here, not in the sidebar.
       appStoreActions.showRightSidebarFiles()
       return
     }
     if (isBotPageTab(value)) {
       showBotPageTab(home, value)
-      return
-    }
-    // The shown tab again: Connectors on a connector's page goes back to the list, else to the chat.
-    if (tab === 'bot-connectors' && bot && connectorPageShown(bot)) {
+    } else if (tab === 'bot-connectors' && bot && connectorPageShown(bot)) {
       openBotConnectorPage(null)
-      return
+    } else if (value === '') {
+      showBotPageTab(home, null)
     }
-    showBotPageTab(home, null)
   }
   return (
     <>

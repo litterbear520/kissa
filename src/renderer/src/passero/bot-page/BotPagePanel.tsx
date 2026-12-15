@@ -12,7 +12,6 @@ const PANELS: Record<BotPageTab, React.ComponentType> = {
   explorer: lazy(() => import('@/components/right-sidebar/file-explorer/panel/FileExplorer'))
 }
 
-/** The shown tab's panel, over the chat panes (z-10 overlays anchored to the group body) from the row down. */
 export function BotPagePanel({
   tab,
   top,
@@ -23,7 +22,6 @@ export function BotPagePanel({
   rowRef: React.RefObject<HTMLDivElement | null>
 }): React.JSX.Element {
   const layerRef = useRef<HTMLDivElement>(null)
-  // Focus leaves the hidden composer, so typing never lands in it; a press on the row keeps it there.
   useEffect(() => {
     const layer = layerRef.current
     const focused = document.activeElement

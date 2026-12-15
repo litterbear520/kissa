@@ -17,9 +17,9 @@ describe('botPageRouteStep', () => {
     const routed = routeTo(closed, 'bot-connectors')
     const step = botPageRouteStep(closed, routed, 'bot', null)
     expect(step).toEqual({
-      select: 'bot-connectors',
-      tab: 'source-control',
-      open: null,
+      showOnPage: 'bot-connectors',
+      restoreTab: 'source-control',
+      restoreOpen: null,
       openBeforeRoute: false
     })
     const written = { ...routed, rightSidebarTab: 'source-control' as const }
@@ -30,15 +30,15 @@ describe('botPageRouteStep', () => {
         'bot',
         step!.openBeforeRoute
       )
-    ).toEqual({ select: null, tab: null, open: false, openBeforeRoute: null })
+    ).toEqual({ showOnPage: null, restoreTab: null, restoreOpen: false, openBeforeRoute: null })
   })
 
   it('takes Files on a bot page with the open its route made, and leaves it elsewhere', () => {
     const files = { ...routeTo(closed, 'explorer'), rightSidebarOpen: true }
     expect(botPageRouteStep(closed, files, 'bot', null)).toEqual({
-      select: 'explorer',
-      tab: 'source-control',
-      open: false,
+      showOnPage: 'explorer',
+      restoreTab: 'source-control',
+      restoreOpen: false,
       openBeforeRoute: false
     })
     expect(botPageRouteStep(closed, files, null, null)).toBeNull()
@@ -51,9 +51,11 @@ describe('botPageRouteStep', () => {
   })
 
   it("puts the sidebar back for a tab a group's page lacks without showing it", () => {
-    expect(botPageRouteStep(closed, routeTo(closed, 'bot-chats'), 'group', null)?.select).toBeNull()
-    expect(botPageRouteStep(closed, routeTo(closed, 'bot-activity'), 'group', null)?.select).toBe(
-      'bot-activity'
-    )
+    expect(
+      botPageRouteStep(closed, routeTo(closed, 'bot-chats'), 'group', null)?.showOnPage
+    ).toBeNull()
+    expect(
+      botPageRouteStep(closed, routeTo(closed, 'bot-activity'), 'group', null)?.showOnPage
+    ).toBe('bot-activity')
   })
 })

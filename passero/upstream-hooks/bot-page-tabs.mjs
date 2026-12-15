@@ -22,13 +22,13 @@ export const HOOKS = [
   {
     file: 'src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts',
     contains: [
-      "import { useRightSidebarOnPage } from '@/passero/bot-page/right-sidebar-on-bot-page'",
-      'const rightSidebarOnPage = useRightSidebarOnPage()',
-      'const showRightSidebarControls = canShowRightSidebarForView(activeView) && rightSidebarOnPage'
+      "import { useRightSidebarHasTabs } from '@/passero/bot-page/right-sidebar-on-bot-page'",
+      'const rightSidebarHasTabs = useRightSidebarHasTabs()',
+      'const showRightSidebarControls = canShowRightSidebarForView(activeView) && rightSidebarHasTabs'
     ],
     why: "With a bot's tabs on its page, its right sidebar keeps only plugin tabs and a group's keeps none. A page with no tab left hides the right sidebar and its toggle.",
     onConflict:
-      "Keep upstream's version, then call useRightSidebarOnPage() into rightSidebarOnPage and AND it into showRightSidebarControls."
+      "Keep upstream's version, then call useRightSidebarHasTabs() into rightSidebarHasTabs and AND it into showRightSidebarControls."
   },
   {
     file: 'src/renderer/src/components/bots/bot-connector-page.ts',

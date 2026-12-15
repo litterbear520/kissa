@@ -13,7 +13,6 @@ import { botPageRouteStep, type BotPageKind, type BotPageTab } from './bot-page-
 
 export type { BotPageTab } from './bot-page-route'
 
-/** On the bot or group page whose home workspace is `home`, `tab` shows in place of its chat, opened over chat tab `chatTabId`. Per window, not persisted. */
 type BotPageState = { home: string | null; tab: BotPageTab | null; chatTabId: string | null }
 
 export const useBotPageStore = create<BotPageState>()(() => ({
@@ -27,7 +26,6 @@ export function showBotPageTab(home: string, tab: BotPageTab | null): void {
   if (state.home === home && state.tab === tab) {
     return
   }
-  // Another panel now: a remembered shared-agent click no longer holds the one it waited on.
   endSharedBotPendingOpen()
   useBotPageStore.setState({ home, tab, chatTabId: activeTabIdOf(useAppStore.getState(), home) })
 }
@@ -71,7 +69,6 @@ function installRouteToBotPage(): () => void {
       }
       openBeforeRoute = step.openBeforeRoute
       if (openBeforeRoute !== null) {
-        // Only the open a caller sends in the same task as its route belongs to it.
         const route = ++routeCount
         queueMicrotask(() => {
           if (route === routeCount) {
@@ -79,15 +76,15 @@ function installRouteToBotPage(): () => void {
           }
         })
       }
-      if (step.select && home) {
-        showBotPageTab(home, step.select)
+      if (step.showOnPage && home) {
+        showBotPageTab(home, step.showOnPage)
       }
-      if (step.tab !== null || step.open !== null) {
+      if (step.restoreTab !== null || step.restoreOpen !== null) {
         writingBack = true
         try {
           useAppStore.setState({
-            ...(step.tab !== null && { rightSidebarTab: step.tab }),
-            ...(step.open !== null && { rightSidebarOpen: step.open })
+            ...(step.restoreTab !== null && { rightSidebarTab: step.restoreTab }),
+            ...(step.restoreOpen !== null && { rightSidebarOpen: step.restoreOpen })
           })
         } finally {
           writingBack = false
@@ -97,7 +94,6 @@ function installRouteToBotPage(): () => void {
   )
 }
 
-/** Opening any tab of the page (a chat from Chats, a file from Files) goes back to the chat. */
 function installCloseOnTabActivation(): () => void {
   return useAppStore.subscribe((state) => {
     const { home, tab, chatTabId } = useBotPageStore.getState()
@@ -107,7 +103,6 @@ function installCloseOnTabActivation(): () => void {
   })
 }
 
-/** Routes to a bot page's tabs (from callers written for the right sidebar) show them on the page instead. */
 export function installBotPageRouting(): () => void {
   const disposeRoute = installRouteToBotPage()
   const disposeClose = installCloseOnTabActivation()
@@ -122,7 +117,6 @@ export function useShownBotPageTab(): BotPageTab | null {
   return useBotPageStore((s) => (s.home !== null && s.home === ownerId ? s.tab : null))
 }
 
-/** The file explorer also shows on a bot page's Files tab, where the right sidebar may be closed. */
 export function useExplorerPanelOpen(): boolean {
   const filesShown = useShownBotPageTab() === 'explorer'
   return useAppStore((s) => s.rightSidebarOpen) || filesShown
