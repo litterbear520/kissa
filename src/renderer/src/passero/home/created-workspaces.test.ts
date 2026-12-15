@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
 import { makeVisiblePendingWorktreeCreation } from '@/lib/workspace/creation/pending-worktree-creation.test-fixture'
-import { claimNextCreation } from './created-workspaces'
+import {
+  claimNextCreation,
+  notifyPasseroWorkspaceCreated,
+  whenWorkspaceCreated
+} from './created-workspaces'
+import type { WorkspaceRef } from './new-chat-target'
 
 const initial = useAppStore.getState()
 afterEach(() => useAppStore.setState(initial, true))
@@ -41,4 +46,20 @@ describe('claimNextCreation', () => {
     useAppStore.setState({ pendingWorktreeCreations: {} })
     expect(claim.finish()).toBeNull()
   })
+})
+
+describe('notifyPasseroWorkspaceCreated', () => {
+  it.each([
+    ['a paired server that calls itself local', 'local', 'runtime:box', 'runtime:box'],
+    ['an SSH host reached through a paired server', 'ssh:box', 'runtime:hub', 'ssh:box'],
+    ['this computer', undefined, 'local', 'local']
+  ] as const)(
+    'hands over the host the catalog files a workspace from %s under',
+    (_, reported, created, filed) => {
+      const seen: WorkspaceRef[] = []
+      whenWorkspaceCreated('c', (workspace) => seen.push(workspace))
+      notifyPasseroWorkspaceCreated('c', { id: 'W', hostId: reported }, created, true)
+      expect(seen).toEqual([{ worktreeId: 'W', hostId: filed }])
+    }
+  )
 })

@@ -14,6 +14,7 @@ import {
 import { useAgentDetectionTargetForWorktree } from '@/lib/agent-session/launch/inventory/useAgentDetectionTarget'
 import { useComposerState } from '@/hooks/useComposerState'
 import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
+import { getProjectHostSetupSelectionKey } from '@/lib/workspace/creation/project-host-setup-options'
 import { pickGreeting } from './greeting'
 import {
   submitAndClaimCreation,
@@ -91,7 +92,11 @@ function WorkspaceDraft({
         </>
       }
       launch={(launch) => launchInWorkspace(workspace, repoId, launch)}
-      onPlusAction={(action) => void runPlusAction(workspace, action)}
+      onPlusAction={(action) =>
+        void (action === 'terminal'
+          ? launchInWorkspace(workspace, repoId, { kind: 'terminal', command: '' })
+          : runPlusAction(workspace, action))
+      }
       plusDisabled={{ browser: false, changes: false }}
     />
   )
@@ -154,7 +159,7 @@ function NewWorkspaceDraft({
   const hostOptions = useMemo(
     () =>
       cardProps.projectHostSetupOptions.map((option) => ({
-        id: option.id,
+        id: getProjectHostSetupSelectionKey(option),
         hostId: option.hostId,
         label: option.label
       })),
@@ -175,14 +180,22 @@ function NewWorkspaceDraft({
           {choices.placeChips}
           <NewWorkspaceHostChip
             options={hostOptions}
-            selectedId={cardProps.selectedProjectHostSetupId ?? null}
+            selectedId={
+              cardProps.selectedProjectHostSetupId && cardProps.selectedRepoExecutionHostId
+                ? getProjectHostSetupSelectionKey({
+                    id: cardProps.selectedProjectHostSetupId,
+                    hostId: cardProps.selectedRepoExecutionHostId
+                  })
+                : null
+            }
             onChange={cardProps.onProjectHostSetupChange}
           />
         </>
       }
       launch={launch}
       onPlusAction={(action: NewChatPlusAction) => {
-        if (action === 'terminal') {
+        // One composer runs one creation at a time; a second would take the first one's claim.
+        if (action === 'terminal' && !cardProps.creating) {
           void launch({ kind: 'terminal', command: '' })
         }
       }}

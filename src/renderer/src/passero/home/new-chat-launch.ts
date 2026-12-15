@@ -153,16 +153,14 @@ export async function launchInWorkspace(
 
 export async function runPlusAction(
   workspace: WorkspaceRef,
-  action: NewChatPlusAction
+  action: Exclude<NewChatPlusAction, 'terminal'>
 ): Promise<void> {
   if (!(await openWorkspace(workspace))) {
     return
   }
   const { worktreeId } = workspace
   const state = useAppStore.getState()
-  if (action === 'terminal') {
-    createNewTerminalTab(worktreeId)
-  } else if (action === 'browser') {
+  if (action === 'browser') {
     await state
       .openNewBrowserTabInActiveWorkspace(state.ensureWorktreeRootGroup(worktreeId))
       .catch(showClientCreationActionError)

@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store'
+import { withRepoHostOwnership } from '@/store/slices/worktrees/listing/worktree-host-ownership'
 import {
   LOCAL_EXECUTION_HOST_ID,
   normalizeExecutionHostId,
@@ -18,8 +19,11 @@ export function notifyPasseroWorkspaceCreated(
 ): void {
   const run = waiting.get(creationId)
   waiting.delete(creationId)
-  const hostId =
-    normalizeExecutionHostId(worktree.hostId ?? creationHostId) ?? LOCAL_EXECUTION_HOST_ID
+  // The catalog files the workspace under the host it was created on, as applyCreatedWorktree does.
+  const filed = creationHostId
+    ? withRepoHostOwnership({ hostId: worktree.hostId ?? undefined }, creationHostId)
+    : { hostId: worktree.hostId ?? undefined }
+  const hostId = normalizeExecutionHostId(filed.hostId ?? creationHostId) ?? LOCAL_EXECUTION_HOST_ID
   run?.({ worktreeId: worktree.id, hostId }, inView)
 }
 
