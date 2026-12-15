@@ -18,6 +18,7 @@ import {
   shouldDeleteUntouchedUntitledFile
 } from '../tabs/untitled-file-cleanup'
 import { unifiedTabsKeepWorktreeSelected } from '../tabs/unified-tabs-keep-worktree-selected'
+import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'
 import { mayShareEditorBackingFile } from '../file-ids/editor-file-ids'
 import { isSameOwnedDocument } from '../file-ids/same-owned-editor-document'
 import { omitFileKeys } from '../buffers/editor-draft-state'
@@ -215,6 +216,7 @@ export function createCloseFileAction(
               fileIdsToClose
             )
           const shouldDeactivateWorktree =
+            !passeroKeepsEmptyWorkspaces() &&
             activeWorktreeId !== null &&
             !closesBackgroundFile &&
             remainingForWorktree.length === 0 &&

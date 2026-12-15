@@ -260,12 +260,12 @@ it('keeps the switching-off in-chat picker and trigger identical to main', () =>
   expect(onSwitch).not.toHaveBeenCalled()
 })
 
-it('keeps the 216px whole-row list intact with a catalog warning across search and pending states', async () => {
+it('keeps one whole-row list height with a catalog warning across agents and search', async () => {
+  // Passero's list: whole 32px rows inside a 5px inset, at most the prototype's 236px.
   const listPx = () => {
-    const row = document.querySelector<HTMLElement>('[data-agent-launch-setup]')?.parentElement
-      ?.parentElement
-    const px = Number(/^(\d+)px$/.exec(row?.style.height ?? '')?.[1])
-    return px === 216 && px % 36 === 0 ? 'whole-216' : `cut ${row?.style.height}`
+    const list = document.querySelector<HTMLElement>('[data-passero-model-list]')
+    const px = Number(/^(\d+)px$/.exec(list?.style.height ?? '')?.[1])
+    return px <= 236 && (px - 10) % 32 === 0 ? `whole-${px}` : `cut ${list?.style.height}`
   }
   const warned = entry('claude', 'Claude', {
     catalog: {
@@ -285,7 +285,7 @@ it('keeps the 216px whole-row list intact with a catalog warning across search a
   states.push(listPx())
   await act(async () => fireEvent.change(search(), { target: { value: 'GPT' } }))
   states.push(listPx())
-  expect(states).toEqual(['whole-216', 'whole-216', 'whole-216', 'whole-216'])
+  expect(states).toEqual(['whole-234', 'whole-234', 'whole-234', 'whole-234'])
 })
 
 it('labels the switching trigger with 12px icon, WCAG accessible name, and aria-description', () => {
@@ -559,7 +559,6 @@ it('shows the browsed agent effort and speed footer staged until a model is pick
   const footer = document.querySelector<HTMLElement>(
     '[data-agent-launch-picker] > [data-agent-launch-setup] > div:last-child'
   )
-  expect(footer?.className).toContain('h-[38px]')
   expect(footer?.childElementCount).toBeGreaterThan(0)
   const slider = screen.getByRole('slider', { name: 'Effort' })
   expect(slider.getAttribute('aria-valuetext')).toBe('Extra high')

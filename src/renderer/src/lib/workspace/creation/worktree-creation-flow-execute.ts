@@ -202,6 +202,7 @@ export async function executeWorktreeCreation(
       focusOnCompletion: false,
       ownedElsewhere: true
     })
+    notifyPasseroWorkspaceCreated(creationId, worktree, creationHostId, false)
     return
   }
 
@@ -219,5 +220,5 @@ export async function executeWorktreeCreation(
     creationHostId,
     shouldActivateOnCompletion
   })
-  notifyPasseroWorkspaceCreated(creationId, worktree.id, shouldActivateOnCompletion)
+  notifyPasseroWorkspaceCreated(creationId, worktree, creationHostId, shouldActivateOnCompletion)
 }

@@ -8,6 +8,8 @@ import { HOOKS as themeAndMark } from './upstream-hooks/theme-and-mark.mjs'
 import { HOOKS as recentAndHistory } from './upstream-hooks/recent-and-history.mjs'
 import { HOOKS as greetingAndNewChat } from './upstream-hooks/greeting-and-new-chat.mjs'
 import { HOOKS as rightSidebar } from './upstream-hooks/right-sidebar.mjs'
+import { HOOKS as modelPicker } from './upstream-hooks/model-picker.mjs'
+import { HOOKS as greetingAndWindows } from './upstream-hooks/greeting-and-windows.mjs'
 import { HOOKS as detailsPanel } from './upstream-hooks/details-panel.mjs'
 import { HOOKS as tabBarAndStatusBar } from './upstream-hooks/tab-bar-and-status-bar.mjs'
 
@@ -19,6 +21,8 @@ const HOOKS = [
   ...recentAndHistory,
   ...greetingAndNewChat,
   ...rightSidebar,
+  ...modelPicker,
+  ...greetingAndWindows,
   ...detailsPanel,
   ...tabBarAndStatusBar
 ]

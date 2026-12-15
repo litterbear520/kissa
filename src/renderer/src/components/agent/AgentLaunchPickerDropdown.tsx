@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentLaunchPickerPane } from './AgentLaunchPickerPane'
+import { PasseroAgentTabs } from '@/passero/model-picker/PasseroAgentTabs'
 import { useScrollRevealScrollbar } from './agent-picker-rail-scroll'
 import {
   AGENT_PICKER_FOOTER_ROW_HEIGHT,
@@ -211,6 +212,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
             ?.focus()
       : undefined
   }
+  const Rail = isSwitcher ? PasseroAgentTabs : AgentPickerAgentRail
   const hasPermissions = entries.some((entry) => Boolean(entry.keptSetup?.permissions))
   const hasOpenAs = !props.selectAgentOnTab && entries.some((entry) => !entry.textGeneration)
   return (
@@ -247,7 +249,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
           }
         />
       ) : null}
-      <AgentPickerAgentRail
+      <Rail
         {...rail}
         variant={variant}
         paneRef={railPane.paneRef}
