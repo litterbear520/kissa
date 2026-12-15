@@ -16,7 +16,7 @@ import { useComposerState } from '@/hooks/useComposerState'
 import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
 import { getProjectHostSetupSelectionKey } from '@/lib/workspace/creation/project-host-setup-options'
 import { pickGreeting } from './greeting'
-import { useGreetingDraft } from './greeting-draft'
+import { clearGreetingDraft, useGreetingDraft } from './greeting-draft'
 import { launchWhenCreated, submitAndClaimCreation, type CreationClaim } from './created-workspaces'
 import {
   findProject,
@@ -301,9 +301,12 @@ function GitHubFooter(): React.JSX.Element | null {
 
 export default function NewChatPage(): React.JSX.Element {
   const { target, seq } = useNewChatRequest()
+  // One request keeps its draft while its target changes; leaving it or opening another starts fresh.
+  const draftKey = `new-chat:${seq}`
+  useEffect(() => () => clearGreetingDraft(draftKey), [draftKey])
   return (
     <div className="absolute inset-0 flex flex-col bg-background">
-      <NewChatSurface key={seq} target={target} />
+      <NewChatSurface key={seq} target={target} draftKey={draftKey} />
       <GitHubFooter />
     </div>
   )
