@@ -3,6 +3,7 @@ import { getExplorerTreeView } from '@/store/slices/right-sidebar/right-sidebar-
 import type React from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
+import { useExplorerPanelOpen, useExplorerPanelTab } from '@/passero/bot-page/bot-page-state'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import type { InlineInput } from '../mutations/file-explorer-inline-input-row'
@@ -59,8 +60,8 @@ export function useFileExplorerKeys(opts: {
   activeWorktreeId: string | null
   pathOwner: LocalPathOpenOwner
 }): void {
-  const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
-  const rightSidebarTab = useAppStore((s) => s.rightSidebarTab)
+  const rightSidebarOpen = useExplorerPanelOpen()
+  const rightSidebarTab = useExplorerPanelTab()
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
   const keybindings = useAppStore((s) => s.keybindings)
 

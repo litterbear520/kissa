@@ -8,6 +8,7 @@ import { cn } from '@/lib/class-names'
 import { DetailsButton } from './DetailsButton'
 import { BottomPanelButton } from '../bottom-panel/BottomPanelButton'
 import { useDetailsWorkspaceShown } from './details-state'
+import { useRightSidebarHasTabs } from '../bot-page/right-sidebar-on-bot-page'
 
 const DetailsPanel = lazy(() =>
   import('./DetailsPanel').then((module) => ({ default: module.DetailsPanel }))
@@ -46,8 +47,9 @@ export function RightSidebarSlotToggle({
   reservesTabStripWidth = false
 }: {
   reservesTabStripWidth?: boolean
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const workspaceShown = useDetailsWorkspaceShown()
+  const sidebarHasTabs = useRightSidebarHasTabs()
   // Floating over the tab strip, whose right spacer is sized for the toggle alone.
   useLayoutEffect(() => {
     if (!reservesTabStripWidth || !workspaceShown) {
@@ -62,6 +64,9 @@ export function RightSidebarSlotToggle({
       root.removeProperty('--passero-details-button-width')
     }
   }, [reservesTabStripWidth, workspaceShown])
+  if (!sidebarHasTabs) {
+    return null
+  }
   return (
     <SlotButtonRow>
       {workspaceShown ? <DetailsButton /> : null}

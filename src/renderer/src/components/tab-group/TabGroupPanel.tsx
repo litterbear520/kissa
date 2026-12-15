@@ -23,6 +23,7 @@ import { isStructuredTab } from '../../../../shared/agent-session/view/structure
 import { useEditorGroupFileDropOwner } from '../editor/file-drop/use-editor-group-file-drop-owner'
 import { useBotForWorkspace } from '../bots/bot-workspace'
 import { BotPausedBanner } from '../bots/BotPausedBanner'
+import { BotPageTabs } from '@/passero/bot-page/BotPageTabs'
 import { useWindowBackdropActive } from '@/app-shell/appearance/window-backdrop'
 import { SplitPaneLanding } from './landing/SplitPaneLanding'
 import {
@@ -268,6 +269,12 @@ export default function TabGroupPanel({
           {...tabGroupOuterEdgeAttributes(outerEdges, isTopEdge && !isShellTopStrip)}
         />
       ) : null}
+      <BotPageTabs
+        worktreeId={worktreeId}
+        groupId={groupId}
+        visible={isVisible}
+        edges={outerEdges}
+      />
       <TabGroupBodyDroppable
         groupId={groupId}
         worktreeId={worktreeId}
