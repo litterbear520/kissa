@@ -95,7 +95,6 @@ function createPanel(worktreeId: string): void {
   rememberReturnGroup(worktreeId, [])
   const panelGroupId = createNonSecureContextUuid()
   const previous = useBottomPanelStore.getState().panels[worktreeId]
-  // Main can draw the split before it answers; naming the group first keeps the main area where it was drawn.
   setPanel(worktreeId, { groupIds: [panelGroupId], open: true })
   placeRootGroup(
     worktreeId,

@@ -69,7 +69,6 @@ if (typeof window !== 'undefined') {
   })
 }
 
-/** Writes the workspace's record; none forgets it. */
 export function setPanel(worktreeId: string, record: PanelRecord | undefined): void {
   // Other windows write the same key; start from what they saved.
   const { [worktreeId]: _replaced, ...others } = readPanels()

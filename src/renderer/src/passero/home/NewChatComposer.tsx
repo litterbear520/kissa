@@ -164,8 +164,7 @@ export function NewChatComposer({
   const cardRef = useRef<HTMLDivElement>(null)
   const commandRef = useRef<HTMLTextAreaElement>(null)
   const [command, setCommand] = useGreetingDraft(draftKey, 'command', '')
-  // One launch at a time: a second Enter while the first waits on its host would start a second one.
-  const startingRef = useRef(false)
+  const launchInFlightRef = useRef(false)
   const [starting, setStarting] = useState(false)
   const blocked = sendDisabled || starting
   const cliAgents = useMemo(
@@ -205,10 +204,10 @@ export function NewChatComposer({
   }
 
   const startLaunch = (request: NewChatLaunch): Promise<boolean> => {
-    if (sendDisabled || startingRef.current) {
+    if (sendDisabled || launchInFlightRef.current) {
       return Promise.resolve(false)
     }
-    startingRef.current = true
+    launchInFlightRef.current = true
     setStarting(true)
     return Promise.resolve(launch(request))
       .then((launched) => {
@@ -218,7 +217,7 @@ export function NewChatComposer({
         return launched
       })
       .finally(() => {
-        startingRef.current = false
+        launchInFlightRef.current = false
         setStarting(false)
       })
   }

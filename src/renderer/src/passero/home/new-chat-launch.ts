@@ -89,7 +89,6 @@ function toStart(launch: NewChatLaunch): NewChatStart {
       }
 }
 
-// createNewTerminalTab hides a paired host's failure notice from a caller that waits, and always selects the workspace.
 async function startTerminal(
   worktreeId: string,
   command: string,
@@ -148,7 +147,6 @@ export async function startNewChatHere(
   if (!result || 'refused' in result) {
     return false
   }
-  // A host-published launch has not reached the host yet: the prompt stays the composer's until the host takes it.
   return (
     result.surface.kind !== 'host-published' ||
     !start.prompt ||

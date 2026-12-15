@@ -155,7 +155,6 @@ export async function commitPtySpawn(input: PtySpawnCommitInput): Promise<PtySpa
         input.expectedSourceBinding
       )
     }
-    // Live during the save too: a paired create's startup rescue must see the command this spawn already carries.
     if (!state.stablePaneOwner) {
       runtime?.noteTerminalSpawnCommand?.(result.id, state.launchCommand ?? null)
     }

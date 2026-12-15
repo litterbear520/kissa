@@ -35,7 +35,8 @@ function createWorktreeCreationReadyToast(
   request: WorktreeCreationRequest
 ): void {
   const pending = useAppStore.getState().pendingWorktreeCreations[creationId]
-  // Chat UI creations already accept the user's messages while pending, so skip the ready toast.
+  // Chat UI creations already accept the user's messages while pending, and a caller that opens its own first surface
+  // tells the user itself, so both skip the ready toast.
   if (
     !pending ||
     pendingCreationOpensNativeChat({ phase: pending.phase, request }) ||

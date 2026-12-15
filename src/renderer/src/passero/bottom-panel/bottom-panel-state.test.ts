@@ -260,9 +260,7 @@ it.each([
       await main!.settle()
     }
     const mainArea = useAppStore.getState().layoutByWorktree[WT]!
-    // What BottomDockedSplitTree draws in the main area's place, read once writes in a row settle (React renders
-    // no sooner); a different tree there remounts every page in it.
-    const drawn: unknown[] = []
+    const mainAreaPerRender: unknown[] = []
     let queued = false
     const note = (): void => {
       if (queued) {
@@ -272,7 +270,7 @@ it.each([
       queueMicrotask(() => {
         queued = false
         const current = dock()
-        drawn.push(current ? current.main : useAppStore.getState().layoutByWorktree[WT])
+        mainAreaPerRender.push(current ? current.main : useAppStore.getState().layoutByWorktree[WT])
       })
     }
     const stopApp = useAppStore.subscribe(note)
@@ -282,6 +280,8 @@ it.each([
     stopApp()
     stopPanel()
     expect(dock()?.main).toEqual(mainArea)
-    expect(drawn.filter((node) => JSON.stringify(node) !== JSON.stringify(mainArea))).toEqual([])
+    expect(
+      mainAreaPerRender.filter((node) => JSON.stringify(node) !== JSON.stringify(mainArea))
+    ).toEqual([])
   }
 )

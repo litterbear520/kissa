@@ -67,8 +67,7 @@ describe('notifyPasseroWorkspaceCreated', () => {
 })
 
 describe('launchWhenCreated', () => {
-  // Where the launch stands once pending promise jobs have run.
-  async function settled(launch: Promise<boolean>): Promise<boolean | 'waiting'> {
+  async function stateAfterPendingJobs(launch: Promise<boolean>): Promise<boolean | 'waiting'> {
     let result: boolean | 'waiting' = 'waiting'
     void launch.then((launched) => {
       result = launched
@@ -110,9 +109,9 @@ describe('launchWhenCreated', () => {
     addPending('c')
     const runs: string[] = []
     const launch = launchWhenCreated('c', async (workspace) => runs.push(workspace.worktreeId) > 0)
-    expect(await settled(launch)).toBe('waiting')
+    expect(await stateAfterPendingJobs(launch)).toBe('waiting')
     end()
-    expect(await settled(launch)).toBe(false)
+    expect(await stateAfterPendingJobs(launch)).toBe(false)
     notifyPasseroWorkspaceCreated('c', { id: 'W' }, 'local', true)
     expect(runs).toEqual([])
   })
@@ -121,8 +120,8 @@ describe('launchWhenCreated', () => {
     addPending('c')
     const launch = launchWhenCreated('c', async () => false)
     finishCreation('c', 'W')
-    expect(await settled(launch)).toBe('waiting')
+    expect(await stateAfterPendingJobs(launch)).toBe('waiting')
     notifyPasseroWorkspaceCreated('c', { id: 'W' }, 'local', true)
-    expect(await settled(launch)).toBe(false)
+    expect(await stateAfterPendingJobs(launch)).toBe(false)
   })
 })

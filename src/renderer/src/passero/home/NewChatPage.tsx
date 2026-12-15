@@ -194,7 +194,6 @@ export function NewChatSurface({
   draftKey
 }: {
   target: NewChatTarget
-  /** Keeps what was chosen and typed across remounts; a workspace's own greeting passes one. */
   draftKey?: string
 }): React.JSX.Element {
   const ids = useAppStore(

@@ -48,11 +48,8 @@ export function launchWhenCreated(
     }
     const check = (state: AppState): void => {
       const entry = state.pendingWorktreeCreations[creationId]
-      // Gone with no new workspace is a cancel; a finished creation hands its workspace over right after.
-      if (
-        entry?.status === 'error' ||
-        (!entry && workspaceIds(state).every((id) => before.has(id)))
-      ) {
+      const cancelled = !entry && workspaceIds(state).every((id) => before.has(id))
+      if (entry?.status === 'error' || cancelled) {
         finish(false)
       }
     }
