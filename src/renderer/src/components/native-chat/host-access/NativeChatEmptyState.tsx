@@ -153,11 +153,7 @@ function emptyStateCopy(
           NATIVE_CHAT_EMPTY_STATE_COPY.empty.title,
           { value0: agentName }
         ),
-        subtitle: t(
-          'components.native-chat.state.empty.subtitle',
-          NATIVE_CHAT_EMPTY_STATE_COPY.empty.subtitle,
-          { value0: agentName }
-        )
+        subtitle: null
       }
     }
   }

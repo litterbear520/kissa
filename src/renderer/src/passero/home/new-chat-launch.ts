@@ -4,6 +4,7 @@ import { resumeEphemeralVmWorkspace } from '@/lib/workspace/activation/sidebar-w
 import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab'
 import { captureNativeChatComposerFocusIntent } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { createNewTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-create'
+import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
 import { showClientCreationActionError } from '@/lib/workspace/creation/surface-policy/client-creation-action-error'
 import {
   currentWindowKey,
@@ -155,14 +156,22 @@ export async function runPlusAction(
   workspace: WorkspaceRef,
   action: Exclude<NewChatPlusAction, 'terminal'>
 ): Promise<void> {
-  if (!(await openWorkspace(workspace))) {
-    return
+  if (await openWorkspace(workspace)) {
+    await runPlusActionInOpenWorkspace(workspace.worktreeId, action)
   }
-  const { worktreeId } = workspace
+}
+
+export async function runPlusActionInOpenWorkspace(
+  worktreeId: string,
+  action: NewChatPlusAction,
+  groupId?: string
+): Promise<void> {
   const state = useAppStore.getState()
-  if (action === 'browser') {
+  if (action === 'terminal') {
+    await openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, groupId)
+  } else if (action === 'browser') {
     await state
-      .openNewBrowserTabInActiveWorkspace(state.ensureWorktreeRootGroup(worktreeId))
+      .openNewBrowserTabInActiveWorkspace(groupId ?? state.ensureWorktreeRootGroup(worktreeId))
       .catch(showClientCreationActionError)
   } else {
     state.setRightSidebarTab('source-control')
