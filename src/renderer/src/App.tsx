@@ -57,6 +57,7 @@ import { useAppStore } from './store'
 import { installAppRailRemoval } from './passero/sidebar/app-rail-removal'
 import { installRightSidebarClosedOnce } from './passero/right-sidebar/right-sidebar-closed-once'
 import { installDetailsRouting } from './passero/details/details-state'
+import { installBotPageRouting } from './passero/bot-page/bot-page-state'
 
 // Local browser pages and the Space window have no event source on paired web clients.
 const desktop = !isWebClientLocation()
@@ -67,6 +68,8 @@ const disposeRightSidebarClosedOnce = installRightSidebarClosedOnce()
 import.meta.hot?.dispose(disposeRightSidebarClosedOnce)
 const disposeDetailsRouting = installDetailsRouting()
 import.meta.hot?.dispose(disposeDetailsRouting)
+const disposeBotPageRouting = installBotPageRouting()
+import.meta.hot?.dispose(disposeBotPageRouting)
 
 function AppGlobalKeybindings({
   layout,

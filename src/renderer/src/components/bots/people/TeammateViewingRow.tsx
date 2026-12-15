@@ -12,6 +12,7 @@ import {
 } from '../../../../../shared/workspace/identity/person-workspace-key'
 import { useViewedTeammateName } from './use-viewed-teammate-name'
 import { endTeammateView } from '@/runtime/teammate-view/teammate-view-owner'
+import { useRightSidebarShown } from '@/passero/bot-page/right-sidebar-on-bot-page'
 
 /** Esc is the way back only where it types nothing: a terminal, editor or field keeps its own. */
 function typesEscape(target: EventTarget | null): boolean {
@@ -31,7 +32,7 @@ export function TeammateViewingRow({
   const home = homeOfPersonWorkspace(view)
   const name = useViewedTeammateName(view)
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
-  const rightSidebarOpen = useAppStore((state) => state.rightSidebarOpen)
+  const rightSidebarOpen = useRightSidebarShown()
   useEffect(() => {
     if (!home) {
       return undefined

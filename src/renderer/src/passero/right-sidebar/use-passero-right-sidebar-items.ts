@@ -10,6 +10,7 @@ import type { GitStatusEntry } from '../../../../shared/git/status/git-status-ty
 import { FolderClosedIcon } from '../sidebar/ProjectFolderIcon'
 import { readSeenPluginTabs, hideUnseenPluginTabs, writeSeenPluginTabs } from './plugin-tab-pins'
 import { DETAILS_SECTION_FOR_TAB } from '../details/details-route'
+import { isBotPageTab } from '../bot-page/bot-page-route'
 
 const ICONS: Partial<Record<ActivityBarItem['id'], ActivityBarItem['icon']>> = {
   'source-control': FileDiff,
@@ -96,7 +97,7 @@ export function usePasseroRightSidebarItems(
   return useMemo(
     () =>
       isBotPage
-        ? items
+        ? items.filter((item) => !isBotPageTab(item.id))
         : withSourceControlBeforeExplorer(items)
             .filter((item) => !DETAILS_SECTION_FOR_TAB[item.id])
             .map((item) => presentItem(item, changedFiles, t)),
