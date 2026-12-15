@@ -21,7 +21,7 @@ import type { VirtualizedScrollAnchor } from '../lib/list-interaction/virtualize
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
 import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
-import { RightSidebarToggle } from './chrome/RightSidebarToggle'
+import { RightSidebarSlotToggle } from '@/passero/details/right-sidebar-details-slot'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
@@ -307,7 +307,7 @@ export function AppWorkspaceShell(props: {
                       } as React.CSSProperties
                     }
                   >
-                    <RightSidebarToggle />
+                    <RightSidebarSlotToggle reservesTabStripWidth />
                   </div>
                 )}
                 <div

@@ -35364,6 +35364,18 @@
       "plugins": "插件",
       "removeFromTabBar": "从标签栏移除",
       "managePlugins": "管理插件…"
+    },
+    "details": {
+      "title": "详情",
+      "environment": "环境",
+      "online": "在线",
+      "offline": "离线",
+      "connectors": "连接器",
+      "changes": "改动",
+      "subagents": "子智能体",
+      "createPullRequest": "创建 PR",
+      "showMore": "显示更多",
+      "showLess": "收起"
     }
   }
 }

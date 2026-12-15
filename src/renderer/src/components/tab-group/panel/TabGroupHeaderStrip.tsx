@@ -38,7 +38,8 @@ type TabGroupHeaderStripProps = {
 /** Visible tab-group strip; unmounted while the workspace is hidden so background title batches do zero strip work. */
 
 const RIGHT_TITLEBAR_SPACER_STYLE: React.CSSProperties & { WebkitAppRegion: string } = {
-  width: 'calc(40px + var(--window-controls-width, 0px))',
+  width:
+    'calc(40px + var(--passero-details-button-width, 0px) + var(--window-controls-width, 0px))',
   WebkitAppRegion: 'no-drag'
 }
 export function TabGroupHeaderStrip({

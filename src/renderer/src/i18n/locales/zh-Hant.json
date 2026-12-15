@@ -35364,6 +35364,18 @@
       "plugins": "外掛",
       "removeFromTabBar": "從標籤列移除",
       "managePlugins": "管理外掛…"
+    },
+    "details": {
+      "title": "詳情",
+      "environment": "環境",
+      "online": "線上",
+      "offline": "離線",
+      "connectors": "連接器",
+      "changes": "改動",
+      "subagents": "子智慧體",
+      "createPullRequest": "建立 PR",
+      "showMore": "顯示更多",
+      "showLess": "收起"
     }
   }
 }
