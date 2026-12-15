@@ -83,7 +83,6 @@ function toStart(launch: NewChatLaunch): NewChatStart {
       }
 }
 
-/** Starts the launch in this window; the owner window runs it too when another window sent it. */
 export async function startNewChatHere(
   workspace: WorkspaceRef,
   start: NewChatStart,
@@ -132,12 +131,13 @@ async function startInOwnerWindow(
     ...(start.kind === 'agent' && start.prompt ? { recoverablePrompt: start.prompt } : {})
   })
   if (result.ok && activate) {
-    await window.api?.ownership?.select(ref, { focus: true }).catch(() => {})
+    await window.api?.ownership?.select(ref, { focus: true }).catch((error: unknown) => {
+      console.warn('[passero] Failed to show the owner window:', error)
+    })
   }
   return result.ok
 }
 
-// `activate: false` starts it in a workspace the user has since left, without taking them back there.
 export async function launchInWorkspace(
   workspace: WorkspaceRef,
   repoId: string,

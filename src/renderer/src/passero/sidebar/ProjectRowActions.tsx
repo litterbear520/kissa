@@ -52,7 +52,6 @@ export const ProjectRowActions = React.memo(function ProjectRowActions(): React.
           </TooltipContent>
         </Tooltip>
       ) : (
-        // Other windows cannot show the new chat page, so the row keeps Orca's own + (New workspace).
         <RepoHeaderCreateWorkspaceButton
           repo={props.repo}
           label={props.label}

@@ -139,7 +139,6 @@ function NewWorkspaceDraft({
       submitLatest(null, { setupOnly: true })
     )
     if (!creationId) {
-      // The quick create stopped before creating (e.g. a setup script that asks first); its window can ask.
       useAppStore.getState().openModal('new-workspace-composer', {
         initialRepoId: repoId,
         telemetrySource: 'unknown'
@@ -194,7 +193,6 @@ function NewWorkspaceDraft({
 }
 
 export function NewChatSurface({ target }: { target: NewChatTarget }): React.JSX.Element {
-  // Flat ids keep the selector's result stable between store changes.
   const ids = useAppStore(
     useShallow((state) => {
       const { project, location } = resolveNewChatPlace(state, target)

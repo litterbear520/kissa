@@ -11,7 +11,6 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { passeroKeepsEmptyWorkspaces } from './empty-workspace-policy'
 
-// A project or workspace on two hosts can keep one id, so every target names its host.
 export type ProjectRef = { repoId: string; hostId: ExecutionHostId }
 export type WorkspaceRef = { worktreeId: string; hostId: ExecutionHostId }
 
@@ -53,14 +52,12 @@ export function findProject(state: Pick<PlaceState, 'repos'>, ref: ProjectRef): 
   )
 }
 
-// Rows without a hostId belong to the host of the project they are listed under.
 export function projectWorkspaces(state: PlaceState, project: ProjectRef) {
   return (selectWorktreesByRepo(state)[project.repoId] ?? []).filter(
     (worktree) => (worktree.hostId ?? project.hostId) === project.hostId
   )
 }
 
-// A folder workspace's repoId names no project; the page then shows its location alone.
 function projectOfWorkspace(
   state: PlaceState,
   worktreeId: string,
@@ -78,7 +75,6 @@ function projectOfWorkspace(
   }
 }
 
-/** The host a workspace shown in this window runs on: the selected one's, else its own row's. */
 export function workspaceHostOf(
   state: PlaceState,
   worktreeId: string,

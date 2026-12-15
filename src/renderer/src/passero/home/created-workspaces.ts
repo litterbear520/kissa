@@ -10,7 +10,6 @@ type CreatedRun = (workspace: WorkspaceRef, inView: boolean) => void
 
 const waiting = new Map<string, CreatedRun>()
 
-// Called by the creation flow once a creation has succeeded, also when another window owns the workspace; cancelled and failed creations never call it.
 export function notifyPasseroWorkspaceCreated(
   creationId: string,
   worktree: { id: string; hostId?: ExecutionHostId | null },
@@ -29,13 +28,10 @@ export function whenWorkspaceCreated(creationId: string, run: CreatedRun): void 
 }
 
 export type CreationClaim = {
-  /** Pass as the composer's onCreated: it fires in the same turn that adds this submit's pending creation. */
   readonly onCreated: () => void
-  /** Stops watching; the claimed creation's id, or null when none started or it is gone. */
   readonly finish: () => string | null
 }
 
-/** Tells which pending creation one submit started, even when other creations start meanwhile. */
 export function claimNextCreation(): CreationClaim {
   const added: string[] = []
   let claimed: string | null = null
@@ -60,7 +56,6 @@ export function claimNextCreation(): CreationClaim {
   }
 }
 
-/** Runs one submit and returns the creation it started, or null when none started. */
 export async function submitAndClaimCreation(
   holder: { current: CreationClaim | null },
   submit: () => Promise<void>

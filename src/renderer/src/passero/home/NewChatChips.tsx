@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useShallow } from '@/store/shallow'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import { getTranslatedExecutionHostLabel } from '@/runtime/hosts/display/execution-host-label'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -64,6 +65,9 @@ const checked = (on: boolean, className?: string): ReactNode =>
 const sameProject = (a: ProjectRef | null, b: ProjectRef): boolean =>
   a !== null && a.repoId === b.repoId && a.hostId === b.hostId
 
+const sharesIdWithAnotherHost = (repos: readonly Repo[], repo: Repo): boolean =>
+  repos.some((other) => other !== repo && other.id === repo.id)
+
 export function ProjectChip({
   project,
   onChange
@@ -94,10 +98,7 @@ export function ProjectChip({
             <DropdownMenuItem key={`${ref.hostId}:${ref.repoId}`} onSelect={() => onChange(ref)}>
               <Folder />
               <span className="truncate">{repo.displayName}</span>
-              {/* The same project on two hosts keeps one name; the host icon tells them apart. */}
-              {repos.some((other) => other !== repo && other.id === repo.id)
-                ? hostIcon(ref.hostId)
-                : null}
+              {sharesIdWithAnotherHost(repos, repo) ? hostIcon(ref.hostId) : null}
               {checked(sameProject(project, ref))}
             </DropdownMenuItem>
           )

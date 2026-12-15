@@ -11,8 +11,7 @@ function repo(overrides: Partial<Repo> = {}): Repo {
   return { id: 'R', path: '/src', displayName: 'app', badgeColor: '#000', addedAt: 0, ...overrides }
 }
 
-/** One project, and its main workspace, that this app and the SSH host `box` both publish under one id. */
-function seedTwin(): void {
+function seedProjectOnLocalAndBox(): void {
   useAppStore.setState({
     repos: [repo(), repo({ connectionId: 'box', executionHostId: 'ssh:box' })],
     worktreesByRepo: {
@@ -33,7 +32,7 @@ function seedTwin(): void {
 
 describe('the new chat page on a project that two hosts publish under one id', () => {
   it.each(['local', 'ssh:box'] as const)('starts in the %s copy the entry named', (hostId) => {
-    seedTwin()
+    seedProjectOnLocalAndBox()
     const state = useAppStore.getState()
     const expected = {
       project: { repoId: 'R', hostId },
@@ -48,7 +47,7 @@ describe('the new chat page on a project that two hosts publish under one id', (
   })
 
   it('defaults to the host of the selected workspace', () => {
-    seedTwin()
+    seedProjectOnLocalAndBox()
     useAppStore.setState({ activeWorktreeId: 'W', activeWorkspaceExecutionHostId: 'ssh:box' })
     expect(resolveNewChatPlace(useAppStore.getState(), { kind: 'default' }).project).toEqual({
       repoId: 'R',

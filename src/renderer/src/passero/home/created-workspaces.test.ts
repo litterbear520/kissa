@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
-import type { PendingWorktreeCreation } from '@/lib/workspace/creation/pending-worktree-creation'
+import { makeVisiblePendingWorktreeCreation } from '@/lib/workspace/creation/pending-worktree-creation.test-fixture'
 import { claimNextCreation } from './created-workspaces'
 
 const initial = useAppStore.getState()
@@ -10,8 +10,7 @@ function addPending(creationId: string): void {
   useAppStore.setState((state) => ({
     pendingWorktreeCreations: {
       ...state.pendingWorktreeCreations,
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: claimNextCreation reads only the map's keys
-      [creationId]: { creationId } as PendingWorktreeCreation
+      [creationId]: makeVisiblePendingWorktreeCreation(creationId)
     }
   }))
 }
@@ -20,7 +19,7 @@ describe('claimNextCreation', () => {
   it('claims the creation its submit started while another submit starts one around it', () => {
     const first = claimNextCreation()
     const second = claimNextCreation()
-    addPending('second') // the second submit's preparation finished first
+    addPending('second')
     second.onCreated()
     addPending('first')
     first.onCreated()

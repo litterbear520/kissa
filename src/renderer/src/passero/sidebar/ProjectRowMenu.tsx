@@ -123,7 +123,6 @@ function ProjectRowLeadingItems({
   )
 }
 
-/** The project row's menu, the same from ⋯ and from a right-click. */
 export function ProjectRowMenuContent(
   props: ProjectRowMenuProps & {
     windowEntries: readonly ResolvedProjectWindowEntry[] | null
@@ -149,7 +148,6 @@ export function ProjectRowMenuContent(
   )
 }
 
-/** Right-click opens the menu at the pointer; the menu key and Shift+F10 open it from ⋯. */
 export function ProjectRowMenuScope({
   menu,
   children
@@ -196,7 +194,7 @@ export function ProjectRowMenuScope({
     [menu, buttonMenuOpen, handleOpenChange, windowEntries]
   )
 
-  if (!menu || !state) {
+  if (!state) {
     return <>{children}</>
   }
 
@@ -227,7 +225,7 @@ export function ProjectRowMenuScope({
             </DropdownMenuTrigger>
             {hasOpenedContextMenu ? (
               <ProjectRowMenuContent
-                {...menu}
+                {...state.menu}
                 windowEntries={windowEntries}
                 align="start"
                 sideOffset={0}
