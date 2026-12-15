@@ -55,10 +55,11 @@ export function PasseroAgentTabs({
     }
     // Frozen once the effort section has laid out under the list, so the list keeps its full height.
     const freeze = () => {
-      if (!picker.offsetHeight || !picker.querySelector('[data-passero-level]')) {
+      if (!picker.scrollHeight || !picker.querySelector('[data-passero-level]')) {
         return false
       }
-      picker.style.height = `${picker.offsetHeight}px`
+      // The natural height as a basis that still shrinks to the room the popover has.
+      picker.style.flex = `0 1 ${picker.scrollHeight}px`
       setFrozen(true)
       return true
     }
@@ -172,7 +173,8 @@ export function PasseroAgentTabs({
         // The setup panel's surface marker, so portaled model rows keep its flat highlight.
         data-agent-launch-setup=""
         data-passero-model-list=""
-        className="flex min-h-0 min-w-0 shrink-0 flex-col [&_[cmdk-list]]:h-auto [&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:min-h-0! [&>[cmdk-root]]:min-h-0! [&>[cmdk-root]]:overflow-y-auto [&>[cmdk-root]]:scrollbar-sleek"
+        // At least one row stays visible; past that the whole picker scrolls.
+        className="flex min-h-[42px] min-w-0 shrink-0 flex-col [&_[cmdk-list]]:h-auto [&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:min-h-0! [&>[cmdk-root]]:min-h-0! [&>[cmdk-root]]:overflow-y-auto [&>[cmdk-root]]:scrollbar-sleek"
         style={frozen ? { flex: '1 1 0' } : { height: `${MODEL_LIST_PX}px` }}
       />
     </div>
