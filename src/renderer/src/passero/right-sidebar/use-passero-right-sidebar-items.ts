@@ -88,9 +88,7 @@ function collapsePluginTabsAfterReset(pluginIds: readonly string[]): () => void 
         return
       }
       writeSeenPluginTabs(pluginIds)
-      if (pluginIds.length > 0) {
-        appStoreActions.setActivityBarHidden([...pluginIds])
-      }
+      appStoreActions.setActivityBarHidden([...pluginIds])
     })
   })
 }
