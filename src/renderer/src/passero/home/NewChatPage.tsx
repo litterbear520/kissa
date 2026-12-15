@@ -126,12 +126,10 @@ function NewWorkspaceDraft({
       )
       if (!creationId) {
         // The quick create stopped before creating (e.g. a setup script that asks first); its window can ask.
-        useAppStore
-          .getState()
-          .openModal('new-workspace-composer', {
-            initialRepoId: repoId,
-            telemetrySource: 'unknown'
-          })
+        useAppStore.getState().openModal('new-workspace-composer', {
+          initialRepoId: repoId,
+          telemetrySource: 'unknown'
+        })
         return false
       }
       whenWorkspaceCreated(creationId, (worktreeId, inView) => {
