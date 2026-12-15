@@ -43,7 +43,7 @@ import {
   ProjectGroupCreateWorkspaceButton,
   ProjectGroupHeaderMenu
 } from './project-group-header-actions'
-import { RepoHeaderMenuScope } from './repo-header-project-actions'
+import { ProjectRowMenuScope } from '@/passero/sidebar/ProjectRowMenu'
 import { ProjectRowActions } from '@/passero/sidebar/ProjectRowActions'
 import { shouldIgnoreRepoHeaderToggle, toggleSectionHeaderCollapse } from './header-event-guards'
 import { SectionHeaderCollapseAffordance } from './SectionHeaderCollapseAffordance'
@@ -195,12 +195,20 @@ export function renderWorktreeSectionHeaderRow(
       {...getStickyHeaderRowProps(isActiveStickyHeader, vItem.start, args.stickyPush)}
     >
       <ProjectHeaderHostTooltip label={label} context={hostContext}>
-        <RepoHeaderMenuScope
-          repo={row.repo && ctx.groupBy === 'repo' ? row.repo : null}
-          hostRepos={row.hostRepos}
-          label={label}
-          projectGroups={ctx.projectGroups}
-          actions={ctx.projectActions}
+        <ProjectRowMenuScope
+          menu={
+            row.repo && ctx.groupBy === 'repo'
+              ? {
+                  repo: row.repo,
+                  hostRepos: row.hostRepos,
+                  label,
+                  projectGroups: ctx.projectGroups,
+                  actions: ctx.projectActions,
+                  pinHost: isSingleHostProjectHeader(row),
+                  hostLocalized: row.hostId !== undefined
+                }
+              : null
+          }
         >
           <div
             id={getWorktreeOptionId(row.key)}
@@ -384,19 +392,12 @@ export function renderWorktreeSectionHeaderRow(
                 {row.repo && ctx.groupBy === 'repo' ? (
                   <ProjectRowActions
                     key={`${row.repo.executionHostId ?? 'local'}:${row.repo.connectionId ?? ''}`}
-                    repo={row.repo}
-                    hostRepos={row.hostRepos}
-                    label={label}
-                    projectGroups={ctx.projectGroups}
-                    actions={ctx.projectActions}
-                    pinHost={isSingleHostProjectHeader(row)}
-                    hostLocalized={row.hostId !== undefined}
                   />
                 ) : null}
               </ProjectHeaderActions>
             )}
           </div>
-        </RepoHeaderMenuScope>
+        </ProjectRowMenuScope>
       </ProjectHeaderHostTooltip>
     </div>
   )
