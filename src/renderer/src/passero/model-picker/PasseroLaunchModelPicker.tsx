@@ -202,7 +202,7 @@ export function PasseroLaunchModelPicker({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        side="top"
+        side="bottom"
         sideOffset={4}
         collisionPadding={8}
         variant={settled && !zeroReady ? 'picker' : 'default'}
