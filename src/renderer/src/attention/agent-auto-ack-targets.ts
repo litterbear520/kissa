@@ -9,6 +9,7 @@ import type {
 import { collectTabGroupLayoutGroupIds } from '../../../shared/workspace-layout/tab-groups/tab-group-moves'
 import { isPresenceConfirmed } from './agent-auto-ack-presence'
 import { botGroupRoomSessions } from '@/lib/bot-group-room-sessions'
+import { isTabGroupCoveredByBotPage } from '@/passero/bot-page/bot-page-state'
 import {
   selectFloatingWorkspacePanelVisible,
   type FloatingWorkspacePanelVisibilityState
@@ -44,6 +45,9 @@ function resolveWorkspaceAutoAckTargets(
   const tabs = state.unifiedTabsByWorktree[worktreeId] ?? []
   const targets: AutoAckTabTarget[] = []
   for (const groupId of groupIds) {
+    if (isTabGroupCoveredByBotPage(worktreeId, groupId)) {
+      continue
+    }
     const activeTabId = groups.find((group) => group.id === groupId)?.activeTabId
     const tab = activeTabId ? tabs.find((candidate) => candidate.id === activeTabId) : undefined
     if (tab && isStructuredTab(tab)) {

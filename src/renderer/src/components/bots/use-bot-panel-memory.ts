@@ -9,6 +9,7 @@ import { useBotForWorkspace } from './bot-workspace'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 
 import { useResetOtherBotConnectorPage } from './bot-connector-page'
+import { BOT_PANELS_START_CLOSED } from '@/passero/bot-page/right-sidebar-on-bot-page'
 
 const CLOSED_KEY = 'orca.bots.panelClosed'
 
@@ -122,7 +123,7 @@ export function useBotPanelMemory(): void {
     const current = { botId, open, tab, routeRequestId }
     const { rightSidebarOpenBeforeBots: beforeBots, rightSidebarTabBeforeBots: tabBeforeBots } =
       useAppStore.getState()
-    const step = botPanelStep(last.current, current, beforeBots, readClosed())
+    const step = botPanelStep(last.current, current, beforeBots, BOT_PANELS_START_CLOSED)
     const tabStep = botTabStep(last.current, current, tabBeforeBots)
     last.current = current
     if (step.remember) {

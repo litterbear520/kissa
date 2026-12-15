@@ -269,7 +269,12 @@ export default function TabGroupPanel({
           {...tabGroupOuterEdgeAttributes(outerEdges, isTopEdge && !isShellTopStrip)}
         />
       ) : null}
-      <BotPageTabs worktreeId={worktreeId} visible={isVisible} edges={outerEdges} />
+      <BotPageTabs
+        worktreeId={worktreeId}
+        groupId={groupId}
+        visible={isVisible}
+        edges={outerEdges}
+      />
       <TabGroupBodyDroppable
         groupId={groupId}
         worktreeId={worktreeId}

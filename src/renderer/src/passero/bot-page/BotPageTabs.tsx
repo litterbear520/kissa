@@ -15,30 +15,37 @@ import { activityItemAriaLabel } from '@/components/right-sidebar/activity-bar/a
 import type { TabGroupEdgeTouch } from '@/components/tab-group/panel/tab-group-frame'
 import type { Bot } from '../../../../shared/bot-types'
 import { BOT_PAGE_TABS, isBotPageTab } from './bot-page-route'
-import { closeBotPageTab, showBotPageTab, useShownBotPageTab } from './bot-page-state'
+import {
+  closeBotPageTab,
+  coverBotPageGroup,
+  showBotPageTab,
+  useShownBotPageTab
+} from './bot-page-state'
 import { BotPagePanel } from './BotPagePanel'
 import './bot-page.css'
 
 export function BotPageTabs({
   worktreeId,
+  groupId,
   visible,
   edges
 }: {
   worktreeId: string
+  groupId: string
   visible: boolean
   edges: TabGroupEdgeTouch
 }): React.JSX.Element | null {
   const shown = visible && edges.top && edges.right
   const bot = useBotForWorkspace(shown ? worktreeId : null)
   const group = useBotGroupForWorkspace(shown ? worktreeId : null)
-  return bot || group ? <BotPageTabRow bot={bot} /> : null
+  return bot || group ? <BotPageTabRow bot={bot} groupId={groupId} /> : null
 }
 
 function connectorPageShown(bot: Bot): boolean {
   return readBotConnectorPage()?.startsWith(botConnectorRowKey(bot, '')) === true
 }
 
-function BotPageTabRow({ bot }: { bot: Bot | null }): React.JSX.Element {
+function BotPageTabRow({ bot, groupId }: { bot: Bot | null; groupId: string }): React.JSX.Element {
   const t = useTranslate()
   const { visibleItems } = useRightSidebarActivityItems({ rightSidebarOpen: true })
   const items = BOT_PAGE_TABS.flatMap((id) => visibleItems.find((item) => item.id === id) ?? [])
@@ -58,7 +65,12 @@ function BotPageTabRow({ bot }: { bot: Bot | null }): React.JSX.Element {
     const observer = new ResizeObserver(measure)
     observer.observe(frame)
     observer.observe(row)
-    return () => observer.disconnect()
+    const children = new MutationObserver(measure)
+    children.observe(frame, { childList: true })
+    return () => {
+      observer.disconnect()
+      children.disconnect()
+    }
   }, [])
   useEffect(() => {
     const frame = rowRef.current?.parentElement
@@ -70,9 +82,19 @@ function BotPageTabRow({ bot }: { bot: Bot | null }): React.JSX.Element {
         closeBotPageTab()
       }
     }
+    const onFocusIn = (event: FocusEvent): void => {
+      if (event.target instanceof Element && event.target.closest('[data-native-chat-root]')) {
+        closeBotPageTab()
+      }
+    }
     frame.addEventListener('click', onClick, true)
-    return () => frame.removeEventListener('click', onClick, true)
+    document.addEventListener('focusin', onFocusIn)
+    return () => {
+      frame.removeEventListener('click', onClick, true)
+      document.removeEventListener('focusin', onFocusIn)
+    }
   }, [tab])
+  useEffect(() => (tab ? coverBotPageGroup(groupId) : undefined), [tab, groupId])
   const choose = (value: string): void => {
     if (home === null) {
       return
@@ -102,7 +124,7 @@ function BotPageTabRow({ bot }: { bot: Bot | null }): React.JSX.Element {
           }
         }}
       >
-        <div className="mx-auto flex w-full max-w-[900px] px-8">
+        <div className="mx-auto flex w-full max-w-[900px] overflow-x-auto px-8 scrollbar-none">
           <ToggleGroup type="single" variant="underline" value={tab ?? ''} onValueChange={choose}>
             {items.map((item) => (
               <ToggleGroupItem

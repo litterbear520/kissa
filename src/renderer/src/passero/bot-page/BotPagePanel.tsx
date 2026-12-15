@@ -4,6 +4,10 @@ import { BotChatsSkeleton } from '@/components/bots/BotChatsSkeleton'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { closeBotPageTab, type BotPageTab } from './bot-page-state'
 
+function isEditableTarget(target: HTMLElement): boolean {
+  return target.isContentEditable || target.matches('input, textarea, select')
+}
+
 const PANELS: Record<BotPageTab, React.ComponentType> = {
   'bot-activity': lazy(() => import('@/components/bots/BotActivityPanel')),
   'bot-chats': lazy(() => import('@/components/bots/BotChatsPanel')),
@@ -43,6 +47,7 @@ export function BotPagePanel({
           event.key !== 'Escape' ||
           event.defaultPrevented ||
           isImeOwnedKeyboardEvent(event) ||
+          (event.target instanceof HTMLElement && isEditableTarget(event.target)) ||
           !(event.target instanceof Node && event.currentTarget.contains(event.target))
         ) {
           return
