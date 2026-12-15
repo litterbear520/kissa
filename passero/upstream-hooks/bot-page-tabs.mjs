@@ -5,16 +5,13 @@ export const HOOKS = [
       "import { installBotPageRouting } from './passero/bot-page/bot-page-state'",
       'const disposeBotPageRouting = installBotPageRouting()'
     ],
-    why: "A bot page's Home, Chats, People, Connectors and Files tabs live in a row on the page (src/renderer/src/passero/bot-page/). Callers still route to them through the right sidebar (setRightSidebarTab then setRightSidebarOpen); installBotPageRouting shows that tab on the page instead and puts the sidebar's tab and open state back. Opening any tab of the page goes back to the chat.",
+    why: "A bot page's Home, Chats, People, Connectors and Files tabs live in a row on the page (src/renderer/src/passero/bot-page/), so entering a bot page also closes the right sidebar upstream's useBotPanelMemory would open for them (it reads the close as a request and still restores the sidebar on leaving). Callers still route to them through the right sidebar (setRightSidebarTab then setRightSidebarOpen); installBotPageRouting shows that tab on the page instead and puts the sidebar's tab and open state back. Opening any tab of the page goes back to the chat.",
     onConflict:
       "Keep upstream's version, then put the import back after the details-state import and call installBotPageRouting() once at module level, passing its dispose to import.meta.hot?.dispose, next to installDetailsRouting."
   },
   {
     file: 'src/renderer/src/components/tab-group/TabGroupPanel.tsx',
-    contains: [
-      "import { BotPageTabs } from '@/passero/bot-page/BotPageTabs'",
-      '<BotPageTabs'
-    ],
+    contains: ["import { BotPageTabs } from '@/passero/bot-page/BotPageTabs'", '<BotPageTabs'],
     why: "The bot page's tab row sits under the top-right group's tab strip, and the shown tab's panel covers that group's chat panes from the row down (pane hosts are z-10 overlays outside the group, so the panel is a z-20 layer inside the group's root).",
     onConflict:
       "Keep upstream's version, then render <BotPageTabs worktreeId={worktreeId} groupId={groupId} visible={isVisible} edges={outerEdges} /> in the group's root right before TabGroupBodyDroppable, after the paused banner, and import it."
@@ -67,16 +64,6 @@ export const HOOKS = [
     why: "The explorer's keys work on a bot page's Files tab, as in the right sidebar's Explorer.",
     onConflict:
       "Keep upstream's version, then read the open state and tab from useExplorerPanelOpen() and useExplorerPanelTab() where upstream reads rightSidebarOpen and rightSidebarTab."
-  },
-  {
-    file: 'src/renderer/src/components/bots/use-bot-panel-memory.ts',
-    contains: [
-      "import { BOT_PANELS_START_CLOSED } from '@/passero/bot-page/right-sidebar-on-bot-page'",
-      'const step = botPanelStep(last.current, current, beforeBots, BOT_PANELS_START_CLOSED)'
-    ],
-    why: "Upstream opens the right sidebar on entering a bot page to show its tabs. Those tabs are on the page now, so entering a bot page closes the sidebar instead (leaving puts back the state from before, as upstream does); otherwise a plugin tab would open by itself, or an empty sidebar would keep the tab strip from reserving the window controls' width.",
-    onConflict:
-      "Keep upstream's version, then pass BOT_PANELS_START_CLOSED (imported from '@/passero/bot-page/right-sidebar-on-bot-page') as botPanelStep's closed-bots argument in useBotPanelMemory instead of readClosed()."
   },
   {
     file: 'src/renderer/src/attention/agent-auto-ack-targets.ts',

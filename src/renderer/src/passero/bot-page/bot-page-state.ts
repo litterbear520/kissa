@@ -122,13 +122,27 @@ function installCloseOnTabActivation(): () => void {
   })
 }
 
+function installCloseRightSidebarOnEnteringBotPage(): () => void {
+  let lastOwner = selectRightSidebarOwnerWorktreeId(useAppStore.getState())
+  return useAppStore.subscribe((state) => {
+    const owner = selectRightSidebarOwnerWorktreeId(state)
+    if (owner === lastOwner) {
+      return
+    }
+    lastOwner = owner
+    if (state.rightSidebarOpen && botPageKind(owner) !== null) {
+      useAppStore.setState({ rightSidebarOpen: false })
+    }
+  })
+}
+
 export function installBotPageRouting(): () => void {
-  const disposeRoute = installRouteToBotPage()
-  const disposeClose = installCloseOnTabActivation()
-  return () => {
-    disposeRoute()
-    disposeClose()
-  }
+  const disposers = [
+    installRouteToBotPage(),
+    installCloseOnTabActivation(),
+    installCloseRightSidebarOnEnteringBotPage()
+  ]
+  return () => disposers.forEach((dispose) => dispose())
 }
 
 export function useShownBotPageTab(): BotPageTab | null {
