@@ -14,6 +14,8 @@ export function NativeChatSessionOptionPickerTrigger({
   modelLabel: string
   /** The options' values, shown after the model; empty when there are none to show. */
   optionsLabel: string
+  /** The effort value the options label names; Passero colors it by level. */
+  effortLevel?: string
   accessibleName: string
   ariaDescription?: string | null
   tooltipLabel: string
@@ -64,7 +66,11 @@ export function NativeChatSessionOptionPickerTrigger({
                 </span>
               ) : null}
               <span className="truncate text-chat-foreground">{props.modelLabel}</span>
-              {props.optionsLabel ? <span className="shrink-0">{props.optionsLabel}</span> : null}
+              {props.optionsLabel ? (
+                <span data-passero-effort={props.effortLevel} className="shrink-0">
+                  {props.optionsLabel}
+                </span>
+              ) : null}
               <ChevronDown className="size-3 shrink-0" />
             </span>
             <SlidersHorizontal data-composer-compact-icon className="hidden size-3.5" />

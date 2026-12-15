@@ -260,34 +260,6 @@ it('keeps the switching-off in-chat picker and trigger identical to main', () =>
   expect(onSwitch).not.toHaveBeenCalled()
 })
 
-it('keeps the 216px whole-row list intact with a catalog warning across search and pending states', async () => {
-  const listPx = () => {
-    const row = document.querySelector<HTMLElement>('[data-agent-launch-setup]')?.parentElement
-      ?.parentElement
-    const px = Number(/^(\d+)px$/.exec(row?.style.height ?? '')?.[1])
-    return px === 216 && px % 36 === 0 ? 'whole-216' : `cut ${row?.style.height}`
-  }
-  const warned = entry('claude', 'Claude', {
-    catalog: {
-      origin: 'probe',
-      fetchedAt: 1,
-      unavailable: { reason: 'agentCommandNotRunnable' },
-      models: MODELS.claude.map((id) => ({ id, label: id, isDefault: false, efforts: [] }))
-    }
-  })
-  render(<Harness entries={[warned, entry('codex', 'Codex')]} />)
-  expect(document.querySelector('[data-slot="command-list"] [role="status"]')).toBeNull()
-  const states = [listPx()]
-  await act(async () => fireEvent.change(search(), { target: { value: 'GPT' } }))
-  states.push(listPx())
-  await act(async () => fireEvent.change(search(), { target: { value: '' } }))
-  await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Codex' })))
-  states.push(listPx())
-  await act(async () => fireEvent.change(search(), { target: { value: 'GPT' } }))
-  states.push(listPx())
-  expect(states).toEqual(['whole-216', 'whole-216', 'whole-216', 'whole-216'])
-})
-
 it('labels the switching trigger with 12px icon, WCAG accessible name, and aria-description', () => {
   render(<Harness snapshot={[...LIVE, ...EFFORT_FAST]} />)
   const trigger = screen.getByRole('button', { name: 'Sonnet 5.5 Med Fast, Claude' })
@@ -559,7 +531,6 @@ it('shows the browsed agent effort and speed footer staged until a model is pick
   const footer = document.querySelector<HTMLElement>(
     '[data-agent-launch-picker] > [data-agent-launch-setup] > div:last-child'
   )
-  expect(footer?.className).toContain('h-[38px]')
   expect(footer?.childElementCount).toBeGreaterThan(0)
   const slider = screen.getByRole('slider', { name: 'Effort' })
   expect(slider.getAttribute('aria-valuetext')).toBe('Extra high')

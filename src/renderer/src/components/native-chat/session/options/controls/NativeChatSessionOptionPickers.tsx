@@ -37,6 +37,7 @@ import {
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 import { isAgentSessionProviderSwitchReleased } from '../../../../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
 import { useNativeChatViewGuard } from '../../../pane/ownership/native-chat-view-memory'
+import { PasseroEnergyBorder, sayPasseroOption } from '@/passero/model-picker/composer-picker-hooks'
 
 export type NativeChatSessionOptionPickersProps = {
   surface: SessionOptionsSurface | null
@@ -148,9 +149,9 @@ function SessionOptionPopover(props: {
     harnessSwitch?.targetModelLabel ??
     targetSelection?.options?.model ??
     (pendingSwitch ? (pendingSwitch.model ?? shownAgentLabel ?? liveModelLabel) : liveModelLabel)
-  const liveOptionsLabel = nativeChatOptionValuesLabel(options, say)
+  const liveOptionsLabel = nativeChatOptionValuesLabel(options, sayPasseroOption)
   const optionsLabel = harnessSwitch
-    ? harnessSwitchOptionsLabel(pendingSwitch, liveOptionsLabel, say)
+    ? harnessSwitchOptionsLabel(pendingSwitch, liveOptionsLabel, sayPasseroOption)
     : liveOptionsLabel
   const effortLabel = effortChoice
     ? nativeChatSessionChoiceLabel(effortChoice, say, 'effort')
@@ -222,6 +223,7 @@ function SessionOptionPopover(props: {
         agentIcon={shownAgent}
         modelLabel={modelLabel}
         optionsLabel={optionsLabel}
+        effortLevel={pendingSwitch ? pendingSwitch.effort : effortChoice?.value}
         tooltipLabel={baseTooltipLabel}
         pendingSwitchHint={pendingSwitchHint}
         accessibleName={accessibleName}
@@ -247,9 +249,10 @@ function SessionOptionPopover(props: {
         align="end"
         side="top"
         collisionPadding={8}
+        data-passero-model-picker=""
         className={
           harnessSwitch
-            ? 'flex w-[min(26rem,var(--radix-popover-content-available-width))] max-w-(--radix-popover-content-available-width) flex-col'
+            ? 'flex w-[min(20rem,var(--radix-popover-content-available-width))] max-w-(--radix-popover-content-available-width) flex-col'
             : 'flex w-96 max-w-(--radix-popover-content-available-width) flex-col'
         }
         onOpenAutoFocus={(event) => {
@@ -349,6 +352,7 @@ function SessionOptionPopover(props: {
             />
           </>
         )}
+        <PasseroEnergyBorder />
       </PopoverContent>
     </Popover>
   )
