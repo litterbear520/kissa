@@ -69,13 +69,14 @@ if (typeof window !== 'undefined') {
   })
 }
 
-export function setPanel(worktreeId: string, record: PanelRecord): void {
+export function setPanel(worktreeId: string, record: PanelRecord | undefined): void {
   // Other windows write the same key; start from what they saved.
-  const panels = { ...readPanels(), [worktreeId]: record }
+  const { [worktreeId]: _replaced, ...others } = readPanels()
+  const panels = record ? { ...others, [worktreeId]: record } : others
   writeJson(PANELS_KEY, panels)
   useBottomPanelStore.setState((state) => ({
     panels,
-    maximized: state.maximized === worktreeId && !record.open ? null : state.maximized
+    maximized: state.maximized === worktreeId && !record?.open ? null : state.maximized
   }))
 }
 

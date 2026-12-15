@@ -93,24 +93,33 @@ function createPanel(worktreeId: string): void {
   }
   creating.add(worktreeId)
   rememberReturnGroup(worktreeId, [])
+  const panelGroupId = createNonSecureContextUuid()
+  const previous = useBottomPanelStore.getState().panels[worktreeId]
+  setPanel(worktreeId, { groupIds: [panelGroupId], open: true })
   placeRootGroup(
     worktreeId,
-    createNonSecureContextUuid(),
+    panelGroupId,
     'down',
     (groupId) => {
       creating.delete(worktreeId)
-      setPanel(worktreeId, { groupIds: [groupId], open: true })
+      const closedMeanwhile = useBottomPanelStore.getState().panels[worktreeId]?.open === false
+      setPanel(worktreeId, { groupIds: [groupId], open: !closedMeanwhile })
       useBottomPanelStore.setState((state) => ({
         maximized: state.maximized === worktreeId ? null : state.maximized
       }))
-      useAppStore.getState().focusGroup(worktreeId, groupId)
+      if (!closedMeanwhile) {
+        useAppStore.getState().focusGroup(worktreeId, groupId)
+      }
       // An old host may only split beside the last group; leave that split's width alone.
       if (dockOf(worktreeId)?.main) {
         rememberPanelRatio(worktreeId, useBottomPanelStore.getState().ratio)
       }
       void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, groupId)
     },
-    () => creating.delete(worktreeId)
+    () => {
+      creating.delete(worktreeId)
+      setPanel(worktreeId, previous)
+    }
   )
 }
 

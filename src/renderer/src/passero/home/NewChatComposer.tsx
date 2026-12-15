@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { ArrowUp, Check, ChevronDown, MessageSquare, SquareTerminal } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { isWindowsDesktopClient } from '@/lib/files/os-open/windows-path-access'
@@ -44,6 +44,7 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import type { AgentPick, NewChatLaunch, NewChatPlusAction } from './new-chat-launch'
+import { settleGreetingDraftLaunch, useGreetingDraft } from './greeting-draft'
 
 export type NewChatMode = { kind: 'chat' } | { kind: 'cli'; agent: TuiAgent } | { kind: 'terminal' }
 
@@ -103,6 +104,7 @@ function writePrompt(entry: AgentPickerEntry, text: string): void {
 const CHIP_ICON = 'size-3.5'
 
 export function NewChatComposer({
+  draftKey,
   model,
   filesWorktreeId,
   executionHostId,
@@ -112,10 +114,10 @@ export function NewChatComposer({
   onPickChange,
   chips,
   launch,
-  onPlusAction,
   plusDisabled,
   sendDisabled = false
 }: {
+  draftKey: string | undefined
   model: NewTabAgentMenuModel
   filesWorktreeId: string | undefined
   executionHostId: ExecutionHostId | undefined
@@ -125,7 +127,6 @@ export function NewChatComposer({
   onPickChange: (pick: AgentPick) => void
   chips: ReactNode
   launch: (launch: NewChatLaunch) => boolean | Promise<boolean>
-  onPlusAction: (action: NewChatPlusAction) => void
   plusDisabled: { browser: boolean; changes: boolean }
   sendDisabled?: boolean
 }): React.JSX.Element {
@@ -162,7 +163,10 @@ export function NewChatComposer({
   const composerRef = useRef<NativeChatComposerHandle>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const commandRef = useRef<HTMLTextAreaElement>(null)
-  const [command, setCommand] = useState('')
+  const [command, setCommand] = useGreetingDraft(draftKey, 'command', '')
+  const launchInFlightRef = useRef(false)
+  const [starting, setStarting] = useGreetingDraft(draftKey, 'launching', false)
+  const blocked = sendDisabled || starting
   const cliAgents = useMemo(
     () => [...new Set(listAgentMenuRows(rows).map((row) => row.agent))],
     [rows]
@@ -199,8 +203,36 @@ export function NewChatComposer({
     onModeChange(nextMode)
   }
 
-  const launchAgent = (prompt: string): boolean | Promise<boolean> =>
-    launch({
+  const startLaunch = (request: NewChatLaunch): Promise<boolean> => {
+    if (blocked || launchInFlightRef.current) {
+      return Promise.resolve(false)
+    }
+    launchInFlightRef.current = true
+    setStarting(true)
+    const sent =
+      request.kind === 'agent'
+        ? command.trim()
+        : request.kind === 'terminal' && request.command
+          ? request.command
+          : null
+    return Promise.resolve(launch(request))
+      .catch(() => false)
+      .then((launched) => {
+        launchInFlightRef.current = false
+        if (draftKey !== undefined) {
+          settleGreetingDraftLaunch(draftKey, launched ? sent : null)
+        } else {
+          setStarting(false)
+          if (launched && request.kind === 'terminal' && request.command) {
+            setCommand('')
+          }
+        }
+        return launched
+      })
+  }
+
+  const launchAgent = (prompt: string): Promise<boolean> =>
+    startLaunch({
       kind: 'agent',
       agent,
       surface,
@@ -209,21 +241,18 @@ export function NewChatComposer({
       pick: pick?.agent === agent ? pick : undefined
     })
 
+  const runPlusAction = (action: NewChatPlusAction): void => {
+    void startLaunch(action === 'terminal' ? { kind: 'terminal', command: '' } : { kind: action })
+  }
+
   const send = (): void => {
-    if (sendDisabled) {
-      return
-    }
     if (mode.kind === 'terminal') {
-      void Promise.resolve(launch({ kind: 'terminal', command: command.trim() })).then(
-        (launched) => {
-          if (launched) {
-            setCommand('')
-          }
-        }
-      )
+      void startLaunch({ kind: 'terminal', command: command.trim() })
       return
     }
-    composerRef.current?.submit?.()
+    if (!blocked) {
+      composerRef.current?.submit?.()
+    }
   }
 
   const placeholder =
@@ -266,6 +295,7 @@ export function NewChatComposer({
           <textarea
             ref={commandRef}
             value={command}
+            readOnly={starting}
             rows={3}
             placeholder={placeholder}
             onChange={(event) => setCommand(event.target.value)}
@@ -282,9 +312,10 @@ export function NewChatComposer({
             key={agentLaunchPromptScopeKey(entry)}
             entry={entry}
             composerRef={composerRef}
-            disabled={sendDisabled}
+            disabled={blocked}
             placeholder={placeholder}
             onLaunch={launchAgent}
+            refusalToldByCaller
           />
         )}
         <div className="flex items-center gap-1 pt-1">
@@ -298,7 +329,8 @@ export function NewChatComposer({
                 ?.click()
             }
             workspace={{
-              run: onPlusAction,
+              run: runPlusAction,
+              terminalDisabled: blocked,
               browserDisabled: plusDisabled.browser,
               changesDisabled: plusDisabled.changes
             }}
@@ -342,7 +374,7 @@ export function NewChatComposer({
             type="button"
             variant="composer-primary"
             size="icon-sm"
-            disabled={sendDisabled}
+            disabled={blocked}
             aria-label={t('passero.home.send', 'Send')}
             onClick={send}
           >
