@@ -65,6 +65,34 @@ function presentItem(item: ActivityBarItem, changedFiles: number, t: Translate):
   }
 }
 
+// Upstream's Reset tab order empties the order and the hidden list in one handler; only it does both.
+function collapsePluginTabsAfterReset(pluginIds: readonly string[]): () => void {
+  let orderCleared = false
+  let hiddenCleared = false
+  let scheduled = false
+  return useAppStore.subscribe((state, prev) => {
+    orderCleared ||=
+      state.activityBarOrder !== prev.activityBarOrder && state.activityBarOrder.length === 0
+    hiddenCleared ||=
+      state.activityBarHidden !== prev.activityBarHidden && state.activityBarHidden.length === 0
+    if (scheduled || !(orderCleared || hiddenCleared)) {
+      return
+    }
+    scheduled = true
+    queueMicrotask(() => {
+      const reset = orderCleared && hiddenCleared
+      orderCleared = false
+      hiddenCleared = false
+      scheduled = false
+      if (!reset) {
+        return
+      }
+      writeSeenPluginTabs(pluginIds)
+      appStoreActions.setActivityBarHidden([...pluginIds])
+    })
+  })
+}
+
 function usePluginTabPins(items: ActivityBarItem[]): void {
   const ready = useAppStore((s) => s.persistedUIReady)
   const pluginIds = items
@@ -72,11 +100,12 @@ function usePluginTabPins(items: ActivityBarItem[]): void {
     .map((item) => item.id)
     .join('\n')
   useLayoutEffect(() => {
-    if (!ready || !pluginIds) {
+    if (!ready) {
       return
     }
+    const ids = pluginIds ? pluginIds.split('\n') : []
     const next = hideUnseenPluginTabs({
-      pluginIds: pluginIds.split('\n'),
+      pluginIds: ids,
       seen: readSeenPluginTabs(),
       hidden: useAppStore.getState().activityBarHidden
     })
@@ -84,6 +113,7 @@ function usePluginTabPins(items: ActivityBarItem[]): void {
       writeSeenPluginTabs(next.seen)
       appStoreActions.setActivityBarHidden(next.hidden)
     }
+    return collapsePluginTabsAfterReset(ids)
   }, [ready, pluginIds])
 }
 
