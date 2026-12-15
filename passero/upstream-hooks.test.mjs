@@ -16,6 +16,7 @@ import { HOOKS as composer } from './upstream-hooks/composer.mjs'
 import { HOOKS as bottomTerminal } from './upstream-hooks/bottom-terminal.mjs'
 import { HOOKS as botPageTabs } from './upstream-hooks/bot-page-tabs.mjs'
 import { HOOKS as mobileWebEmptyWorkspace } from './upstream-hooks/mobile-web-empty-workspace.mjs'
+import { HOOKS as pairedCreateOneTerminal } from './upstream-hooks/paired-create-one-terminal.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 
@@ -32,7 +33,8 @@ const HOOKS = [
   ...composer,
   ...bottomTerminal,
   ...botPageTabs,
-  ...mobileWebEmptyWorkspace
+  ...mobileWebEmptyWorkspace,
+  ...pairedCreateOneTerminal
 ]
 
 for (const hook of HOOKS) {
