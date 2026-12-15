@@ -34,18 +34,19 @@ const ICON = 'size-3.5'
 function Chip({
   icon,
   label,
-  className
+  accent = false
 }: {
   icon: ReactNode
   label: string
-  className?: string
+  accent?: boolean
 }): React.JSX.Element {
+  const tone = accent ? 'text-primary' : undefined
   return (
     <DropdownMenuTrigger asChild>
-      <Button type="button" variant="ghost-muted" size="xs" className={cn('min-w-0', className)}>
+      <Button type="button" variant="ghost-muted" size="xs" className="min-w-0">
         {icon}
-        <span className="truncate">{label}</span>
-        <ChevronDown className="size-3 opacity-60" />
+        <span className={cn('truncate', tone)}>{label}</span>
+        <ChevronDown className={cn('size-3 opacity-60', tone)} />
       </Button>
     </DropdownMenuTrigger>
   )
@@ -114,6 +115,7 @@ export function LocationChip({
       : undefined
   )
   const newLabel = t('passero.home.newWorkspace', 'New workspace')
+  const isNew = location.kind === 'new-workspace'
   const current =
     location.kind === 'workspace'
       ? worktrees?.find((worktree) => worktree.id === location.worktreeId)
@@ -129,11 +131,15 @@ export function LocationChip({
   return (
     <DropdownMenu modal={false}>
       <Chip
-        icon={current ? <GitBranch className={ICON} /> : <Plus className={ICON} />}
-        label={current?.displayName ?? newLabel}
-        className={
-          location.kind === 'new-workspace' ? 'text-primary hover:text-primary' : undefined
+        icon={
+          current ? (
+            <GitBranch className={ICON} />
+          ) : (
+            <Plus className={cn(ICON, isNew && 'text-primary')} />
+          )
         }
+        label={current?.displayName ?? newLabel}
+        accent={isNew}
       />
       <DropdownMenuContent align="start" className="w-64">
         {(worktrees ?? []).map((worktree) => (
