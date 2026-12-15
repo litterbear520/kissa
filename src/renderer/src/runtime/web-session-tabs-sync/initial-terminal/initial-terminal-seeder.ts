@@ -44,7 +44,6 @@ export function createInitialTerminalSeeder(
   let disposed = false
 
   const decide = (event: SessionTabsStreamEvent, firstHostAnswer: boolean): boolean => {
-    // Passero: an empty workspace shows the new chat page; the user opens a terminal.
     if (passeroKeepsEmptyWorkspaces()) {
       return false
     }

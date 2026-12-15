@@ -66,7 +66,6 @@ export function ensureWebRuntimeWorktreeTerminalAfterWake(
       // Why: the host session still owns these tabs — wait for the mirror to repopulate PTY handles instead of duplicating a terminal.
       return false
     }
-    // Passero: opening an empty workspace shows the new chat page; a create this client just made still gets its terminal.
     if (
       tabs.length === 0 &&
       !opts?.startup &&
