@@ -93,9 +93,13 @@ function createPanel(worktreeId: string): void {
   }
   creating.add(worktreeId)
   rememberReturnGroup(worktreeId, [])
+  const panelGroupId = createNonSecureContextUuid()
+  const previous = useBottomPanelStore.getState().panels[worktreeId]
+  // Main can draw the split before it answers; naming the group first keeps the main area where it was drawn.
+  setPanel(worktreeId, { groupIds: [panelGroupId], open: true })
   placeRootGroup(
     worktreeId,
-    createNonSecureContextUuid(),
+    panelGroupId,
     'down',
     (groupId) => {
       creating.delete(worktreeId)
@@ -110,7 +114,10 @@ function createPanel(worktreeId: string): void {
       }
       void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, groupId)
     },
-    () => creating.delete(worktreeId)
+    () => {
+      creating.delete(worktreeId)
+      setPanel(worktreeId, previous)
+    }
   )
 }
 
