@@ -211,7 +211,10 @@ export function NewChatComposer({
     setStarting(true)
     return Promise.resolve(launch(request))
       .then((launched) => {
-        if (launched) {
+        if (
+          launched &&
+          (request.kind === 'agent' || (request.kind === 'terminal' && request.command))
+        ) {
           forgetGreetingDraft(draftKey)
         }
         return launched
@@ -291,6 +294,7 @@ export function NewChatComposer({
           <textarea
             ref={commandRef}
             value={command}
+            readOnly={starting}
             rows={3}
             placeholder={placeholder}
             onChange={(event) => setCommand(event.target.value)}

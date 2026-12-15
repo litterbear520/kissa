@@ -29,8 +29,6 @@ export function notifyPasseroWorkspaceCreated(
   run?.({ worktreeId: worktree.id, hostId }, inView)
 }
 
-/** Runs `run` in the workspace the creation makes and resolves with its result. A creation that fails or is cancelled
- * first resolves false and drops `run`, so what the caller sent goes back to it. */
 export function launchWhenCreated(
   creationId: string,
   run: (workspace: WorkspaceRef, inView: boolean) => Promise<boolean>
