@@ -12,6 +12,15 @@ const DetailsPanel = lazy(() =>
   import('./DetailsPanel').then((module) => ({ default: module.DetailsPanel }))
 )
 
+// One row of same-size icon buttons, as in the prototype; each toggle keeps its own end margin.
+function SlotButtonRow({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <div className="flex items-center gap-1 [&>.sidebar-toggle]:size-7 [&>.sidebar-toggle]:rounded-md [&>.sidebar-toggle]:p-0">
+      {children}
+    </div>
+  )
+}
+
 export function RightSidebarSlotButtons({
   toggle
 }: {
@@ -22,10 +31,10 @@ export function RightSidebarSlotButtons({
     return null
   }
   return (
-    <>
+    <SlotButtonRow>
       {workspaceShown ? <DetailsButton /> : null}
       {toggle}
-    </>
+    </SlotButtonRow>
   )
 }
 
@@ -41,16 +50,17 @@ export function RightSidebarSlotToggle({
       return
     }
     const root = document.documentElement.style
-    root.setProperty('--passero-details-button-width', '32px')
+    // Details and the 4 px gap, less the strip's 6 px end padding, keep the pane ⋯ 4 px from Details.
+    root.setProperty('--passero-details-button-width', '26px')
     return () => {
       root.removeProperty('--passero-details-button-width')
     }
   }, [reservesTabStripWidth, workspaceShown])
   return (
-    <>
+    <SlotButtonRow>
       {workspaceShown ? <DetailsButton /> : null}
       <RightSidebarToggle />
-    </>
+    </SlotButtonRow>
   )
 }
 

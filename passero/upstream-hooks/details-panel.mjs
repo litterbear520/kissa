@@ -55,7 +55,7 @@ export const HOOKS = [
     contains: [
       "'calc(40px + var(--passero-details-button-width, 0px) + var(--window-controls-width, 0px))',"
     ],
-    why: "The tab strip's right spacer sits under the floating right sidebar toggle. With the sidebar closed on a workspace page the Details button floats beside the toggle, so the spacer grows by its 32 px and the pane menu at the strip's end stays clickable.",
+    why: "The tab strip's right spacer sits under the floating right sidebar toggle. With the sidebar closed on a workspace page the Details button floats beside the toggle, so the spacer grows by the width right-sidebar-details-slot.tsx sets (26 px since ticket 09) and the pane menu at the strip's end stays clickable, 4 px from Details.",
     onConflict:
       "Keep upstream's version, then add var(--passero-details-button-width, 0px) to RIGHT_TITLEBAR_SPACER_STYLE's width calc."
   },

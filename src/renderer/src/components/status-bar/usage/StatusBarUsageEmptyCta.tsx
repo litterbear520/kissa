@@ -70,7 +70,7 @@ export function StatusBarUsageEmptyCta({
         >
           <BarChart3 className="size-3.5" />
           {/* Why "--" when remote: an empty host is a placeholder like the chips' "--"; the card says why. */}
-          <span>{remoteOwner ? '--' : label}</span>
+          {remoteOwner ? <span>--</span> : null}
         </button>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="start" sideOffset={8} className="w-[260px] p-2.5">
