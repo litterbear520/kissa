@@ -7,10 +7,17 @@ import { HOOKS as leftSidebar } from './upstream-hooks/left-sidebar.mjs'
 import { HOOKS as themeAndMark } from './upstream-hooks/theme-and-mark.mjs'
 import { HOOKS as recentAndHistory } from './upstream-hooks/recent-and-history.mjs'
 import { HOOKS as greetingAndNewChat } from './upstream-hooks/greeting-and-new-chat.mjs'
+import { HOOKS as greetingAndWindows } from './upstream-hooks/greeting-and-windows.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 
-const HOOKS = [...leftSidebar, ...themeAndMark, ...recentAndHistory, ...greetingAndNewChat]
+const HOOKS = [
+  ...leftSidebar,
+  ...themeAndMark,
+  ...recentAndHistory,
+  ...greetingAndNewChat,
+  ...greetingAndWindows
+]
 
 for (const hook of HOOKS) {
   test(`${hook.file} keeps Passero's hook`, () => {

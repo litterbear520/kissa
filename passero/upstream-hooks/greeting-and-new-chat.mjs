@@ -159,7 +159,7 @@ export const HOOKS = [
       "import { useEmptiedWorkspaceRootGroup } from '@/passero/home/use-emptied-workspace-root-group'",
       'useEmptiedWorkspaceRootGroup(renderedActiveWorktreeId)'
     ],
-    why: "Main drops a workspace's last group when its last tab closes. Passero keeps that workspace selected, so the hook gives it a root group again and the tab group shows the new chat page; a workspace whose tabs all sit in other windows is left to upstream's notice.",
+    why: "Main drops a workspace's last group when its last tab closes. Passero keeps that workspace selected, so the hook gives it a group again and the tab group shows the new chat page. The group gets a fresh id because a tab window may still hold the root group's id; a workspace whose tabs all sit in other windows is left to upstream's notice.",
     onConflict:
       "Keep upstream's version, then call useEmptiedWorkspaceRootGroup(<the rendered active workspace id>) at the top of TerminalSurface, next to its other hooks."
   }
