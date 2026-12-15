@@ -20,6 +20,7 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { isAgentMenuZeroReady } from '../../../../shared/agent-launch/picker/agent-launch-picker-listing'
+import { isFastServiceTier } from '../../../../shared/agent-session/options/model-catalog/structured-agent-session-discovered-model'
 import { nativeChatSessionChoiceShortLabel } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-labels'
 import {
   agentPickerDraft,
@@ -72,15 +73,28 @@ export function PasseroLaunchModelPicker({
       level?.kind.type === 'select'
         ? level.kind.choices.find((candidate) => candidate.value === level.kind.currentValue)
         : undefined
+    const speed = state.optionRows.find(
+      (row) => row.id === 'fastMode' || row.id === 'serviceTier'
+    )?.kind
+    const fast =
+      speed?.type === 'boolean'
+        ? speed.currentValue
+        : speed?.type === 'select' &&
+          speed.choices.some(
+            (candidate) => candidate.value === speed.currentValue && isFastServiceTier(candidate)
+          )
     return {
       model:
         state.models.find((candidate) => candidate.id === state.currentModel)?.label ??
         state.currentModel ??
         entry.label,
       level: choice?.value,
-      levelLabel: choice
-        ? nativeChatSessionChoiceShortLabel(choice, sayPasseroOption, 'effort')
-        : ''
+      levelLabel: [
+        choice ? nativeChatSessionChoiceShortLabel(choice, sayPasseroOption, 'effort') : '',
+        fast ? sayPasseroOption('fast') : ''
+      ]
+        .filter(Boolean)
+        .join(' ')
     }
   }, [entry, draftContentKey])
   const pick = useCallback<LaunchPickerProps['onPick']>(
@@ -103,7 +117,9 @@ export function PasseroLaunchModelPicker({
           variant="ghost"
           size="xs"
           disabled={disabled}
-          aria-label={pill ? `${selectLabel}, ${pill.model} ${pill.levelLabel}` : selectLabel}
+          aria-label={[selectLabel, [pill?.model, pill?.levelLabel].filter(Boolean).join(' ')]
+            .filter(Boolean)
+            .join(', ')}
           className="max-w-72"
         >
           {agent ? <AgentVariantIcon agent={agent} size={14} /> : null}
@@ -124,7 +140,7 @@ export function PasseroLaunchModelPicker({
         sideOffset={4}
         collisionPadding={8}
         variant={settled && !zeroReady ? 'picker' : 'default'}
-        data-passero-model-picker=""
+        data-passero-model-picker={settled && !zeroReady ? '' : undefined}
         className={
           settled && !zeroReady
             ? 'flex w-[min(20rem,var(--radix-dropdown-menu-content-available-width))] flex-col overflow-hidden'

@@ -142,11 +142,7 @@ function EffortLevels({
     }
   }
   return (
-    <div
-      data-passero-level={shownLevel}
-      data-option-id={descriptor?.id}
-      className="flex flex-col gap-2.5"
-    >
+    <div data-passero-level={shownLevel} className="flex flex-col gap-2.5">
       <div className="flex h-7 items-center">
         <span data-passero-level-ink="" className="flex w-7 shrink-0">
           <Zap className="size-3.5" />
@@ -166,7 +162,7 @@ function EffortLevels({
           ))}
         </span>
       </div>
-      <div className="flex items-center gap-2.5">
+      <div data-option-id={descriptor?.id} className="flex items-center gap-2.5">
         <NativeChatEffortSlider
           stops={stops.map((stop) => ({ value: stop.value, label: name(stop), name: name(stop) }))}
           value={level}

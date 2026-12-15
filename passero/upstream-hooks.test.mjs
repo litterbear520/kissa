@@ -156,6 +156,17 @@ const HOOKS = [
     why: "The composer pill's effort label carries its level, so Passero's model-picker.css colors it and rings the pill from Extra high up.",
     onConflict:
       "Keep upstream's version, then take the effortLevel prop again and set data-passero-effort={props.effortLevel} on the span that shows optionsLabel."
+  },
+  {
+    file: 'src/renderer/src/components/native-chat/session/options/controls/NativeChatEffortSlider.tsx',
+    contains: [
+      '<span aria-hidden className="relative grid shrink-0 text-xs font-medium">',
+      'w-[1000%] rounded-full bg-primary',
+      'data-effort-thumb=""'
+    ],
+    why: "Passero's effort section reuses this slider unchanged and styles it from outside: PasseroEffortArea hides the label column (the slider's first child span) and src/renderer/src/passero/model-picker/model-picker.css colors the fill through [role='slider'] > span:first-child > span > span, sizes gradients to a tenth of the 1000% fill strip, and recolors the thumb.",
+    onConflict:
+      "Keep upstream's version. If the label column, the fill strip's width or nesting, or the thumb marker changed, update the [&>span:first-child]:hidden class in PasseroEffortArea.tsx and the slider selectors in model-picker.css to match, then check the picker fixtures (pnpm fixtures:shot passero/model-picker/PasseroModelPicker --theme both)."
   }
 ]
 
