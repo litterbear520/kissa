@@ -10,7 +10,7 @@ export const HOOKS = [
   },
   {
     file: 'src/renderer/src/lib/workspace/creation/worktree-creation-ready-toast.tsx',
-    contains: ["    request.callerProvidesSurface === true\n  ) {"],
+    contains: ['    request.callerProvidesSurface === true\n  ) {'],
     why: "The greeting creates its workspace first and opens the chat, CLI or terminal itself once it exists (callerProvidesSurface), so upstream counted it as a create that opens nothing and showed a 'Worktree X is ready' toast that never went away when the user had switched away. Like a create that opens a chat, it skips that toast.",
     onConflict:
       "Keep upstream's version, then skip the ready toast when request.callerProvidesSurface is true, next to the check for a create that opens a native chat."
