@@ -30,6 +30,11 @@ function focusGroupSurface(worktreeId: string, groupId: string): void {
 // The main area's group that had focus when the panel took it, so closing gives focus back there.
 const returnGroupIds = new Map<string, string>()
 
+/** The main area's group took the focus, by any route; closing the panel gives it back there. */
+export function noteMainAreaFocus(worktreeId: string, groupId: string): void {
+  returnGroupIds.set(worktreeId, groupId)
+}
+
 function rememberReturnGroup(worktreeId: string, panelGroupIds: readonly string[]): void {
   const active = useAppStore.getState().activeGroupIdByWorktree[worktreeId]
   if (active && !panelGroupIds.includes(active)) {
@@ -110,6 +115,11 @@ function createPanel(worktreeId: string): void {
 }
 
 const restoring = new Set<string>()
+
+/** While the main area comes back, the panel's group holds the focus only because the main area was gone. */
+export function isRestoringMainArea(worktreeId: string): boolean {
+  return restoring.has(worktreeId)
+}
 
 /** Puts an empty main area back above a panel left as the whole layout, once per wait for main's answer. A closed
  * panel gives the focus to it. */

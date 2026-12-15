@@ -10,7 +10,7 @@ import {
   useWindowOwnershipSnapshot
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { bottomDockOf, layoutGroupIds, type BottomDock } from './bottom-panel-layout'
-import { restoreMainArea } from './bottom-panel-state'
+import { isRestoringMainArea, noteMainAreaFocus, restoreMainArea } from './bottom-panel-state'
 import {
   rememberPanelRatio,
   setBottomPanelMaximized,
@@ -37,7 +37,8 @@ function useOwnedHere(worktreeId: string): boolean {
 //   layout, so an empty group goes back above it.
 // - Main does not hand a window's empty groups to another window, so a workspace popped out can get its old one back
 //   late, as an empty group inside the panel above the terminal; that one closes.
-// - The record gains the panel's groups as tabs split them, and a group that takes the focus while hidden is shown.
+// - The record follows the panel's groups as tabs split them and move out, and a group that takes the focus while
+//   hidden is shown, unless it holds the focus only because the main area is coming back.
 function useDockKept(worktreeId: string, dock: BottomDock | null, isWorktreeActive: boolean): void {
   const ownedHere = useOwnedHere(worktreeId)
   const acting = isWorktreeActive && ownedHere
@@ -73,17 +74,30 @@ function useDockKept(worktreeId: string, dock: BottomDock | null, isWorktreeActi
     if (!acting || !record || !panelIds) {
       return
     }
-    // Only add: a frame can show the panel mid-change, and groups never move between the main area and the panel.
-    const merged = [...new Set([...record.groupIds, ...panelIds.split(' ')])]
-    if (merged.length !== record.groupIds.length) {
-      setPanel(worktreeId, { ...record, groupIds: merged.slice(-MAX_PANEL_GROUP_IDS) })
+    // A frame can show the panel mid-change, so a group missing from it stays; one shown in the main area goes.
+    const current = panelIds.split(' ')
+    const main = new Set(mainIds.split(' '))
+    const others = record.groupIds
+      .filter((id) => !main.has(id) && !current.includes(id))
+      .slice(-Math.max(0, MAX_PANEL_GROUP_IDS - current.length))
+    const next = [...others, ...current]
+    if (next.join(' ') !== record.groupIds.join(' ')) {
+      setPanel(worktreeId, { ...record, groupIds: next })
     }
-  }, [acting, panelIds, record, worktreeId])
+  }, [acting, mainIds, panelIds, record, worktreeId])
   useEffect(() => {
     if (!acting || !record || !activeGroupId) {
       return
     }
-    if (!record.open && mainIds && panelIds.split(' ').includes(activeGroupId)) {
+    if (mainIds.split(' ').includes(activeGroupId)) {
+      noteMainAreaFocus(worktreeId, activeGroupId)
+    }
+    if (
+      !record.open &&
+      mainIds &&
+      !isRestoringMainArea(worktreeId) &&
+      panelIds.split(' ').includes(activeGroupId)
+    ) {
       setPanel(worktreeId, { ...record, open: true })
     } else if (record.open && maximized && mainIds.split(' ').includes(activeGroupId)) {
       setBottomPanelMaximized(worktreeId, false)
