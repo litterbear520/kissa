@@ -74,7 +74,10 @@ export function BottomDockedSplitTree(props: TreeProps): React.JSX.Element {
   }
   const showMain = !(record.open && maximized)
   return (
-    <div className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden" data-passero-bottom-dock="">
+    <div
+      className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden"
+      data-passero-bottom-dock=""
+    >
       {showMain ? (
         <div
           className="flex min-w-0 min-h-0 overflow-hidden"
