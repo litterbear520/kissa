@@ -143,7 +143,7 @@ function NewWorkspaceDraft({
 
   const launch = async (request: NewChatLaunch): Promise<boolean> => {
     const creationId = await submitAndClaimCreation(claim, () =>
-      submitLatest(null, { setupOnly: true })
+      submitLatest(null, { setupOnly: true, callerProvidesSurface: true })
     )
     if (!creationId) {
       useAppStore.getState().openModal('new-workspace-composer', {
