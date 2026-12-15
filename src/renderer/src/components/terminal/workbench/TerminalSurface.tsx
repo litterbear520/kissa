@@ -7,6 +7,7 @@ import { TerminalSplitWorkspaceSurfaces } from './TerminalSplitWorkspaceSurfaces
 import { TerminalWorkspaceDialogs } from './TerminalWorkspaceDialogs'
 import { WslHostStoppedWorkspaceNotice } from '../../wsl-host-stopped/WslHostStoppedWorkspaceNotice'
 import { AllTabsElsewhereSurface } from './AllTabsElsewhereNotice'
+import { useEmptiedWorkspaceRootGroup } from '@/passero/home/use-emptied-workspace-root-group'
 import type { TerminalController } from './use-terminal-controller'
 
 const TerminalLegacyWorkspaceSurface = lazy(() =>
@@ -22,6 +23,7 @@ export function TerminalSurface({
 }): React.JSX.Element {
   const { renderedActiveWorktreeId } = controller
   const retainBrowserGuestPaint = useAnyBrowserGuestNeedsPaint(!renderedActiveWorktreeId)
+  useEmptiedWorkspaceRootGroup(renderedActiveWorktreeId)
   const legacyLayoutFree =
     !controller.effectiveActiveLayout && !controller.anyMountedWorktreeHasLayout
   // Latch on the first layout-free active workspace: afterwards the legacy surface stays mounted

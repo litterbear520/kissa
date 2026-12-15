@@ -80,15 +80,18 @@ export function resolveNewChatPlace(state: PlaceState, target: NewChatTarget): N
   return projectChatPlace(state, target.kind === 'project' ? target.repoId : defaultRepoId(state))
 }
 
+function openNewWorkspaceOnWebClient(state: AppState, target: NewChatTarget): void {
+  const repoId = target.kind === 'default' ? null : resolveNewChatPlace(state, target).repoId
+  state.openModal('new-workspace-composer', {
+    telemetrySource: 'sidebar',
+    ...(repoId ? { initialRepoId: repoId } : {})
+  })
+}
+
 export function openNewChat(target: NewChatTarget): void {
   const state = useAppStore.getState()
   if (!passeroKeepsEmptyWorkspaces()) {
-    // The web client has no new chat page yet, so its entries still open New workspace.
-    const repoId = target.kind === 'default' ? null : resolveNewChatPlace(state, target).repoId
-    state.openModal('new-workspace-composer', {
-      telemetrySource: 'sidebar',
-      ...(repoId ? { initialRepoId: repoId } : {})
-    })
+    openNewWorkspaceOnWebClient(state, target)
     return
   }
   const repoId = target.kind === 'default' ? defaultRepoId(state) : null
