@@ -3,6 +3,12 @@ import { selectRightSidebarOwnerWorktreeId } from '@/lib/workspace/creation/work
 import { usePluginPanels } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { useBotForWorkspace, useBotGroupForWorkspace } from '@/components/bots/bot-workspace'
 
+/** Open and drawn: a bot page with no right sidebar tab draws none, so the window controls need their own room. */
+export function useRightSidebarShown(): boolean {
+  const open = useAppStore((s) => s.rightSidebarOpen)
+  return useRightSidebarHasTabs() && open
+}
+
 export function useRightSidebarHasTabs(): boolean {
   const ownerId = useAppStore(selectRightSidebarOwnerWorktreeId)
   const bot = useBotForWorkspace(ownerId)

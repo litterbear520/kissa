@@ -41,6 +41,14 @@ export function BotPageTabs({
   return bot || group ? <BotPageTabRow bot={bot} groupId={groupId} /> : null
 }
 
+function coversCenterOf(panel: Element, target: Element): boolean {
+  const cover = panel.getBoundingClientRect()
+  const box = target.getBoundingClientRect()
+  const x = box.left + box.width / 2
+  const y = box.top + box.height / 2
+  return x >= cover.left && x <= cover.right && y >= cover.top && y <= cover.bottom
+}
+
 function connectorPageShown(bot: Bot): boolean {
   return readBotConnectorPage()?.startsWith(botConnectorRowKey(bot, '')) === true
 }
@@ -83,7 +91,14 @@ function BotPageTabRow({ bot, groupId }: { bot: Bot | null; groupId: string }): 
       }
     }
     const onFocusIn = (event: FocusEvent): void => {
-      if (event.target instanceof Element && event.target.closest('[data-native-chat-root]')) {
+      const panel = frame.querySelector('[data-passero-bot-panel]')
+      if (
+        panel &&
+        event.target instanceof Element &&
+        !panel.contains(event.target) &&
+        !rowRef.current?.contains(event.target) &&
+        coversCenterOf(panel, event.target)
+      ) {
         closeBotPageTab()
       }
     }

@@ -5,7 +5,7 @@ export const HOOKS = [
       "import { installBotPageRouting } from './passero/bot-page/bot-page-state'",
       'const disposeBotPageRouting = installBotPageRouting()'
     ],
-    why: "A bot page's Home, Chats, People, Connectors and Files tabs live in a row on the page (src/renderer/src/passero/bot-page/), so entering a bot page also closes the right sidebar upstream's useBotPanelMemory would open for them (it reads the close as a request and still restores the sidebar on leaving). Callers still route to them through the right sidebar (setRightSidebarTab then setRightSidebarOpen); installBotPageRouting shows that tab on the page instead and puts the sidebar's tab and open state back. Opening any tab of the page goes back to the chat.",
+    why: "A bot page's Home, Chats, People, Connectors and Files tabs live in a row on the page (src/renderer/src/passero/bot-page/). Callers still route to them through the right sidebar (setRightSidebarTab then setRightSidebarOpen); installBotPageRouting shows that tab on the page instead and puts the sidebar's tab and open state back. Opening any tab of the page goes back to the chat.",
     onConflict:
       "Keep upstream's version, then put the import back after the details-state import and call installBotPageRouting() once at module level, passing its dispose to import.meta.hot?.dispose, next to installDetailsRouting."
   },
@@ -74,5 +74,25 @@ export const HOOKS = [
     why: "A bot page's open panel covers its chat, so a turn that finishes under it is not on screen: it stays unread and is not auto-acknowledged.",
     onConflict:
       "Keep upstream's version, then skip a group for which isTabGroupCoveredByBotPage(worktreeId, groupId) is true at the top of the loop over groupIds in resolveWorkspaceAutoAckTargets, and import it."
+  },
+  {
+    file: 'src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx',
+    contains: [
+      "import { useRightSidebarShown } from '@/passero/bot-page/right-sidebar-on-bot-page'",
+      'const rightSidebarOpen = useRightSidebarShown()'
+    ],
+    why: "The strip leaves room for the closed right sidebar's toggle and the window controls. On a bot page with no right sidebar tab the sidebar draws nothing even while open (upstream's bot panel memory still opens it), so the strip asks whether it is drawn, not whether it is open.",
+    onConflict:
+      "Keep upstream's version, then read rightSidebarOpen in TabGroupHeaderStrip from useRightSidebarShown() (imported from '@/passero/bot-page/right-sidebar-on-bot-page') instead of the store."
+  },
+  {
+    file: 'src/renderer/src/components/bots/people/TeammateViewingRow.tsx',
+    contains: [
+      "import { useRightSidebarShown } from '@/passero/bot-page/right-sidebar-on-bot-page'",
+      'const rightSidebarOpen = useRightSidebarShown()'
+    ],
+    why: 'The teammate-viewing row leaves the same room for the window controls as the tab strip, by whether the right sidebar is drawn.',
+    onConflict:
+      "Keep upstream's version, then read rightSidebarOpen in TeammateViewingRow from useRightSidebarShown() instead of the store."
   }
 ]
