@@ -154,7 +154,7 @@ export function NewChatComposer({
   )
   const promptScope = agentLaunchPromptScopeKey(entry)
   if (mode.kind !== 'terminal') {
-    // The upstream editor reads its draft only when created, so the prompt moves before the box renders.
+    // The upstream editor takes its document only when created, so the draft moves before the box renders.
     moveUnsentPromptToScope(draftKey, promptScope)
   }
   const attachNeedsSession = useAppStore(
@@ -187,6 +187,9 @@ export function NewChatComposer({
     const text = mode.kind === 'terminal' ? command : readPrompt(entry)
     if (nextMode.kind === 'terminal') {
       setCommand(text)
+      if (mode.kind !== 'terminal') {
+        writePrompt(entry, '')
+      }
     } else {
       const next = promptEntry(nextAgent, rows, filesWorktreeId, executionHostId)
       const moves = agentLaunchPromptScopeKey(next) !== agentLaunchPromptScopeKey(entry)

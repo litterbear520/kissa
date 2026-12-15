@@ -57,13 +57,14 @@ export function moveUnsentPromptToScope(key: string | undefined, scope: string):
     return
   }
   const from = lastPromptScopeByDraft.get(key)
-  const text = from === undefined || from === scope ? '' : readNativeChatComposerDraft(from).text
-  if (from !== undefined && text) {
+  const draft = from === undefined || from === scope ? null : readNativeChatComposerDraft(from)
+  if (from !== undefined && draft?.text) {
     if (readNativeChatComposerDraft(scope).text) {
       return
     }
-    writeLaunchPrompt(scope, text)
-    writeLaunchPrompt(from, '')
+    const { text, document, pastedTextFiles, images } = draft
+    updateNativeChatComposerDraft(scope, { text, document, pastedTextFiles, images }, 'immediate')
+    updateNativeChatComposerDraft(from, { text: '', images: [] }, 'immediate')
   }
   lastPromptScopeByDraft.set(key, scope)
 }
