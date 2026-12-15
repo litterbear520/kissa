@@ -64,8 +64,9 @@ export const HOOKS = [
   {
     file: 'src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts',
     contains: ['const showTitlebarAppName = showTitlebarAppNameSetting === true'],
-    why: "The titlebar app name is default-off in Passero, so a missing value (settings not loaded yet) must hide it, or it flashes on the first frame.",
-    onConflict: "Keep upstream's version, then read showTitlebarAppName as === true instead of !== false."
+    why: 'The titlebar app name is default-off in Passero, so a missing value (settings not loaded yet) must hide it, or it flashes on the first frame.',
+    onConflict:
+      "Keep upstream's version, then read showTitlebarAppName as === true instead of !== false."
   },
   {
     file: 'src/main/startup/main-window/main-process-i18n-menu.ts',
