@@ -170,6 +170,10 @@ jobs:
       - name: Write the Passero version
         run: npm pkg set "version=$PASSERO_VERSION"
 
+      # An upstream merge can keep Passero's hooks in place and still break what they drive.
+      - name: Run Passero's unit tests
+        run: pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/passero/
+
       - name: Build
         run: pnpm build:release
 
