@@ -46,20 +46,18 @@ export function useGreetingDraft<K extends keyof GreetingDraft>(
   return [key === undefined ? local : (kept ?? initial), update]
 }
 
-// The prompt scope each draft's chat box last showed; a new target or agent shows another scope.
-const promptScopes = new Map<string, string>()
+const lastPromptScopeByDraft = new Map<string, string>()
 
 export function writeLaunchPrompt(scope: string, text: string): void {
   updateNativeChatComposerDraft(scope, { text, document: promptTextContent(text) }, 'immediate')
 }
 
-/** Moves the draft's unsent prompt into `scope` before its box mounts, unless `scope` holds a prompt of its own. */
-export function followGreetingPrompt(key: string | undefined, scope: string): void {
+export function moveUnsentPromptToScope(key: string | undefined, scope: string): void {
   if (key === undefined) {
     return
   }
-  const from = promptScopes.get(key)
-  promptScopes.set(key, scope)
+  const from = lastPromptScopeByDraft.get(key)
+  lastPromptScopeByDraft.set(key, scope)
   if (from === undefined || from === scope) {
     return
   }
@@ -71,7 +69,7 @@ export function followGreetingPrompt(key: string | undefined, scope: string): vo
 }
 
 export function clearGreetingDraft(key: string): void {
-  promptScopes.delete(key)
+  lastPromptScopeByDraft.delete(key)
   const { [key]: _cleared, ...others } = useDraftsAcrossRemounts.getState()
   useDraftsAcrossRemounts.setState(others, true)
 }

@@ -301,7 +301,6 @@ function GitHubFooter(): React.JSX.Element | null {
 
 export default function NewChatPage(): React.JSX.Element {
   const { target, seq } = useNewChatRequest()
-  // One request keeps its draft while its target changes; leaving it or opening another starts fresh.
   const draftKey = `new-chat:${seq}`
   useEffect(() => () => clearGreetingDraft(draftKey), [draftKey])
   return (

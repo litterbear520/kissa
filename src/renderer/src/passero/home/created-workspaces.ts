@@ -44,10 +44,11 @@ export function launchWhenCreated(
       waiting.delete(creationId)
       resolve(launched)
     }
-    // A failed creation keeps waiting: its panel's retry reuses this id, and only dismissing it gives the launch back.
+    const dismissedWithoutWorkspace = (state: AppState): boolean =>
+      !state.pendingWorktreeCreations[creationId] &&
+      workspaceIds(state).every((id) => before.has(id))
     const check = (state: AppState): void => {
-      const entry = state.pendingWorktreeCreations[creationId]
-      if (!entry && workspaceIds(state).every((id) => before.has(id))) {
+      if (dismissedWithoutWorkspace(state)) {
         finish(false)
       }
     }

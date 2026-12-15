@@ -41,7 +41,7 @@ import {
 } from '../../../../shared/execution-host/execution-host'
 import type { AgentPick, NewChatLaunch, NewChatPlusAction } from './new-chat-launch'
 import {
-  followGreetingPrompt,
+  moveUnsentPromptToScope,
   settleGreetingDraftLaunch,
   useGreetingDraft,
   writeLaunchPrompt
@@ -154,8 +154,8 @@ export function NewChatComposer({
   )
   const promptScope = agentLaunchPromptScopeKey(entry)
   if (mode.kind !== 'terminal') {
-    // A new target or host remounts the box under another scope; the unsent prompt goes with it.
-    followGreetingPrompt(draftKey, promptScope)
+    // The upstream editor reads its draft only when created, so the prompt moves before the box renders.
+    moveUnsentPromptToScope(draftKey, promptScope)
   }
   const attachNeedsSession = useAppStore(
     (state) =>
