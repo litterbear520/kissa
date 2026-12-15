@@ -24,7 +24,7 @@ export const HOOKS = [
   },
   {
     file: 'src/renderer/src/lib/agent-session/launch/new-tab/launch-agent-in-new-tab.ts',
-    contains: ["...(args.selectWorktree === false ? { selectWorktree: false } : {}),"],
+    contains: ['...(args.selectWorktree === false ? { selectWorktree: false } : {}),'],
     why: 'Passes selectWorktree: false on to launchAgentInWebHostTab, which focuses the new tab in its workspace without selecting the workspace.',
     onConflict:
       "Keep upstream's version, then pass args.selectWorktree === false through to the paired host's web launch."
