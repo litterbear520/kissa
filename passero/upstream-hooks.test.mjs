@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: one entry per Passero hook in an upstream file, so the list grows with every such change. */
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -353,12 +354,13 @@ const HOOKS = [
   {
     file: 'src/renderer/src/components/sidebar/index.tsx',
     contains: [
+      "/* eslint-disable max-lines -- Why: Passero's Recent list adds two lines",
       "import { RecentSessions } from '@/passero/sessions/RecentSessions'",
       "{sidebarBody === 'agents' ? null : <RecentSessions />}"
     ],
     why: "The sidebar ends with Passero's Recent list: the newest sessions, then View all for the All sessions page.",
     onConflict:
-      "Keep upstream's version, then render <RecentSessions /> last in the sidebar's scrolling content, after the projects and bots sections, except in the agents inbox body."
+      "Keep upstream's version, then render <RecentSessions /> last in the sidebar's scrolling content, after the projects and bots sections, except in the agents inbox body. Keep the max-lines disable on line 1 while the file is over 400 counted lines; delete it from here and from the file once upstream makes room."
   },
   {
     file: 'src/renderer/src/components/app-rail/app-rail-navigation.ts',
@@ -481,7 +483,7 @@ const HOOKS = [
       "import { notifyPasseroWorkspaceCreated } from '@/passero/home/created-workspaces'",
       'notifyPasseroWorkspaceCreated(creationId, worktree.id, shouldActivateOnCompletion)'
     ],
-    why: "Tells the new chat page that the workspace it asked for exists, with its id and whether the user is still looking at it, so the page's first message or command starts there. Cancelled and failed creations never reach this line.",
+    why: "Tells the new chat page that the workspace it asked for exists, with its id and whether the user is still looking at it, so the page's first message or command starts there. Cancelled and failed creations never reach this line, nor does a workspace that another window owns: that window opens it.",
     onConflict:
       "Keep upstream's version, then call notifyPasseroWorkspaceCreated(creationId, <created worktree id>, <whether completion activates it>) after the success path's completeWorktreeCreation."
   },
