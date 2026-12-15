@@ -6,6 +6,7 @@ import type {
 } from '../../../../shared/ui-chrome/ui-chrome-types'
 import type { CheckStatus as CoarseCheckStatus } from '../../../../shared/github/pull-requests/pull-request-types'
 import { cn } from '@/lib/class-names'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
@@ -39,7 +40,12 @@ export type RightSidebarMoreMenuProps = {
   checksStatus?: CheckStatus | null
 }
 
-export function RightSidebarMoreMenu(props: RightSidebarMoreMenuProps): React.JSX.Element {
+// The plugins page has no web implementation, as the app rail's Plugins entry already knows.
+export function canManagePlugins(): boolean {
+  return !isWebClientLocation()
+}
+
+export function RightSidebarMoreMenu(props: RightSidebarMoreMenuProps): React.JSX.Element | null {
   const { items, activeTab, checksStatus } = props
   const t = useTranslate()
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -61,6 +67,14 @@ export function RightSidebarMoreMenu(props: RightSidebarMoreMenuProps): React.JS
     'auto.components.right.sidebar.activity.bar.buttons.1fd284e931',
     'More sidebar tabs'
   )
+
+  if (
+    !canManagePlugins() &&
+    items.length === 0 &&
+    !props.arrangementItems.some((i) => i.pluginKey)
+  ) {
+    return null
+  }
 
   return (
     <DropdownMenu

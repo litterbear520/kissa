@@ -24,7 +24,7 @@ import {
   activityItemStatus,
   type ActivityItemStatus
 } from '@/components/right-sidebar/activity-bar/activity-bar-item-names'
-import type { RightSidebarMoreMenuProps } from './RightSidebarMoreMenu'
+import { canManagePlugins, type RightSidebarMoreMenuProps } from './RightSidebarMoreMenu'
 
 function StatusDot({ status }: { status: ActivityItemStatus | null | undefined }): React.ReactNode {
   return status && status !== 'neutral' ? (
@@ -78,7 +78,8 @@ export function RightSidebarMoreMenuContent({
   const unpin = (item: ActivityBarItem): void => {
     const shown = arrangementItems.filter((entry) => !entry.pluginKey || !hidden.includes(entry.id))
     const index = shown.findIndex((entry) => entry.id === item.id)
-    const neighbour = shown[index + 1] ?? shown[index - 1]
+    const neighbour =
+      shown.find((entry) => entry.id === 'explorer') ?? shown[index + 1] ?? shown[index - 1]
     if (activeTab === item.id && neighbour) {
       appStoreActions.setRightSidebarTab(neighbour.id)
     }
@@ -178,10 +179,14 @@ export function RightSidebarMoreMenuContent({
           </div>
         )
       })}
-      {builtInItems.length > 0 || pluginItems.length > 0 ? <DropdownMenuSeparator /> : null}
-      <DropdownMenuItem onSelect={() => appStoreActions.openPluginsPage()}>
-        {t('passero.rightSidebar.managePlugins', 'Manage plugins…')}
-      </DropdownMenuItem>
+      {canManagePlugins() ? (
+        <>
+          {builtInItems.length > 0 || pluginItems.length > 0 ? <DropdownMenuSeparator /> : null}
+          <DropdownMenuItem onSelect={() => appStoreActions.openPluginsPage()}>
+            {t('passero.rightSidebar.managePlugins', 'Manage plugins…')}
+          </DropdownMenuItem>
+        </>
+      ) : null}
     </DropdownMenuContent>
   )
 }
