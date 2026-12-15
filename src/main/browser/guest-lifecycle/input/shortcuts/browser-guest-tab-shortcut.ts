@@ -37,7 +37,8 @@ export function matchesGuestTabShortcut(
         keybindingMatchesAction(definition.id, input, platform, keybindings)
     ) ||
     // Passero: New chat is a renderer shortcut, so a focused page hands it back the same way.
-    keybindingMatchesAction('chat.new', input, platform, keybindings)
+    keybindingMatchesAction('chat.new', input, platform, keybindings) ||
+    keybindingMatchesAction('bottomPanel.toggle', input, platform, keybindings)
   )
 }
 

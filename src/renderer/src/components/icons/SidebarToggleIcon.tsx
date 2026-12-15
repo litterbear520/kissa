@@ -1,4 +1,5 @@
 import type React from 'react'
+import { PanelRight } from 'lucide-react'
 
 export function SidebarToggleIcon({
   side,
@@ -9,6 +10,9 @@ export function SidebarToggleIcon({
   size?: number
   className?: string
 }): React.JSX.Element {
+  if (side === 'right') {
+    return <PanelRight size={size} aria-hidden className={className} />
+  }
   return (
     <svg
       width={size}

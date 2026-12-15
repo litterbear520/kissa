@@ -28,6 +28,8 @@ const STATIC_TITLE_COPY = {
   'worktree.navigateDown': () =>
     translate('keybindings.title.worktreeNavigateDown', 'Next worktree'),
   'chat.new': () => translate('keybindings.title.chatNew', 'New chat'),
+  'bottomPanel.toggle': () =>
+    translate('keybindings.title.bottomPanelToggle', 'Toggle bottom panel'),
   'workspace.create': () => translate('keybindings.title.workspaceCreate', 'Create worktree'),
   'workspace.rename': () => translate('keybindings.title.workspaceRename', 'Rename worktree'),
   'workspace.delete': () => translate('keybindings.title.1d2c86248c', 'Delete workspace'),

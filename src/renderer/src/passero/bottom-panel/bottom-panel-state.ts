@@ -1,0 +1,256 @@
+import { create } from 'zustand'
+import { useAppStore } from '@/store'
+import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
+import { sendEmptyGroupCreated } from '@/runtime/workspace-layout/commands/empty-group-layout-owner'
+import { setGroupRatioThroughLayoutOwner } from '@/runtime/workspace-layout/commands/tab-group-layout-owner-commands'
+import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
+import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
+import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
+import { requestActiveTerminalPaneSplit } from '@/components/tab-bar/pane-actions/request-active-terminal-pane-split'
+import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
+import { MIN_SPLIT_RATIO } from '@/components/pane-resize/pane-split-drag-ratio'
+import { emptySplitGroup } from '@/store/slices/tabs/tabs-group-actions'
+import { bottomDockOf, layoutGroupIds, type BottomDock } from './bottom-panel-layout'
+
+/** Per workspace: the group the panel was opened with, and whether it shows. */
+type PanelRecord = { groupId: string; open: boolean }
+
+type BottomPanelState = {
+  panels: Record<string, PanelRecord>
+  /** The main area's share of the height a new panel opens with: the last height dragged. */
+  ratio: number
+  maximized: string | null
+}
+
+const PANELS_KEY = 'passero.bottomPanel.panels'
+const RATIO_KEY = 'passero.bottomPanel.ratio'
+const DEFAULT_RATIO = 2 / 3
+
+function readJson(key: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+function writeJson(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {}
+}
+
+function readPanels(): Record<string, PanelRecord> {
+  const saved = readJson(PANELS_KEY)
+  const panels: Record<string, PanelRecord> = {}
+  if (saved && typeof saved === 'object') {
+    for (const [worktreeId, record] of Object.entries(saved)) {
+      if (typeof record?.groupId === 'string' && typeof record.open === 'boolean') {
+        panels[worktreeId] = { groupId: record.groupId, open: record.open }
+      }
+    }
+  }
+  return panels
+}
+
+function readRatio(): number {
+  const saved = readJson(RATIO_KEY)
+  return typeof saved === 'number' && saved >= MIN_SPLIT_RATIO && saved <= 1 - MIN_SPLIT_RATIO
+    ? saved
+    : DEFAULT_RATIO
+}
+
+export const useBottomPanelStore = create<BottomPanelState>()(() => ({
+  panels: readPanels(),
+  ratio: readRatio(),
+  maximized: null
+}))
+
+function setPanel(worktreeId: string, record: PanelRecord): void {
+  const panels = { ...useBottomPanelStore.getState().panels, [worktreeId]: record }
+  writeJson(PANELS_KEY, panels)
+  useBottomPanelStore.setState((state) => ({
+    panels,
+    maximized: state.maximized === worktreeId && !record.open ? null : state.maximized
+  }))
+}
+
+function dockOf(worktreeId: string): BottomDock | null {
+  return bottomDockOf(
+    useAppStore.getState().layoutByWorktree[worktreeId],
+    useBottomPanelStore.getState().panels[worktreeId]?.groupId
+  )
+}
+
+/** Groups whose panes must not show: a closed panel's, or the main area's under a maximized one. */
+export function hiddenGroupIdsKey(
+  worktreeId: string,
+  dock: BottomDock | null,
+  state: BottomPanelState
+): string {
+  if (!dock) {
+    return ''
+  }
+  if (!state.panels[worktreeId]?.open) {
+    return layoutGroupIds(dock.panel).join(' ')
+  }
+  return state.maximized === worktreeId ? layoutGroupIds(dock.main).join(' ') : ''
+}
+
+export function rememberPanelRatio(worktreeId: string, ratio: number): void {
+  setGroupRatioThroughLayoutOwner(worktreeId, '', ratio)
+  writeJson(RATIO_KEY, ratio)
+  useBottomPanelStore.setState({ ratio })
+}
+
+function focusGroupSurface(worktreeId: string, groupId: string): void {
+  const state = useAppStore.getState()
+  state.focusGroup(worktreeId, groupId)
+  const group = state.groupsByWorktree[worktreeId]?.find((entry) => entry.id === groupId)
+  const tab = state.unifiedTabsByWorktree[worktreeId]?.find(
+    (entry) => entry.id === group?.activeTabId
+  )
+  if (tab?.contentType === 'terminal') {
+    focusTerminalTabSurface(tab.entityId)
+  } else if (tab) {
+    requestNativeChatComposerFocus(tab.id, { onlyIfFocusUnclaimed: true })
+  }
+}
+
+function activePanelGroupId(worktreeId: string, dock: BottomDock): string {
+  const active = useAppStore.getState().activeGroupIdByWorktree[worktreeId]
+  const ids = layoutGroupIds(dock.panel)
+  return active && ids.includes(active) ? active : ids[0]!
+}
+
+// Draws the new empty group as the root split's `side` child, then has main place it the same way.
+function insertRootGroup(
+  worktreeId: string,
+  groupId: string,
+  side: 'first' | 'second',
+  fallbackRootGroupId: string
+): void {
+  useAppStore.setState((current) => {
+    const root = current.layoutByWorktree[worktreeId] ?? {
+      type: 'leaf' as const,
+      groupId: fallbackRootGroupId
+    }
+    const added = { type: 'leaf' as const, groupId }
+    return {
+      groupsByWorktree: {
+        ...current.groupsByWorktree,
+        [worktreeId]: [
+          ...(current.groupsByWorktree[worktreeId] ?? []),
+          emptySplitGroup(worktreeId, groupId)
+        ]
+      },
+      layoutByWorktree: {
+        ...current.layoutByWorktree,
+        [worktreeId]: {
+          type: 'split',
+          direction: 'vertical',
+          first: side === 'first' ? added : root,
+          second: side === 'first' ? root : added,
+          ratio: 0.5
+        }
+      },
+      ...(side === 'second'
+        ? { activeGroupIdByWorktree: { ...current.activeGroupIdByWorktree, [worktreeId]: groupId } }
+        : {})
+    }
+  })
+  sendEmptyGroupCreated(useAppStore.getState(), worktreeId, groupId)
+  setGroupRatioThroughLayoutOwner(worktreeId, '', useBottomPanelStore.getState().ratio)
+}
+
+function createPanel(worktreeId: string): void {
+  const rootGroupId = useAppStore.getState().ensureWorktreeRootGroup(worktreeId)
+  const groupId = createNonSecureContextUuid()
+  insertRootGroup(worktreeId, groupId, 'second', rootGroupId)
+  setPanel(worktreeId, { groupId, open: true })
+  void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, groupId)
+}
+
+/** Puts an empty main area back above a panel left as the whole layout. The id is fixed so two windows racing to
+ * do it name one group, and main refuses the second. */
+export function restoreMainArea(worktreeId: string, panelGroupId: string): void {
+  const groupId = `${panelGroupId}-main`
+  if (useAppStore.getState().groupsByWorktree[worktreeId]?.some((group) => group.id === groupId)) {
+    return
+  }
+  insertRootGroup(worktreeId, groupId, 'first', panelGroupId)
+}
+
+export function openBottomPanel(worktreeId: string): void {
+  const dock = dockOf(worktreeId)
+  if (!dock) {
+    createPanel(worktreeId)
+    return
+  }
+  const groupId = activePanelGroupId(worktreeId, dock)
+  setPanel(worktreeId, { groupId, open: true })
+  focusGroupSurface(worktreeId, groupId)
+}
+
+export function closeBottomPanel(worktreeId: string): void {
+  const dock = dockOf(worktreeId)
+  const record = useBottomPanelStore.getState().panels[worktreeId]
+  if (!dock || !record) {
+    return
+  }
+  setPanel(worktreeId, { ...record, open: false })
+  const active = useAppStore.getState().activeGroupIdByWorktree[worktreeId]
+  if (!active || layoutGroupIds(dock.panel).includes(active)) {
+    focusGroupSurface(worktreeId, layoutGroupIds(dock.main)[0]!)
+  }
+}
+
+export function toggleBottomPanel(worktreeId: string): void {
+  if (dockOf(worktreeId) && useBottomPanelStore.getState().panels[worktreeId]?.open) {
+    closeBottomPanel(worktreeId)
+  } else {
+    openBottomPanel(worktreeId)
+  }
+}
+
+export function toggleBottomPanelMaximized(worktreeId: string): void {
+  const maximized = useBottomPanelStore.getState().maximized === worktreeId
+  useBottomPanelStore.setState({ maximized: maximized ? null : worktreeId })
+}
+
+function activePanelTab(worktreeId: string) {
+  const dock = dockOf(worktreeId)
+  if (!dock) {
+    return null
+  }
+  const state = useAppStore.getState()
+  const groupId = activePanelGroupId(worktreeId, dock)
+  const activeTabId = state.groupsByWorktree[worktreeId]?.find(
+    (group) => group.id === groupId
+  )?.activeTabId
+  return {
+    groupId,
+    tab: state.unifiedTabsByWorktree[worktreeId]?.find((tab) => tab.id === activeTabId) ?? null
+  }
+}
+
+export function newBottomPanelTerminal(worktreeId: string): void {
+  const active = activePanelTab(worktreeId)
+  if (active) {
+    void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, active.groupId)
+  }
+}
+
+export function splitBottomPanelTerminal(worktreeId: string): void {
+  const tab = activePanelTab(worktreeId)?.tab
+  if (tab?.contentType === 'terminal') {
+    requestActiveTerminalPaneSplit({ tabId: tab.entityId, direction: 'vertical' })
+  }
+}
+
+export function killBottomPanelTerminal(worktreeId: string): void {
+  const tab = activePanelTab(worktreeId)?.tab
+  if (tab?.contentType === 'terminal') {
+    closeTerminalTab(tab.entityId, { reason: 'user' })
+  }
+}

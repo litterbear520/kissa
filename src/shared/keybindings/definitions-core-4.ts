@@ -262,5 +262,16 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+N']),
     allowInTerminal: true,
     runsInChatPrompt: true
+  },
+  {
+    id: 'bottomPanel.toggle',
+    title: 'Toggle bottom panel',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'global', 'terminal', 'bottom', 'panel', 'toggle'],
+    // Ctrl on macOS too, as in VS Code and Cursor.
+    defaultBindings: platformBindings(['Ctrl+Backquote']),
+    allowInTerminal: true,
+    runsInChatPrompt: true
   }
 ]
