@@ -56,6 +56,7 @@ function readCount(file: string): number {
 
 test('bottom panel opens with Ctrl+`, keeps its program running while closed, and keeps its height across a restart @golden', async (// oxlint-disable-next-line no-empty-pattern -- Owns its app launches through a restart session.
 {}, testInfo) => {
+  // Launches the app twice, with a program running in the panel between the launches.
   test.setTimeout(180_000)
   const T = { timeout: 30_000 }
   const repoPath = createSeededTestRepo({ publishPath: false })
