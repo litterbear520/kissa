@@ -5,7 +5,10 @@ import {
 } from '@/components/right-sidebar/activity-bar/activity-bar-arrangement'
 
 export function arrangeBotPageTabs(shownIds: readonly string[], saved: string[]): string[] {
-  return arrangeActivityItems(shownIds.map((id) => ({ id })), saved).map((item) => item.id)
+  return arrangeActivityItems(
+    shownIds.map((id) => ({ id })),
+    saved
+  ).map((item) => item.id)
 }
 
 export function moveBotPageTab(

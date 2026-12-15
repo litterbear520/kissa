@@ -38,7 +38,10 @@ export function BotPageTabStrip({
       hidden: s.activityBarHidden
     }))
   )
-  const ids = arrangeBotPageTabs(items.map((item) => item.id), botOrder)
+  const ids = arrangeBotPageTabs(
+    items.map((item) => item.id),
+    botOrder
+  )
   const ordered = ids.flatMap((id) => items.find((item) => item.id === id) ?? [])
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
   const move = (fromId: string, toId: string | undefined): void => {
