@@ -185,7 +185,7 @@ export function NewChatComposer({
     const nextAgent = nextMode.kind === 'cli' ? nextMode.agent : (nextPick?.agent ?? chatAgent)
     const text = mode.kind === 'terminal' ? command : readPrompt(entry)
     if (nextMode.kind === 'terminal') {
-      setCommand(() => text)
+      setCommand(text)
     } else {
       const next = promptEntry(nextAgent, rows, filesWorktreeId, executionHostId)
       const moves = agentLaunchPromptScopeKey(next) !== agentLaunchPromptScopeKey(entry)
@@ -204,22 +204,23 @@ export function NewChatComposer({
     onModeChange(nextMode)
   }
 
-  const startLaunch = async (request: NewChatLaunch): Promise<boolean> => {
+  const startLaunch = (request: NewChatLaunch): Promise<boolean> => {
     if (sendDisabled || startingRef.current) {
-      return false
+      return Promise.resolve(false)
     }
     startingRef.current = true
     setStarting(true)
-    try {
-      const launched = await launch(request)
-      if (launched) {
-        forgetGreetingDraft(draftKey)
-      }
-      return launched
-    } finally {
-      startingRef.current = false
-      setStarting(false)
-    }
+    return Promise.resolve(launch(request))
+      .then((launched) => {
+        if (launched) {
+          forgetGreetingDraft(draftKey)
+        }
+        return launched
+      })
+      .finally(() => {
+        startingRef.current = false
+        setStarting(false)
+      })
   }
 
   const launchAgent = (prompt: string): Promise<boolean> =>
@@ -241,7 +242,7 @@ export function NewChatComposer({
       const sent = command.trim()
       void startLaunch({ kind: 'terminal', command: sent }).then((launched) => {
         if (launched) {
-          setCommand((current) => (current.trim() === sent ? '' : current))
+          setCommand('')
         }
       })
       return
@@ -293,10 +294,7 @@ export function NewChatComposer({
             value={command}
             rows={3}
             placeholder={placeholder}
-            onChange={(event) => {
-              const next = event.target.value
-              setCommand(() => next)
-            }}
+            onChange={(event) => setCommand(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault()

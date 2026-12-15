@@ -13,18 +13,15 @@ export function useGreetingDraft<K extends keyof GreetingDraft>(
   key: string | undefined,
   field: K,
   initial: GreetingDraft[K]
-): [GreetingDraft[K], (next: (current: GreetingDraft[K]) => GreetingDraft[K]) => void] {
+): [GreetingDraft[K], (next: GreetingDraft[K]) => void] {
   const [value, setValue] = useState<GreetingDraft[K]>(
     () => (key !== undefined ? drafts.get(key)?.[field] : undefined) ?? initial
   )
-  const update = (next: (current: GreetingDraft[K]) => GreetingDraft[K]): void => {
-    setValue((current) => {
-      const kept = next(current)
-      if (key !== undefined) {
-        drafts.set(key, { ...drafts.get(key), [field]: kept })
-      }
-      return kept
-    })
+  const update = (next: GreetingDraft[K]): void => {
+    if (key !== undefined) {
+      drafts.set(key, { ...drafts.get(key), [field]: next })
+    }
+    setValue(next)
   }
   return [value, update]
 }

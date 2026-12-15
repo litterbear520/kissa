@@ -67,11 +67,17 @@ describe('notifyPasseroWorkspaceCreated', () => {
 })
 
 describe('launchWhenCreated', () => {
-  const settled = async (launch: Promise<boolean>): Promise<boolean | 'waiting'> =>
-    Promise.race([
-      launch,
-      new Promise<'waiting'>((resolve) => setTimeout(() => resolve('waiting'), 20))
-    ])
+  // Where the launch stands once pending promise jobs have run.
+  async function settled(launch: Promise<boolean>): Promise<boolean | 'waiting'> {
+    let result: boolean | 'waiting' = 'waiting'
+    void launch.then((launched) => {
+      result = launched
+    })
+    for (let job = 0; job < 10; job++) {
+      await Promise.resolve()
+    }
+    return result
+  }
 
   function finishCreation(creationId: string, worktreeId: string): void {
     useAppStore.setState((state) => {

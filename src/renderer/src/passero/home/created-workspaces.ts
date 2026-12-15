@@ -1,5 +1,6 @@
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { withRepoHostOwnership } from '@/store/slices/worktrees/listing/worktree-host-ownership'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -37,7 +38,7 @@ export function launchWhenCreated(
   return new Promise((resolve) => {
     const repoId = useAppStore.getState().pendingWorktreeCreations[creationId]?.request.repoId
     const workspaceIds = (state: AppState): string[] =>
-      (repoId ? (state.worktreesByRepo[repoId] ?? []) : []).map((worktree) => worktree.id)
+      (repoId ? (selectWorktreesByRepo(state)[repoId] ?? []) : []).map((worktree) => worktree.id)
     const before = new Set(workspaceIds(useAppStore.getState()))
     let stop = (): void => {}
     const finish = (launched: boolean | Promise<boolean>): void => {

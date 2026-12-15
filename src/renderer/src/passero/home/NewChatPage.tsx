@@ -247,9 +247,9 @@ export function NewChatSurface({
   const choices: DraftChoices = {
     draftKey,
     mode,
-    onModeChange: (next) => setMode(() => next),
+    onModeChange: setMode,
     pick,
-    onPickChange: (next) => setPick(() => next),
+    onPickChange: setPick,
     placeChips
   }
 

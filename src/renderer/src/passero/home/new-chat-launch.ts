@@ -6,7 +6,7 @@ import { captureNativeChatComposerFocusIntent } from '@/components/native-chat/c
 import { createNewTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-create'
 import { resolveTerminalWorktreeRoute } from '@/lib/workspace/ownership/terminal-worktree-route'
 import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment'
-import { createWebRuntimeSessionTerminal } from '@/runtime/hosted-terminals/creation/web-runtime-terminal-creation'
+import { createWebRuntimeSessionTerminalOnHost } from '@/runtime/hosted-terminals/creation/web-runtime-terminal-creation'
 import { agentLaunchPromptOwnership } from '@/lib/agent-session/launch/prompt/new-agent-prompt-outcome'
 import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
 import { showClientCreationActionError } from '@/lib/workspace/creation/surface-policy/client-creation-action-error'
@@ -89,16 +89,21 @@ function toStart(launch: NewChatLaunch): NewChatStart {
       }
 }
 
-// createNewTerminalTab hides a paired host's failure notice from a caller that waits; the greeting waits and wants it.
-async function startTerminal(worktreeId: string, command: string): Promise<boolean> {
+// createNewTerminalTab hides a paired host's failure notice from a caller that waits, and always selects the workspace.
+async function startTerminal(
+  worktreeId: string,
+  command: string,
+  activate: boolean
+): Promise<boolean> {
   const route = resolveTerminalWorktreeRoute(useAppStore.getState(), worktreeId)
   if (route && isWebRuntimeSessionActive(route.runtimeEnvironmentId)) {
-    const outcome = await createWebRuntimeSessionTerminal(
+    const outcome = await createWebRuntimeSessionTerminalOnHost(
       {
         worktreeId,
         environmentId: route.runtimeEnvironmentId,
         ...(command ? { command } : {}),
-        activate: true
+        activate,
+        selectWorktree: activate
       },
       { userAct: true }
     ).catch(() => null)
@@ -123,7 +128,7 @@ export async function startNewChatHere(
   }
   const { worktreeId } = workspace
   if (start.kind === 'terminal') {
-    return startTerminal(worktreeId, start.command)
+    return startTerminal(worktreeId, start.command, activate)
   }
   if (start.kind !== 'agent') {
     await runPlusActionInOpenWorkspace(worktreeId, start.kind)
