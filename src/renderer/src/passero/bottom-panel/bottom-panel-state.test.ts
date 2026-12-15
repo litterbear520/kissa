@@ -244,3 +244,44 @@ it('puts the main area back above a closed panel left as the whole layout, keepi
   expect(useAppStore.getState().activeGroupIdByWorktree[WT]).not.toBe(panelGroupId)
   expect(groupsAndTabs()[panelGroupId]).toHaveLength(1)
 })
+
+it.each([
+  ['one main group', false],
+  ['a main area split side by side', true]
+])(
+  'draws the main area in the same place through every frame of the first open, with %s',
+  async (_name, splitMain) => {
+    useAppStore.getState().createTab(WT)
+    await main!.settle()
+    if (splitMain) {
+      const left = useAppStore.getState().activeGroupIdByWorktree[WT]!
+      const right = useAppStore.getState().createEmptySplitGroup(WT, left, 'right')!
+      useAppStore.getState().createTab(WT, right)
+      await main!.settle()
+    }
+    const mainArea = useAppStore.getState().layoutByWorktree[WT]!
+    // What BottomDockedSplitTree draws in the main area's place, read once writes in a row settle (React renders
+    // no sooner); a different tree there remounts every page in it.
+    const drawn: unknown[] = []
+    let queued = false
+    const note = (): void => {
+      if (queued) {
+        return
+      }
+      queued = true
+      queueMicrotask(() => {
+        queued = false
+        const current = dock()
+        drawn.push(current ? current.main : useAppStore.getState().layoutByWorktree[WT])
+      })
+    }
+    const stopApp = useAppStore.subscribe(note)
+    const stopPanel = useBottomPanelStore.subscribe(note)
+    toggleBottomPanel(WT)
+    await main!.settle()
+    stopApp()
+    stopPanel()
+    expect(dock()?.main).toEqual(mainArea)
+    expect(drawn.filter((node) => JSON.stringify(node) !== JSON.stringify(mainArea))).toEqual([])
+  }
+)
