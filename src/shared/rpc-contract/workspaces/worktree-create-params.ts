@@ -133,6 +133,7 @@ export const WorktreeCreate = lazyZodSchema(() =>
         })
         .optional(),
       setupOnly: z.boolean().optional(),
+      callerProvidesSurface: z.boolean().optional(),
       setupDecision: z
         .unknown()
         .transform((v) =>

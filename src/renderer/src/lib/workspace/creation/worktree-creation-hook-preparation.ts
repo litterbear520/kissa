@@ -101,11 +101,16 @@ export async function prepareWorktreeCreationHooks(
 export function setupCreateArgs(
   request: Pick<
     WorktreeCreationRequest,
-    'setupOnly' | 'ephemeralVmRecipe' | keyof ApprovedSetupHashes
+    'setupOnly' | 'callerProvidesSurface' | 'ephemeralVmRecipe' | keyof ApprovedSetupHashes
   >
-): { setupOnly?: boolean; hookTrustContext?: 'vm' } & ApprovedSetupHashes {
+): {
+  setupOnly?: boolean
+  callerProvidesSurface?: boolean
+  hookTrustContext?: 'vm'
+} & ApprovedSetupHashes {
   return {
     setupOnly: request.setupOnly,
+    ...(request.callerProvidesSurface ? { callerProvidesSurface: true } : {}),
     ...pickApprovedSetupHashes(request),
     ...(request.ephemeralVmRecipe ? { hookTrustContext: 'vm' as const } : {})
   }

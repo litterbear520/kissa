@@ -27,6 +27,7 @@ import {
 } from '@/components/native-chat/drafts/native-chat-composer-draft-store'
 import { promptTextContent } from '@/components/native-chat/composer/editor/native-chat-prompt-document-text'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
+import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import {
   agentPickerEntriesFromRows,
   type AgentPickerEntry
@@ -38,7 +39,10 @@ import {
 import { listAgentMenuRows } from '../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { TUI_AGENT_CONFIG } from '../../../../shared/agent-launch/catalog/tui-agent-config'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import {
+  parseExecutionHostId,
+  type ExecutionHostId
+} from '../../../../shared/execution-host/execution-host'
 import type { AgentPick, NewChatLaunch, NewChatPlusAction } from './new-chat-launch'
 
 export type NewChatMode = { kind: 'chat' } | { kind: 'cli'; agent: TuiAgent } | { kind: 'terminal' }
@@ -149,6 +153,11 @@ export function NewChatComposer({
   const entry = useMemo(
     () => promptEntry(agent, rows, filesWorktreeId, executionHostId),
     [agent, rows, filesWorktreeId, executionHostId]
+  )
+  const attachNeedsSession = useAppStore(
+    (state) =>
+      runtimeEnvironmentIdOrLocalUnlessTwin(state, entry.worktreeId) !== null ||
+      parseExecutionHostId(executionHostId)?.kind === 'runtime'
   )
   const composerRef = useRef<NativeChatComposerHandle>(null)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -282,7 +291,7 @@ export function NewChatComposer({
           <PasseroPlusMenu
             variant="ghost-muted"
             side="bottom"
-            attachDisabled={mode.kind === 'terminal'}
+            attachDisabled={mode.kind === 'terminal' || attachNeedsSession}
             onAttach={() =>
               cardRef.current
                 ?.querySelector<HTMLButtonElement>('[data-composer-actions] button')
