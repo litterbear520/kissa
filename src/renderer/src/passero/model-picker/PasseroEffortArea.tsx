@@ -176,7 +176,10 @@ function EffortLevels({
           ariaLabel={descriptor ? nativeChatSessionOptionLabel(descriptor, say) : say('effort')}
           emptyReason={reason ?? say('noEffortLevels')}
           labelSizers={[]}
-          unsetLabel={unset ? name(unset) : undefined}
+          unsetLabel={
+            unset ? name(unset) : !agentDefault && stops.length ? say('notSet') : undefined
+          }
+          unsetText={agentDefault ? title : undefined}
           disabled={off}
           dimmed={modeOn}
           className="[&>span:first-child]:hidden"
