@@ -22,6 +22,7 @@ import {
   isTabWindow,
   useCurrentWindowProjectClaim
 } from '@/lib/workspace/ownership/window-ownership-client'
+import { RecentSessions } from '@/passero/sessions/RecentSessions'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
 import SetupScriptPromptCard from './setup-script-prompts/SetupScriptPromptCard'
 import { SidebarUpdatePillGate } from './updates/SidebarUpdatePillGate'
@@ -367,6 +368,7 @@ function Sidebar({
                         <SidebarNav projectScoped={false} />
                       )}
                       {sections}
+                      {sidebarBody === 'agents' ? null : <RecentSessions />}
                     </>
                   )}
                 </SidebarContentViewport>

@@ -6,6 +6,7 @@
 @import './terminal.css';
 @import './text-shimmer.css';
 @import '../../../shared/styles/scrollbar-sleek.css';
+@import '../passero/theme/passero-dark.css';
 
 @font-face {
   font-family: 'Geist';

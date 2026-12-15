@@ -16617,7 +16617,6 @@
             "0314901467": "源代码控制",
             "8bc2bbc3a0": "资源管理器",
             "9fffaf17c1": "切换右侧边栏 ({{value0}})",
-            "aiVaultSessionHistory": "智能体",
             "folderWorkspaces": "已附加的工作树",
             "parentPrChecks": "PR 检查",
             "creatingWorkspace": "工作区就绪后可用"
@@ -27430,7 +27429,7 @@
       "remoteServers": "Orca 远程服务器",
       "showMore": "再显示 {{count}} 个",
       "showFewer": "收起",
-      "openInSidebar": "在侧边栏中打开",
+      "openInSidebar": "打开全部会话",
       "openInSidebarCopy": "输入你记得的内容，或询问智能体：“查找我们修复登录超时问题的那个会话”",
       "open": "打开",
       "enableOnAll": "在所有电脑上启用",
@@ -35298,6 +35297,24 @@
       "hostStopped": "{{host}} 已停止。请在 {{machine}} 上启动它以使用这些转发。",
       "hostAsleep": "{{host}} 已休眠。唤醒后，这些转发将恢复正常：在其上打开终端即可唤醒。",
       "hostNeedsUpdate": "需要先在 {{machine}} 上更新 {{host}}，这些转发才能正常工作。"
+    }
+  },
+  "passero": {
+    "sidebar": {
+      "newSession": "新会话",
+      "newChat": "新对话",
+      "newWorkspaceEllipsis": "新工作区…",
+      "recent": "最近",
+      "viewAll": "查看全部"
+    },
+    "sessions": {
+      "title": "全部会话",
+      "active": "进行中",
+      "archived": "已归档",
+      "allAgents": "全部 agent",
+      "sortBy": "排序方式",
+      "noGrouping": "不分组",
+      "resume": "恢复"
     }
   }
 }

@@ -30,6 +30,8 @@ import {
 export type AiVaultSubagentResumeActions = {
   getState: (session: AiVaultSession) => AiVaultSessionResumeState
   onResume: (session: AiVaultSession, worktreeId: string) => void
+  /** Passero's All sessions page shows the workspace once the log opens. */
+  onOpenLog?: (session: AiVaultSession) => void
 }
 
 function isIndependentlyResumableSubagent(session: AiVaultSession): boolean {
@@ -248,7 +250,11 @@ function SubagentSessionLine({
             title={t('auto.components.right.sidebar.AiVaultSessionSubagents.viewLog', 'View Log')}
             onClick={(event) => {
               event.stopPropagation()
-              void openAiVaultSessionLogInOrca(session)
+              if (resume?.onOpenLog) {
+                resume.onOpenLog(session)
+              } else {
+                void openAiVaultSessionLogInOrca(session)
+              }
             }}
             className="shrink-0 text-muted-foreground"
           >

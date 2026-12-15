@@ -17508,7 +17508,6 @@
             "0314901467": "Contrôle de code source",
             "8bc2bbc3a0": "Explorateur",
             "9fffaf17c1": "Basculer la barre latérale droite ({{value0}})",
-            "aiVaultSessionHistory": "Agents",
             "folderWorkspaces": "Worktrees attachés",
             "parentPrChecks": "Vérifications de la PR",
             "creatingWorkspace": "Disponible quand l'espace de travail sera prêt"
@@ -27926,7 +27925,7 @@
       "remoteServers": "Serveurs distants Orca",
       "showMore": "Afficher {{count}} plus",
       "showFewer": "Afficher moins",
-      "openInSidebar": "Ouvrir dans la barre latérale",
+      "openInSidebar": "Ouvrir toutes les sessions",
       "openInSidebarCopy": "Tapez ce dont vous vous souvenez ou demandez à un agent : « recherchez la session où nous avons corrigé le délai d'expiration de la connexion ».",
       "open": "Ouvrir",
       "enableOnAll": "Activer partout"

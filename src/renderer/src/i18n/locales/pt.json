@@ -1290,7 +1290,7 @@
       "remoteServers": "Servidores remotos do Orca",
       "showMore": "Mostrar mais {{count}}",
       "showFewer": "Mostrar menos",
-      "openInSidebar": "Abrir na barra lateral",
+      "openInSidebar": "Abrir todas as sessões",
       "openInSidebarCopy": "Digite o que você lembra, ou peça a um agente: “encontre a sessão em que corrigimos o timeout de login.”",
       "open": "Abrir",
       "enableOnAll": "Ativar em todos os computadores",
@@ -14487,7 +14487,6 @@
             "0314901467": "Controle de Código-Fonte",
             "8bc2bbc3a0": "Explorador",
             "9fffaf17c1": "Alternar barra lateral direita ({{value0}})",
-            "aiVaultSessionHistory": "Agentes",
             "folderWorkspaces": "Worktrees anexadas",
             "parentPrChecks": "Verificações de PR",
             "creatingWorkspace": "Disponível quando o espaço de trabalho estiver pronto"

@@ -17667,7 +17667,6 @@
             "0314901467": "原始碼控制",
             "8bc2bbc3a0": "檔案總管",
             "9fffaf17c1": "切換右側邊欄 ({{value0}})",
-            "aiVaultSessionHistory": "代理程式",
             "folderWorkspaces": "已附加的工作樹",
             "parentPrChecks": "PR 檢查",
             "creatingWorkspace": "工作區就緒後即可使用"
@@ -27492,7 +27491,7 @@
       "remoteServers": "Orca 遠端伺服器",
       "showMore": "顯示另外 {{count}} 個",
       "showFewer": "顯示較少",
-      "openInSidebar": "在側邊欄開啟",
+      "openInSidebar": "打開全部會話",
       "openInSidebarCopy": "輸入你記得的內容，或請代理程式「找出我們修正登入逾時的那個工作階段」。",
       "open": "開啟",
       "enableOnAll": "在所有電腦上啟用"
@@ -35298,6 +35297,24 @@
       "hostStopped": "{{host}} 已停止。請在 {{machine}} 上啟動它以使用這些轉送。",
       "hostAsleep": "{{host}} 已休眠。喚醒後，這些轉送將恢復正常：在其上開啟終端機即可喚醒。",
       "hostNeedsUpdate": "需要先在 {{machine}} 上更新 {{host}}，這些轉送才能正常運作。"
+    }
+  },
+  "passero": {
+    "sidebar": {
+      "newSession": "新會話",
+      "newChat": "新對話",
+      "newWorkspaceEllipsis": "新工作區…",
+      "recent": "最近",
+      "viewAll": "查看全部"
+    },
+    "sessions": {
+      "title": "全部會話",
+      "active": "進行中",
+      "archived": "已封存",
+      "allAgents": "全部 agent",
+      "sortBy": "排序方式",
+      "noGrouping": "不分組",
+      "resume": "恢復"
     }
   }
 }

@@ -70,7 +70,8 @@ export function RepoHeaderProjectActionsMenuContent({
   actions,
   resolvedWindowEntries,
   align = 'end',
-  sideOffset = 6
+  sideOffset = 6,
+  leadingItems
 }: {
   repo: Repo
   hostRepos?: ReadonlyMap<string, Repo>
@@ -80,6 +81,7 @@ export function RepoHeaderProjectActionsMenuContent({
   resolvedWindowEntries: readonly ResolvedProjectWindowEntry[] | null
   align?: 'start' | 'end'
   sideOffset?: number
+  leadingItems?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -95,6 +97,7 @@ export function RepoHeaderProjectActionsMenuContent({
       onClick={stopRepoHeaderMenuEvent}
       onKeyDown={stopRepoHeaderMenuEvent}
     >
+      {leadingItems}
       <DropdownMenuItem onSelect={() => actions.onOpenRepoSettings(repo.id)}>
         <SlidersHorizontal className="size-3.5" />
         {t('auto.components.sidebar.WorktreeList.2cdffbc728', 'Project Settings')}

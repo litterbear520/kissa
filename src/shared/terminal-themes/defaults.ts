@@ -4,13 +4,13 @@ export const DEFAULT_TERMINAL_THEMES: TerminalThemeMap = {
   // Most colors come from Ghostty. Orca raises dark selection contrast because Ghostty's
   // original #3e4451 blends into Codex-style gray instruction blocks.
   'Ghostty Default Style Dark': {
-    background: '#282c34',
+    background: '#1e1e1e',
     foreground: '#ffffff',
     cursor: '#ffffff',
-    cursorAccent: '#282c34',
+    cursorAccent: '#1e1e1e',
     selectionBackground: '#5a7898',
     selectionForeground: '#ffffff',
-    black: '#1d1f21',
+    black: '#000000',
     red: '#cc6666',
     green: '#b5bd68',
     yellow: '#f0c674',

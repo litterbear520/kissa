@@ -16617,7 +16617,6 @@
             "0314901467": "소스 제어",
             "8bc2bbc3a0": "탐색기",
             "9fffaf17c1": "오른쪽 사이드바 표시/숨기기({{value0}})",
-            "aiVaultSessionHistory": "에이전트",
             "folderWorkspaces": "연결된 워크트리",
             "parentPrChecks": "PR 체크",
             "creatingWorkspace": "워크스페이스가 준비되면 사용할 수 있습니다"
@@ -27431,7 +27430,7 @@
       "remoteServers": "Orca 원격 서버",
       "showMore": "{{count}}개 더 보기",
       "showFewer": "간략히 표시",
-      "openInSidebar": "사이드바에서 열기",
+      "openInSidebar": "모든 세션 열기",
       "openInSidebarCopy": "기억나는 내용을 입력하거나 에이전트에게 \"로그인 시간 초과 문제를 해결한 세션을 찾아주세요\"라고 물어보세요.",
       "open": "열기",
       "enableOnAll": "모든 컴퓨터에서 켜기"

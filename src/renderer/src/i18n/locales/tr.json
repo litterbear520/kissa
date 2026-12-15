@@ -17667,7 +17667,6 @@
             "0314901467": "Kaynak Kontrolü",
             "8bc2bbc3a0": "Gezgin",
             "9fffaf17c1": "Sağ kenar çubuğunu aç/kapat ({{value0}})",
-            "aiVaultSessionHistory": "Ajanlar",
             "folderWorkspaces": "Eklenmiş worktree'ler",
             "parentPrChecks": "PR Kontrolleri",
             "creatingWorkspace": "Çalışma alanı hazır olduğunda kullanılabilir"
@@ -27491,7 +27490,7 @@
       "remoteServers": "Orca uzak sunucuları",
       "showMore": "{{count}} tane daha göster",
       "showFewer": "Daha az göster",
-      "openInSidebar": "Kenar çubuğunda aç",
+      "openInSidebar": "Tüm oturumları aç",
       "openInSidebarCopy": "Hatırladığınızı yazın veya bir ajana sorun: “giriş zaman aşımını düzelttiğimiz oturumu bul.”",
       "open": "Aç",
       "enableOnAll": "Her yerde etkinleştir",

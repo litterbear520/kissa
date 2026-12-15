@@ -1,0 +1,19 @@
+[data-contextual-tour-target='sidebar-navigation']
+  > :is(button, div):not([aria-current='page']):not(:has([aria-current='page'])),
+[data-contextual-tour-target='sidebar-navigation'] > div > button:not([aria-current='page']) {
+  color: var(--worktree-sidebar-foreground);
+}
+
+[data-contextual-tour-target='sidebar-navigation'] svg.opacity-30 {
+  opacity: 0.6;
+}
+
+[data-passero-session-waiting] {
+  background: var(--passero-session-waiting, var(--color-amber-500));
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--passero-session-waiting, var(--color-amber-500)) 16%, transparent);
+}
+
+[data-passero-session-done] {
+  color: var(--passero-session-done, var(--muted-foreground));
+}

@@ -17681,7 +17681,6 @@
             "0314901467": "Source Control",
             "8bc2bbc3a0": "Explorer",
             "9fffaf17c1": "Toggle right sidebar ({{value0}})",
-            "aiVaultSessionHistory": "Agents",
             "folderWorkspaces": "Attached worktrees",
             "parentPrChecks": "PR Checks",
             "creatingWorkspace": "Available when the workspace is ready"
@@ -27515,7 +27514,7 @@
       "remoteServers": "Orca remote servers",
       "showMore": "Show {{count}} more",
       "showFewer": "Show fewer",
-      "openInSidebar": "Open in the sidebar",
+      "openInSidebar": "Open All sessions",
       "openInSidebarCopy": "Type what you remember, or ask an agent: “find the session where we fixed the login timeout.”",
       "open": "Open",
       "enableOnAll": "Enable everywhere"
@@ -35326,6 +35325,24 @@
       "hostStopped": "{{host}} is stopped. Start it on {{machine}} to use these forwards.",
       "hostAsleep": "{{host}} is asleep. These forwards work again once it's woken: open a terminal on it to wake it.",
       "hostNeedsUpdate": "{{host}} needs an update on {{machine}} before these forwards work."
+    }
+  },
+  "passero": {
+    "sidebar": {
+      "newSession": "New session",
+      "newChat": "New chat",
+      "newWorkspaceEllipsis": "New workspace…",
+      "recent": "Recent",
+      "viewAll": "View all"
+    },
+    "sessions": {
+      "title": "All sessions",
+      "active": "Active",
+      "archived": "Archived",
+      "allAgents": "All agents",
+      "sortBy": "Sort by",
+      "noGrouping": "No grouping",
+      "resume": "Resume"
     }
   }
 }

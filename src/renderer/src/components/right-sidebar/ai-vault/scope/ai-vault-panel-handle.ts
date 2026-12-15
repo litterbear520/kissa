@@ -1,16 +1,24 @@
-import { useImperativeHandle, type ReactNode, type Ref, type RefObject } from 'react'
+import {
+  useImperativeHandle,
+  type ComponentType,
+  type ReactNode,
+  type Ref,
+  type RefObject
+} from 'react'
 import type {
   AiVaultAgent,
   AiVaultScope
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import type { AiVaultPanelWorkspace } from './ai-vault-panel-workspace'
 import type { AiVaultResumeHere } from '../session-actions/ai-vault-session-resume-here'
+import type { AiVaultPanelHeaderProps } from '../panel/AiVaultPanelHeader'
 
 export type AiVaultPanelHandle = {
   /** Focuses the search box, first switching scope when one is given. */
   focusSearch: (scope?: AiVaultScope) => void
   /** Clears a non-empty search; false when there was nothing to clear. */
   clearSearch: () => boolean
+  setScope: (scope: AiVaultScope) => void
 }
 
 export type AiVaultPanelProps = {
@@ -26,6 +34,9 @@ export type AiVaultPanelProps = {
   onSessionOpened?: () => void
   /** Set in `/resume`: picking a row resumes it in that chat, and rows offer no other action. */
   resumeHere?: AiVaultResumeHere
+  Header?: ComponentType<AiVaultPanelHeaderProps>
+  workspaceStatus?: 'active' | 'archived'
+  sessionsPage?: { ungrouped: boolean }
 }
 
 export function useAiVaultPanelHandle(
@@ -51,7 +62,8 @@ export function useAiVaultPanelHandle(
       clearSearch: () => {
         setQuery('')
         return query !== ''
-      }
+      },
+      setScope: changeScope
     }),
     [changeScope, query, searchInputRef, setQuery]
   )
