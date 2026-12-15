@@ -35384,7 +35384,8 @@
       "killTerminal": "删除终端",
       "maximize": "最大化",
       "restore": "还原",
-      "close": "关闭（{{shortcut}}）"
+      "close": "关闭（{{shortcut}}）",
+      "closePlain": "关闭"
     }
   }
 }

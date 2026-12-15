@@ -35384,7 +35384,8 @@
       "killTerminal": "刪除終端機",
       "maximize": "最大化",
       "restore": "還原",
-      "close": "關閉（{{shortcut}}）"
+      "close": "關閉（{{shortcut}}）",
+      "closePlain": "關閉"
     }
   }
 }

@@ -65,8 +65,17 @@ export const useBottomPanelStore = create<BottomPanelState>()(() => ({
   maximized: null
 }))
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === PANELS_KEY || event.key === RATIO_KEY) {
+      useBottomPanelStore.setState({ panels: readPanels(), ratio: readRatio() })
+    }
+  })
+}
+
 function setPanel(worktreeId: string, record: PanelRecord): void {
-  const panels = { ...useBottomPanelStore.getState().panels, [worktreeId]: record }
+  // Other windows write the same key; start from what they saved.
+  const panels = { ...readPanels(), [worktreeId]: record }
   writeJson(PANELS_KEY, panels)
   useBottomPanelStore.setState((state) => ({
     panels,
@@ -93,7 +102,7 @@ export function hiddenGroupIdsKey(
   if (!state.panels[worktreeId]?.open) {
     return layoutGroupIds(dock.panel).join(' ')
   }
-  return state.maximized === worktreeId ? layoutGroupIds(dock.main).join(' ') : ''
+  return state.maximized === worktreeId && dock.main ? layoutGroupIds(dock.main).join(' ') : ''
 }
 
 export function rememberPanelRatio(worktreeId: string, ratio: number): void {
@@ -165,6 +174,9 @@ function placeRootGroup(
 function createPanel(worktreeId: string): void {
   placeRootGroup(worktreeId, createNonSecureContextUuid(), 'down', (groupId) => {
     setPanel(worktreeId, { groupId, open: true })
+    useBottomPanelStore.setState((state) => ({
+      maximized: state.maximized === worktreeId ? null : state.maximized
+    }))
     useAppStore.getState().focusGroup(worktreeId, groupId)
     rememberPanelRatio(worktreeId, useBottomPanelStore.getState().ratio)
     void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, groupId)
@@ -207,14 +219,6 @@ export function restoreMainArea(worktreeId: string, panelGroupId: string): void 
 
 export function openBottomPanel(worktreeId: string): void {
   const dock = dockOf(worktreeId)
-  const record = useBottomPanelStore.getState().panels[worktreeId]
-  const layout = useAppStore.getState().layoutByWorktree[worktreeId]
-  if (!dock && record && layout && layoutGroupIds(layout).includes(record.groupId)) {
-    // The panel's group is the whole layout until main gives the main area back.
-    setPanel(worktreeId, { ...record, open: true })
-    restoreMainArea(worktreeId, record.groupId)
-    return
-  }
   if (!dock) {
     createPanel(worktreeId)
     return
@@ -232,7 +236,7 @@ export function closeBottomPanel(worktreeId: string): void {
   }
   setPanel(worktreeId, { ...record, open: false })
   const active = useAppStore.getState().activeGroupIdByWorktree[worktreeId]
-  if (!active || layoutGroupIds(dock.panel).includes(active)) {
+  if (dock.main && (!active || layoutGroupIds(dock.panel).includes(active))) {
     focusGroupSurface(worktreeId, layoutGroupIds(dock.main)[0]!)
   }
 }

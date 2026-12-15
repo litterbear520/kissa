@@ -67,22 +67,25 @@ export function BottomDockedSplitTree(props: TreeProps): React.JSX.Element {
   const { layout, worktreeId, isWorktreeActive } = props
   const record = useBottomPanelStore((state) => state.panels[worktreeId])
   const maximized = useBottomPanelStore((state) => state.maximized === worktreeId)
+  const storedRatio = useBottomPanelStore((state) => state.ratio)
   const dock = useMemo(() => bottomDockOf(layout, record?.groupId), [layout, record?.groupId])
   useMainAreaKept(worktreeId, layout, dock, record?.groupId, isWorktreeActive)
   if (!dock || !record) {
     return <TabGroupSplitNodeTree {...props} />
   }
-  const showMain = !(record.open && maximized)
+  const ratio = dock.ratio ?? storedRatio
+  const { open } = record
+  const showsSeam = open && !maximized && dock.main !== null
+  // Hidden parts stay mounted at no height, so every pane overlay finds its group's body and draws nothing.
+  const mainFlex = !open ? '1 1 0%' : maximized ? '0 0 var(--app-header-height)' : `${ratio} 1 0%`
+  const panelFlex = !open ? '0 0 0%' : maximized ? '1 1 0%' : `${1 - ratio} 1 0%`
   return (
     <div
       className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden"
       data-passero-bottom-dock=""
     >
-      {showMain ? (
-        <div
-          className="flex min-w-0 min-h-0 overflow-hidden"
-          style={{ flex: record.open ? `${dock.ratio} 1 0%` : '1 1 0%' }}
-        >
+      <div className="flex min-w-0 min-h-0 overflow-hidden" style={{ flex: mainFlex }}>
+        {dock.main ? (
           <TabGroupSplitNodeTree
             {...props}
             layout={dock.main}
@@ -90,35 +93,35 @@ export function BottomDockedSplitTree(props: TreeProps): React.JSX.Element {
             // A lone main group still shows the new chat page when it empties.
             hasSplitGroups={dock.main.type === 'split'}
           />
-        </div>
-      ) : null}
-      {record.open && showMain ? (
+        ) : null}
+      </div>
+      {showsSeam ? (
         <ResizeHandle
           direction="vertical"
-          ratio={dock.ratio}
+          ratio={ratio}
           gutter
           layoutKey={dock.panel}
           onResizeStart={() => appStoreActions.recordFeatureInteraction('terminal-panes')}
-          onRatioChange={(ratio) => rememberPanelRatio(worktreeId, ratio)}
+          onRatioChange={(next) => rememberPanelRatio(worktreeId, next)}
         />
       ) : null}
-      {record.open ? (
-        <div
-          // The panel's own buttons stand in for the strip's new-tab menu and pane actions.
-          className="relative flex min-w-0 min-h-0 overflow-hidden [&_[data-contextual-tour-target=tab-create-menu]]:hidden [&_[data-pane-actions-menu-trigger]]:hidden"
-          style={{ flex: showMain ? `${1 - dock.ratio} 1 0%` : '1 1 0%' }}
-          data-passero-bottom-panel=""
-        >
-          <TabGroupSplitNodeTree
-            {...props}
-            layout={dock.panel}
-            nodePath="second"
-            hasSplitGroups
-            reservedTopRightWidth={BOTTOM_PANEL_CONTROLS_WIDTH}
-          />
-          <BottomPanelControls worktreeId={worktreeId} maximized={maximized} />
-        </div>
-      ) : null}
+      <div
+        // The panel's own buttons stand in for the strip's new-tab menu and pane actions.
+        className="relative flex min-w-0 min-h-0 overflow-hidden [&_[data-contextual-tour-target=tab-create-menu]]:hidden [&_[data-pane-actions-menu-trigger]]:hidden"
+        style={{ flex: panelFlex }}
+        inert={!open}
+        aria-hidden={!open}
+        data-passero-bottom-panel={open ? '' : 'closed'}
+      >
+        <TabGroupSplitNodeTree
+          {...props}
+          layout={dock.panel}
+          nodePath={dock.main ? 'second' : ''}
+          hasSplitGroups
+          reservedTopRightWidth={BOTTOM_PANEL_CONTROLS_WIDTH}
+        />
+        {open ? <BottomPanelControls worktreeId={worktreeId} maximized={maximized} /> : null}
+      </div>
     </div>
   )
 }

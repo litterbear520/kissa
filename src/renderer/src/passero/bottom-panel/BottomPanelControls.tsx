@@ -90,9 +90,11 @@ export function BottomPanelControls({
         {maximized ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
       </ControlButton>
       <ControlButton
-        label={t('passero.bottomPanel.close', 'Close ({{shortcut}})', {
-          shortcut: toggleShortcut
-        })}
+        label={
+          toggleShortcut
+            ? t('passero.bottomPanel.close', 'Close ({{shortcut}})', { shortcut: toggleShortcut })
+            : t('passero.bottomPanel.closePlain', 'Close')
+        }
         onClick={() => closeBottomPanel(worktreeId)}
       >
         <X className="size-3.5" />

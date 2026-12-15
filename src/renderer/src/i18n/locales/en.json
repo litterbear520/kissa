@@ -35412,7 +35412,8 @@
       "killTerminal": "Delete terminal",
       "maximize": "Maximize",
       "restore": "Restore",
-      "close": "Close ({{shortcut}})"
+      "close": "Close ({{shortcut}})",
+      "closePlain": "Close"
     }
   }
 }

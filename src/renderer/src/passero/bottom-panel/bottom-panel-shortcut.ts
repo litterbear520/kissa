@@ -5,6 +5,7 @@ import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 import { isTabWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { keybindingMatchesAction } from '../../../../shared/keybindings/matching'
+import { isBotPage } from '@/components/bots/bot-workspace'
 import { toggleBottomPanel } from './bottom-panel-state'
 
 /** The workspace whose main area this window shows, if any. */
@@ -13,6 +14,7 @@ export function shownWorkspaceId(): string | null {
   return state.activeView === 'terminal' &&
     state.activeWorktreeId !== null &&
     !selectWorktreeCreationSurfaceShown(state) &&
+    !isBotPage(state.activeWorktreeId) &&
     !isTabWindow()
     ? state.activeWorktreeId
     : null
