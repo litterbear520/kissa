@@ -157,7 +157,7 @@ export function useAppChromeLayout() {
     appRailWidth
   ])
 
-  const showTitlebarAppName = showTitlebarAppNameSetting !== false
+  const showTitlebarAppName = showTitlebarAppNameSetting === true
   const effectiveCollapsedSidebarHeaderWidth = Math.max(
     0,
     collapsedSidebarHeaderWidth - appRailWidth

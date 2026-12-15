@@ -160,7 +160,7 @@ export function buildDefaultSettings(args: {
     sourceControlGroupOrder: DEFAULT_SOURCE_CONTROL_GROUP_ORDER,
     sourceControlCompareAgainstUpstream: false,
     prAutoRefresh: 'default',
-    showTitlebarAppName: true,
+    showTitlebarAppName: false,
     linuxTilingWindowMode: false,
     showTasksButton: true,
     showAutomationsButton: true,

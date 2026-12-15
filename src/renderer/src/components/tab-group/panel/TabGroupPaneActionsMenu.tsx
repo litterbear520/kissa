@@ -157,7 +157,7 @@ export function TabGroupPaneActionsMenu({
                 onClick={(event) => {
                   event.stopPropagation()
                 }}
-                className="my-auto flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="my-auto flex h-pill w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <Ellipsis className="size-4" />
               </button>

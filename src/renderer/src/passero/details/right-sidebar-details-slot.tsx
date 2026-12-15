@@ -13,6 +13,18 @@ const DetailsPanel = lazy(() =>
   import('./DetailsPanel').then((module) => ({ default: module.DetailsPanel }))
 )
 
+const SLOT_BUTTON_PX = 28
+const SLOT_GAP_PX = 4
+const TAB_STRIP_END_PADDING_PX = 6
+
+function SlotButtonRow({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <div className="flex items-center gap-1 [&>.sidebar-toggle]:size-7 [&>.sidebar-toggle]:rounded-md! [&>.sidebar-toggle]:p-0!">
+      {children}
+    </div>
+  )
+}
+
 export function RightSidebarSlotButtons({
   toggle
 }: {
@@ -23,10 +35,10 @@ export function RightSidebarSlotButtons({
     return null
   }
   return (
-    <>
+    <SlotButtonRow>
       {workspaceShown ? <DetailsButton /> : null}
       {toggle}
-    </>
+    </SlotButtonRow>
   )
 }
 
@@ -43,7 +55,10 @@ export function RightSidebarSlotToggle({
       return
     }
     const root = document.documentElement.style
-    root.setProperty('--passero-details-button-width', '32px')
+    root.setProperty(
+      '--passero-details-button-width',
+      `${SLOT_BUTTON_PX + SLOT_GAP_PX - TAB_STRIP_END_PADDING_PX}px`
+    )
     return () => {
       root.removeProperty('--passero-details-button-width')
     }
@@ -52,10 +67,10 @@ export function RightSidebarSlotToggle({
     return null
   }
   return (
-    <>
+    <SlotButtonRow>
       {workspaceShown ? <DetailsButton /> : null}
       <RightSidebarToggle />
-    </>
+    </SlotButtonRow>
   )
 }
 

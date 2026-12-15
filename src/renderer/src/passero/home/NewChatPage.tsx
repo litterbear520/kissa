@@ -40,6 +40,7 @@ import {
   type NewChatLaunch,
   type NewChatPlusAction
 } from './new-chat-launch'
+import { usePlusAvailability } from '@/passero/composer/use-plus-availability'
 import { NewChatComposer, type NewChatMode } from './NewChatComposer'
 import { LocationChip, NewWorkspaceHostChip, ProjectChip, WorkspaceHostChip } from './NewChatChips'
 
@@ -76,6 +77,7 @@ function WorkspaceDraft({
   const { worktreeId, hostId } = workspace
   const detectionTarget = useAgentDetectionTargetForWorktree(worktreeId)
   const model = useNewTabAgentMenuRows(worktreeId, true, detectionTarget)
+  const plus = usePlusAvailability(worktreeId)
   return (
     <NewChatComposer
       model={model}
@@ -97,7 +99,7 @@ function WorkspaceDraft({
           ? launchInWorkspace(workspace, repoId, { kind: 'terminal', command: '' })
           : runPlusAction(workspace, action))
       }
-      plusDisabled={{ browser: false, changes: false }}
+      plusDisabled={{ browser: plus.browserDisabled, changes: plus.changesDisabled }}
     />
   )
 }

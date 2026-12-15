@@ -1,5 +1,6 @@
 import { openNativeChatAccountUsageModal } from '@/components/native-chat/usage/native-chat-account-usage-modal'
 import { useNativeChatMcpTray } from '@/components/native-chat/mcp/use-native-chat-mcp-tray'
+import { useMcpOpensDetails } from '@/passero/composer/use-mcp-opens-details'
 import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
 import { AGENT_SESSION_MCP_RUNTIME_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { useMemo, type Dispatch, type SetStateAction } from 'react'
@@ -135,7 +136,10 @@ export function useNativeChatStructuredComposerTransport(args: {
   const managesMcp =
     hostAgent?.capabilities.mcpServers === true &&
     (props.target.kind === 'local' || remoteManagesMcp)
-  const mcpTray = useNativeChatMcpTray(props.sessionId, props.isVisible)
+  const mcpTray = useMcpOpensDetails(
+    useNativeChatMcpTray(props.sessionId, props.isVisible),
+    worktreeId
+  )
   const { fork, sideChat } = forks
   // Turned off while one shows: the read restarts without asking, and this hides what it held.
   const showsPromptSuggestions = useAppStore((state) =>

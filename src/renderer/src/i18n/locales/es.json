@@ -22760,8 +22760,7 @@
           "subtitle": "Este terminal no está ejecutando un agente de código reconocido."
         },
         "empty": {
-          "title": "Iniciar un chat con {{value0}}",
-          "subtitle": "Pídale a {{value0}} que inspeccione el código, explique el resultado o realice un cambio."
+          "title": "Iniciar un chat con {{value0}}"
         }
       },
       "stop": "Detener el agente",
