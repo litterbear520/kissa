@@ -107,48 +107,63 @@ function hiddenGroupIds(): string[] {
   return key ? key.split(' ') : []
 }
 
-async function openFirstPanel(): Promise<{ mainGroupId: string; panelGroupId: string }> {
+async function openFirstPanel(
+  splitMain = false
+): Promise<{ mainGroupIds: string[]; panelGroupId: string }> {
   useAppStore.getState().createTab(WT)
   await main!.settle()
-  const mainGroupId = useAppStore.getState().activeGroupIdByWorktree[WT]!
+  const firstGroupId = useAppStore.getState().activeGroupIdByWorktree[WT]!
+  if (splitMain) {
+    const rightGroupId = useAppStore
+      .getState()
+      .createEmptySplitGroup(WT, firstGroupId, 'right', { activate: true })!
+    useAppStore.getState().createTab(WT, rightGroupId)
+    await main!.settle()
+  }
+  const mainGroupIds = layoutGroupIds(useAppStore.getState().layoutByWorktree[WT]!)
   toggleBottomPanel(WT)
   await main!.settle()
   const panelGroupId = useBottomPanelStore.getState().panels[WT]!.groupIds[0]!
-  expect(dock()).toMatchObject({
-    main: { type: 'leaf', groupId: mainGroupId },
-    panel: { type: 'leaf', groupId: panelGroupId }
-  })
+  expect(dock()?.panel).toEqual({ type: 'leaf', groupId: panelGroupId })
+  expect(layoutGroupIds(dock()!.main!)).toEqual(mainGroupIds)
   expect(groupsAndTabs()[panelGroupId]).toHaveLength(1)
-  return { mainGroupId, panelGroupId }
+  return { mainGroupIds, panelGroupId }
 }
 
-it('keeps every tab group and tab through open, close, maximize and restore, hiding without closing', async () => {
-  const { mainGroupId, panelGroupId } = await openFirstPanel()
-  const before = groupsAndTabs()
-  const steps: [string, () => void, { open: boolean; hidden: string[] }][] = [
-    ['close', () => toggleBottomPanel(WT), { open: false, hidden: [panelGroupId] }],
-    ['open', () => toggleBottomPanel(WT), { open: true, hidden: [] }],
-    ['maximize', () => toggleBottomPanelMaximized(WT), { open: true, hidden: [mainGroupId] }],
-    ['close maximized', () => closeBottomPanel(WT), { open: false, hidden: [panelGroupId] }],
-    ['open again', () => openBottomPanel(WT), { open: true, hidden: [] }],
-    ['maximize', () => toggleBottomPanelMaximized(WT), { open: true, hidden: [mainGroupId] }],
-    ['restore', () => toggleBottomPanelMaximized(WT), { open: true, hidden: [] }]
-  ]
-  for (const [name, act, expected] of steps) {
-    act()
-    await main!.settle()
-    expect({ name, groups: groupsAndTabs() }).toEqual({ name, groups: before })
-    expect({ name, dock: dock() }).toMatchObject({
-      name,
-      dock: { main: { groupId: mainGroupId }, panel: { groupId: panelGroupId } }
-    })
-    expect({
-      name,
-      open: useBottomPanelStore.getState().panels[WT]?.open,
-      hidden: hiddenGroupIds()
-    }).toEqual({ name, ...expected })
+it.each([
+  ['one main group', false],
+  ['a main area split side by side', true]
+])(
+  'keeps every tab group and tab through open, close, maximize and restore, hiding without closing, with %s',
+  async (_name, splitMain) => {
+    const { mainGroupIds, panelGroupId } = await openFirstPanel(splitMain)
+    const before = groupsAndTabs()
+    const steps: [string, () => void, { open: boolean; hidden: string[] }][] = [
+      ['close', () => toggleBottomPanel(WT), { open: false, hidden: [panelGroupId] }],
+      ['open', () => toggleBottomPanel(WT), { open: true, hidden: [] }],
+      ['maximize', () => toggleBottomPanelMaximized(WT), { open: true, hidden: mainGroupIds }],
+      ['close maximized', () => closeBottomPanel(WT), { open: false, hidden: [panelGroupId] }],
+      ['open again', () => openBottomPanel(WT), { open: true, hidden: [] }],
+      ['maximize', () => toggleBottomPanelMaximized(WT), { open: true, hidden: mainGroupIds }],
+      ['restore', () => toggleBottomPanelMaximized(WT), { open: true, hidden: [] }]
+    ]
+    for (const [name, act, expected] of steps) {
+      act()
+      await main!.settle()
+      expect({ name, groups: groupsAndTabs() }).toEqual({ name, groups: before })
+      expect({ name, main: layoutGroupIds(dock()!.main!), panel: dock()!.panel }).toEqual({
+        name,
+        main: mainGroupIds,
+        panel: { type: 'leaf', groupId: panelGroupId }
+      })
+      expect({
+        name,
+        open: useBottomPanelStore.getState().panels[WT]?.open,
+        hidden: hiddenGroupIds()
+      }).toEqual({ name, ...expected })
+    }
   }
-})
+)
 
 it('opens a new panel unmaximized after the maximized panel lost its last group', async () => {
   const { panelGroupId } = await openFirstPanel()
