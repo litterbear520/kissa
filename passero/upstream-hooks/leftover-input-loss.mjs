@@ -28,5 +28,16 @@ export const HOOKS = [
     why: 'Passes selectWorktree: false on to launchAgentInWebHostTab, which focuses the new tab in its workspace without selecting the workspace.',
     onConflict:
       "Keep upstream's version, then pass args.selectWorktree === false through to the paired host's web launch."
+  },
+  {
+    file: 'src/renderer/src/components/agent/AgentLaunchPromptComposer.tsx',
+    contains: [
+      '  refusalToldByCaller?: boolean',
+      'launchRefused.current = refusalToldByCaller === true && !launched',
+      'reportComposerError(refused && text !== null ? null : text, detail)'
+    ],
+    why: "The greeting's launch refusals already show the host's reason in a toast and keep the text in the box; the composer then added its generic \"Can't send right now, wait for the current action to finish\" although nothing was running. With refusalToldByCaller (only the greeting passes it) the composer adds nothing after a refused launch; every other caller is unchanged.",
+    onConflict:
+      "Keep upstream's version, then add the optional refusalToldByCaller prop: when the launch it sends returns false, the next composer error report is replaced by a clear."
   }
 ]

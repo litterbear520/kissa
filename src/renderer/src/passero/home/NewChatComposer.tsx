@@ -315,6 +315,7 @@ export function NewChatComposer({
             disabled={blocked}
             placeholder={placeholder}
             onLaunch={launchAgent}
+            refusalToldByCaller
           />
         )}
         <div className="flex items-center gap-1 pt-1">

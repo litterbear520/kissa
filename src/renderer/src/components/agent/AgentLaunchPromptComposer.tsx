@@ -1,4 +1,4 @@
-import { useMemo, type Ref } from 'react'
+import { useMemo, useRef, type Ref } from 'react'
 import { useAppStore } from '@/store'
 import { formatNativeChatFileReference } from '../../../../shared/native-chat/input/composer/agent-image-paste'
 import { useTranslate } from '@/i18n/use-translate'
@@ -46,13 +46,16 @@ export function AgentLaunchPromptComposer({
   composerRef,
   disabled,
   placeholder,
-  onLaunch
+  onLaunch,
+  refusalToldByCaller
 }: {
   entry: AgentPickerEntry
   composerRef: Ref<NativeChatComposerHandle>
   disabled?: boolean
   placeholder?: string
   onLaunch: (prompt: string) => boolean | void | Promise<boolean>
+  /** The caller already told why a refused launch failed, so the composer adds no notice of its own. */
+  refusalToldByCaller?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const scopeKey = agentLaunchPromptScopeKey(entry)
@@ -61,6 +64,7 @@ export function AgentLaunchPromptComposer({
     runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)
   )
   const { composerError, reportComposerError } = useNativeChatComposerError(NO_COMMAND_CAUSES)
+  const launchRefused = useRef(false)
   const transport = useMemo(
     (): NativeChatStructuredComposerTransport => ({
       capturePresentation: () => () => true,
@@ -75,21 +79,29 @@ export function AgentLaunchPromptComposer({
               .join('\n')}`
           : text
         const result = onLaunch(prompt)
-        return result instanceof Promise ? result : result !== false
+        const answered = (launched: boolean): boolean => {
+          launchRefused.current = refusalToldByCaller === true && !launched
+          return launched
+        }
+        return result instanceof Promise ? result.then(answered) : answered(result !== false)
       },
       optionsSurface: NO_OPTIONS_SURFACE,
       optionSnapshot: [],
       // A launch carries text: an attached image goes by its path, as for agents without image input.
       acceptsImages: false,
       ...(worktreeId ? { worktreeId } : {}),
-      onError: reportComposerError,
+      onError: (text, detail) => {
+        const refused = launchRefused.current
+        launchRefused.current = false
+        reportComposerError(refused && text !== null ? null : text, detail)
+      },
       runtime: runtimeEnvironmentId ? 'remote' : 'local',
       sessionId: scopeKey,
       runtimeEnvironmentId,
       // A paired server holds no session for this prompt to upload a file into yet.
       ...(runtimeEnvironmentId ? { sessionPending: true } : {})
     }),
-    [onLaunch, reportComposerError, runtimeEnvironmentId, scopeKey, worktreeId]
+    [onLaunch, refusalToldByCaller, reportComposerError, runtimeEnvironmentId, scopeKey, worktreeId]
   )
   const notices = useMemo(
     (): NativeChatComposerNotice[] =>
