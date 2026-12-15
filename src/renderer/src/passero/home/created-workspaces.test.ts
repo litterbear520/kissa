@@ -94,17 +94,28 @@ describe('launchWhenCreated', () => {
     })
   }
 
+  function failCreation(creationId: string): void {
+    useAppStore.setState((state) => ({
+      pendingWorktreeCreations: {
+        ...state.pendingWorktreeCreations,
+        [creationId]: {
+          ...state.pendingWorktreeCreations[creationId]!,
+          status: 'error',
+          error: 'no disk'
+        }
+      }
+    }))
+  }
+
   it.each([
+    ['is cancelled', () => useAppStore.setState({ pendingWorktreeCreations: {} })],
     [
-      'fails',
-      () =>
-        useAppStore.setState((state) => ({
-          pendingWorktreeCreations: {
-            c: { ...state.pendingWorktreeCreations.c!, status: 'error', error: 'no disk' }
-          }
-        }))
-    ],
-    ['is cancelled', () => useAppStore.setState({ pendingWorktreeCreations: {} })]
+      'fails and is dismissed',
+      () => {
+        failCreation('c')
+        useAppStore.setState({ pendingWorktreeCreations: {} })
+      }
+    ]
   ])('gives the launch back when the creation %s, and never runs it later', async (_, end) => {
     addPending('c')
     const runs: string[] = []
@@ -114,6 +125,20 @@ describe('launchWhenCreated', () => {
     expect(await stateAfterPendingJobs(launch)).toBe(false)
     notifyPasseroWorkspaceCreated('c', { id: 'W' }, 'local', true)
     expect(runs).toEqual([])
+  })
+
+  it('runs the launch once when a failed creation is retried and succeeds', async () => {
+    addPending('c')
+    const runs: string[] = []
+    const launch = launchWhenCreated('c', async (workspace) => runs.push(workspace.worktreeId) > 0)
+    failCreation('c')
+    expect(await stateAfterPendingJobs(launch)).toBe('waiting')
+    addPending('c')
+    finishCreation('c', 'W')
+    notifyPasseroWorkspaceCreated('c', { id: 'W' }, 'local', true)
+    notifyPasseroWorkspaceCreated('c', { id: 'W' }, 'local', true)
+    expect(await stateAfterPendingJobs(launch)).toBe(true)
+    expect(runs).toEqual(['W'])
   })
 
   it('waits through a finished creation and resolves with what its launch did', async () => {
