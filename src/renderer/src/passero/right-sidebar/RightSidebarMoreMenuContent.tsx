@@ -178,7 +178,7 @@ export function RightSidebarMoreMenuContent({
           </div>
         )
       })}
-      <DropdownMenuSeparator />
+      {builtInItems.length > 0 || pluginItems.length > 0 ? <DropdownMenuSeparator /> : null}
       <DropdownMenuItem onSelect={() => appStoreActions.openPluginsPage()}>
         {t('passero.rightSidebar.managePlugins', 'Manage plugins…')}
       </DropdownMenuItem>

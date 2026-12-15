@@ -88,5 +88,15 @@ export const HOOKS = [
     why: "The right sidebar's changed-file count uses plural keys that i18next cannot rebuild from the call site default, so the runtime English catalog ships them.",
     onConflict:
       "Keep upstream's version, then run pnpm run sync:localization-runtime-catalog to add passero.rightSidebar.changedFiles_one and _other back."
+  },
+  {
+    file: 'src/renderer/src/components/right-sidebar/activity-bar/activity-bar-buttons.tsx',
+    contains: [
+      'countWhileOpen?: boolean',
+      '{item.count && (!active || item.countWhileOpen) && !showLabel ? ('
+    ],
+    why: 'Source Control keeps its changed-file count while it is open, as in the prototype; other tabs still hide their count while open.',
+    onConflict:
+      "Keep upstream's version, then add the optional countWhileOpen field to ActivityBarItem and let the icon tab's count badge show while active when countWhileOpen is set."
   }
 ]

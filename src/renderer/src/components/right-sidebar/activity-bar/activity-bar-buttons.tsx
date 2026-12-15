@@ -49,6 +49,8 @@ export type ActivityBarItem = {
   count?: number
   /** What the count means, for its label; "{{count}} new" when absent. */
   countLabel?: string
+  /** Keep the count on the tab while it is open. */
+  countWhileOpen?: boolean
   /** In the top bar, a pill with its icon, title and count (shown even while open), as on a bot's page. */
   labeledTab?: boolean
 }
@@ -298,7 +300,7 @@ export function ActivityBarButton({
         />
       )}
 
-      {item.count && !active && !showLabel ? (
+      {item.count && (!active || item.countWhileOpen) && !showLabel ? (
         <span
           aria-hidden="true"
           className={cn(

@@ -55,6 +55,7 @@ function presentItem(item: ActivityBarItem, changedFiles: number, t: Translate):
   return {
     ...presented,
     count: changedFiles,
+    countWhileOpen: true,
     countLabel: t('passero.rightSidebar.changedFiles', '{{count}} changed files', {
       count: changedFiles,
       defaultValue_one: '{{count}} changed file'
