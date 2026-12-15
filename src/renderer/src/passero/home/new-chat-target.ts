@@ -3,6 +3,7 @@ import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { passeroKeepsEmptyWorkspaces } from './empty-workspace-policy'
 
 export type NewChatTarget =
   | { kind: 'default' }
@@ -81,6 +82,15 @@ export function resolveNewChatPlace(state: PlaceState, target: NewChatTarget): N
 
 export function openNewChat(target: NewChatTarget): void {
   const state = useAppStore.getState()
+  if (!passeroKeepsEmptyWorkspaces()) {
+    // The web client has no new chat page yet, so its entries still open New workspace.
+    const repoId = target.kind === 'default' ? null : resolveNewChatPlace(state, target).repoId
+    state.openModal('new-workspace-composer', {
+      telemetrySource: 'sidebar',
+      ...(repoId ? { initialRepoId: repoId } : {})
+    })
+    return
+  }
   const repoId = target.kind === 'default' ? defaultRepoId(state) : null
   const resolved: NewChatTarget = repoId ? { kind: 'project', repoId } : target
   useNewChatRequest.setState((request) => ({ target: resolved, seq: request.seq + 1 }))

@@ -5,7 +5,7 @@ import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
-import { openWorkspaceCreationComposerWithTourHandoff } from '@/components/contextual-tours/workspace-creation-tour-handoff'
+import { openNewChat } from '@/passero/home/new-chat-target'
 import AiVaultPanel from '@/components/right-sidebar/ai-vault/panel/AiVaultPanel'
 import type { AiVaultPanelHandle } from '@/components/right-sidebar/ai-vault/scope/ai-vault-panel-handle'
 import { useAiVaultSearchFocusRequest } from '@/components/right-sidebar/ai-vault/search/use-ai-vault-search-focus-request'
@@ -56,7 +56,7 @@ export default function AllSessionsPage(): React.JSX.Element {
     [status, ungrouped]
   )
   const sessionsPage = useMemo(() => ({ ungrouped }), [ungrouped])
-  const [newSessionCombo] = useShortcutKeyComboDetails('workspace.create')
+  const [newSessionCombo] = useShortcutKeyComboDetails('chat.new')
   useAiVaultSearchFocusRequest(() => panelRef.current?.focusSearch('all'))
   useEffect(() => {
     if (!scopeChosen) {
@@ -75,7 +75,7 @@ export default function AllSessionsPage(): React.JSX.Element {
             type="button"
             variant="outline"
             size="sm"
-            onClick={openWorkspaceCreationComposerWithTourHandoff}
+            onClick={() => openNewChat({ kind: 'default' })}
           >
             <SquarePen className="size-3.5" />
             {t('passero.sidebar.newSession', 'New session')}

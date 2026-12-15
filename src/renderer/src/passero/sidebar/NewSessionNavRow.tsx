@@ -3,17 +3,17 @@ import { SquarePen } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
-import { openWorkspaceCreationComposerWithTourHandoff } from '@/components/contextual-tours/workspace-creation-tour-handoff'
 import { SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from '@/components/sidebar/chrome/sidebar-nav-controls'
+import { openNewChat } from '@/passero/home/new-chat-target'
 import './passero-sidebar.css'
 
 export function NewSessionNavRow(): React.JSX.Element {
   const t = useTranslate()
-  const combos = useShortcutKeyComboDetails('workspace.create')
+  const combos = useShortcutKeyComboDetails('chat.new')
   return (
     <button
       type="button"
-      onClick={openWorkspaceCreationComposerWithTourHandoff}
+      onClick={() => openNewChat({ kind: 'default' })}
       className="group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground transition-colors hover:bg-worktree-sidebar-foreground/8"
     >
       <SquarePen

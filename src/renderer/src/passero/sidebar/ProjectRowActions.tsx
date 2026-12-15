@@ -33,7 +33,7 @@ import {
   stopRepoHeaderKeyboardToggle
 } from '@/components/sidebar/worktree-list/rows/header-event-guards'
 import { ProjectFolderIcon } from './ProjectFolderIcon'
-import { findProjectChatWorkspace, startNewChatInWorkspace } from './new-chat-targets'
+import { openNewChat } from '@/passero/home/new-chat-target'
 import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -79,7 +79,7 @@ export const ProjectRowActions = React.memo(function ProjectRowActions(
             onClick={(event) => {
               event.preventDefault()
               event.stopPropagation()
-              startNewChat(props)
+              openNewChat({ kind: 'project', repoId: props.repo.id })
             }}
           >
             <SquarePen className="size-3.5" />
@@ -92,22 +92,6 @@ export const ProjectRowActions = React.memo(function ProjectRowActions(
     </>
   )
 })
-
-function startNewChat({
-  repo,
-  hostRepos,
-  actions,
-  pinHost,
-  hostLocalized
-}: Pick<Props, 'repo' | 'hostRepos' | 'actions' | 'pinHost' | 'hostLocalized'>): void {
-  const spansHosts = (hostRepos?.size ?? 0) > 1
-  const target = spansHosts ? null : findProjectChatWorkspace(repo)
-  if (target) {
-    void startNewChatInWorkspace(target.worktreeId, target.executionHostId)
-  } else {
-    actions.onCreateForRepo(repo, { pinHost, hostLocalized })
-  }
-}
 
 function ProjectMenu({
   repo,
@@ -152,9 +136,7 @@ function ProjectMenu({
         </div>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
-      <DropdownMenuItem
-        onSelect={() => startNewChat({ repo, hostRepos, actions, pinHost, hostLocalized })}
-      >
+      <DropdownMenuItem onSelect={() => openNewChat({ kind: 'project', repoId: repo.id })}>
         <SquarePen className="size-3.5" />
         {newChatLabel}
       </DropdownMenuItem>
