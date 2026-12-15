@@ -1,5 +1,10 @@
 import { beforeEach, expect, it } from 'vitest'
 import {
+  readNativeChatComposerDraft,
+  updateNativeChatComposerDraft
+} from '@/components/native-chat/drafts/native-chat-composer-draft-store'
+import {
+  moveUnsentPromptToScope,
   setGreetingDraftField,
   settleGreetingDraftLaunch,
   useDraftsAcrossRemounts
@@ -39,4 +44,16 @@ it('gives a refused command back with the box unlocked', () => {
     command: 'echo refused',
     launching: false
   })
+})
+
+it("carries only its own unsent prompt across targets, past another launcher's prompt", () => {
+  const prompt = (scope: string): string => readNativeChatComposerDraft(scope).text
+  const write = (scope: string, text: string): void =>
+    updateNativeChatComposerDraft(scope, { text }, 'immediate')
+  write('scope-a', 'mine')
+  write('scope-b', 'theirs')
+  moveUnsentPromptToScope('new-chat:1', 'scope-a')
+  moveUnsentPromptToScope('new-chat:1', 'scope-b')
+  moveUnsentPromptToScope('new-chat:1', 'scope-c')
+  expect([prompt('scope-a'), prompt('scope-b'), prompt('scope-c')]).toEqual(['', 'theirs', 'mine'])
 })

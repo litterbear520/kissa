@@ -35,9 +35,11 @@ export function launchWhenCreated(
 ): Promise<boolean> {
   return new Promise((resolve) => {
     const repoId = useAppStore.getState().pendingWorktreeCreations[creationId]?.request.repoId
-    const workspaceIds = (state: AppState): string[] =>
-      (repoId ? (selectWorktreesByRepo(state)[repoId] ?? []) : []).map((worktree) => worktree.id)
-    const before = new Set(workspaceIds(useAppStore.getState()))
+    const workspaceKeys = (state: AppState): string[] =>
+      (repoId ? (selectWorktreesByRepo(state)[repoId] ?? []) : []).map(
+        (worktree) => `${worktree.hostId ?? ''}:${worktree.id}`
+      )
+    const notOurs = new Set(workspaceKeys(useAppStore.getState()))
     let stop = (): void => {}
     const finish = (launched: boolean | Promise<boolean>): void => {
       stop()
@@ -46,8 +48,10 @@ export function launchWhenCreated(
     }
     const check = (state: AppState): void => {
       const entry = state.pendingWorktreeCreations[creationId]
-      const cancelled = !entry && workspaceIds(state).every((id) => before.has(id))
-      if (entry?.status === 'error' || cancelled) {
+      if (entry?.status === 'error') {
+        // A workspace that appears while this creation sits failed came from another creation.
+        workspaceKeys(state).forEach((key) => notOurs.add(key))
+      } else if (!entry && workspaceKeys(state).every((key) => notOurs.has(key))) {
         finish(false)
       }
     }

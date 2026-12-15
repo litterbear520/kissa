@@ -21,11 +21,7 @@ import {
 import { OpenAgentSettingsMenuItem } from '@/components/agent/launch-menu/OpenAgentSettingsMenuItem'
 import type { NewTabAgentMenuModel } from '@/components/agent/launch-menu/new-tab-agent-menu-model'
 import type { NativeChatComposerHandle } from '@/components/native-chat/composer/native-chat-composer-types'
-import {
-  readNativeChatComposerDraft,
-  updateNativeChatComposerDraft
-} from '@/components/native-chat/drafts/native-chat-composer-draft-store'
-import { promptTextContent } from '@/components/native-chat/composer/editor/native-chat-prompt-document-text'
+import { readNativeChatComposerDraft } from '@/components/native-chat/drafts/native-chat-composer-draft-store'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import {
@@ -44,7 +40,12 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import type { AgentPick, NewChatLaunch, NewChatPlusAction } from './new-chat-launch'
-import { settleGreetingDraftLaunch, useGreetingDraft } from './greeting-draft'
+import {
+  moveUnsentPromptToScope,
+  settleGreetingDraftLaunch,
+  useGreetingDraft,
+  writeLaunchPrompt
+} from './greeting-draft'
 
 export type NewChatMode = { kind: 'chat' } | { kind: 'cli'; agent: TuiAgent } | { kind: 'terminal' }
 
@@ -91,14 +92,6 @@ function promptEntry(
 
 function readPrompt(entry: AgentPickerEntry): string {
   return readNativeChatComposerDraft(agentLaunchPromptScopeKey(entry)).text
-}
-
-function writePrompt(entry: AgentPickerEntry, text: string): void {
-  updateNativeChatComposerDraft(
-    agentLaunchPromptScopeKey(entry),
-    { text, document: promptTextContent(text) },
-    'immediate'
-  )
 }
 
 const CHIP_ICON = 'size-3.5'
@@ -155,6 +148,11 @@ export function NewChatComposer({
     () => promptEntry(agent, rows, filesWorktreeId, executionHostId),
     [agent, rows, filesWorktreeId, executionHostId]
   )
+  const promptScope = agentLaunchPromptScopeKey(entry)
+  if (mode.kind !== 'terminal') {
+    // The upstream editor takes its document only when created, so the draft moves before the box renders.
+    moveUnsentPromptToScope(draftKey, promptScope)
+  }
   const attachNeedsSession = useAppStore(
     (state) =>
       runtimeEnvironmentIdOrLocalUnlessTwin(state, entry.worktreeId) !== null ||
@@ -185,16 +183,19 @@ export function NewChatComposer({
     const text = mode.kind === 'terminal' ? command : readPrompt(entry)
     if (nextMode.kind === 'terminal') {
       setCommand(text)
+      if (mode.kind !== 'terminal') {
+        writeLaunchPrompt(promptScope, '')
+      }
     } else {
       const next = promptEntry(nextAgent, rows, filesWorktreeId, executionHostId)
       const moves = agentLaunchPromptScopeKey(next) !== agentLaunchPromptScopeKey(entry)
       // Another launcher's unsent prompt for that agent is kept; this text then stays with its own.
       const carries = Boolean(text) && !readPrompt(next)
       if ((moves || mode.kind === 'terminal') && carries) {
-        writePrompt(next, text)
+        writeLaunchPrompt(agentLaunchPromptScopeKey(next), text)
       }
       if (moves && mode.kind !== 'terminal' && carries) {
-        writePrompt(entry, '')
+        writeLaunchPrompt(promptScope, '')
       }
     }
     if (nextPick) {
@@ -309,7 +310,7 @@ export function NewChatComposer({
           />
         ) : (
           <AgentLaunchPromptComposer
-            key={agentLaunchPromptScopeKey(entry)}
+            key={promptScope}
             entry={entry}
             composerRef={composerRef}
             disabled={blocked}
@@ -331,8 +332,8 @@ export function NewChatComposer({
             workspace={{
               run: runPlusAction,
               terminalDisabled: blocked,
-              browserDisabled: plusDisabled.browser,
-              changesDisabled: plusDisabled.changes
+              browserDisabled: plusDisabled.browser || blocked,
+              changesDisabled: plusDisabled.changes || blocked
             }}
           />
           <DropdownMenu modal={false}>
