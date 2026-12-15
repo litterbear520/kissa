@@ -9,6 +9,7 @@ import { HOOKS as recentAndHistory } from './upstream-hooks/recent-and-history.m
 import { HOOKS as greetingAndNewChat } from './upstream-hooks/greeting-and-new-chat.mjs'
 import { HOOKS as rightSidebar } from './upstream-hooks/right-sidebar.mjs'
 import { HOOKS as modelPicker } from './upstream-hooks/model-picker.mjs'
+import { HOOKS as composer } from './upstream-hooks/composer.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 
@@ -18,7 +19,8 @@ const HOOKS = [
   ...recentAndHistory,
   ...greetingAndNewChat,
   ...rightSidebar,
-  ...modelPicker
+  ...modelPicker,
+  ...composer
 ]
 
 for (const hook of HOOKS) {

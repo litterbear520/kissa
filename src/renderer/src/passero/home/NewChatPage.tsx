@@ -31,6 +31,7 @@ import {
   type NewChatLaunch,
   type NewChatPlusAction
 } from './new-chat-launch'
+import { usePlusAvailability } from '@/passero/composer/use-plus-availability'
 import { NewChatComposer, type NewChatMode } from './NewChatComposer'
 import { LocationChip, NewWorkspaceHostChip, ProjectChip, WorkspaceHostChip } from './NewChatChips'
 
@@ -69,6 +70,7 @@ function WorkspaceDraft({
     const repo = state.repos.find((candidate) => candidate.id === worktree?.repoId)
     return worktree?.hostId ?? (repo ? getRepoExecutionHostId(repo) : undefined)
   })
+  const plus = usePlusAvailability(worktreeId)
   return (
     <NewChatComposer
       model={model}
@@ -86,7 +88,7 @@ function WorkspaceDraft({
       }
       launch={(launch) => launchInWorkspace(worktreeId, launch)}
       onPlusAction={(action) => void runPlusAction(worktreeId, action)}
-      plusDisabled={{ browser: false, changes: false }}
+      plusDisabled={{ browser: plus.browserDisabled, changes: plus.changesDisabled }}
     />
   )
 }

@@ -23,6 +23,7 @@ import { NativeChatComposerPermissionPicker } from '../../session/options/contro
 import { NativeChatComposerGoalChip } from './NativeChatComposerGoalChip'
 import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButton'
 import { NativeChatAttachButton } from './NativeChatAttachButton'
+import { ChatPlusMenu } from '@/passero/composer/ChatPlusMenu'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
 import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
@@ -210,6 +211,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   )
 
   const attach = <NativeChatAttachButton disabled={attachDisabled} onAttach={onAttach} />
+  const plusMenu = <ChatPlusMenu attachDisabled={attachDisabled} onAttach={onAttach} />
   const dictation = (
     <NativeChatDictationButton
       disabled={dictationDisabled}
@@ -230,7 +232,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   }
 
   const left: NativeChatComposerControl[] = [
-    { id: 'attach', priority: 6, content: attach },
+    { id: 'attach', priority: 6, content: plusMenu },
     ...(roomReplies ? [{ id: 'room-replies', priority: 6, content: roomReplies }] : []),
     {
       id: 'permissions',

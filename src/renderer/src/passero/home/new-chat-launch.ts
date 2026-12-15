@@ -90,9 +90,16 @@ export async function launchInWorkspace(
 }
 
 export async function runPlusAction(worktreeId: string, action: NewChatPlusAction): Promise<void> {
-  if (!(await openWorkspace(worktreeId))) {
-    return
+  if (await openWorkspace(worktreeId)) {
+    await runPlusActionInOpenWorkspace(worktreeId, action)
   }
+}
+
+/** For a chat already on screen in its workspace: no activation, which would also reveal the workspace list. */
+export async function runPlusActionInOpenWorkspace(
+  worktreeId: string,
+  action: NewChatPlusAction
+): Promise<void> {
   const state = useAppStore.getState()
   if (action === 'terminal') {
     createNewTerminalTab(worktreeId)
