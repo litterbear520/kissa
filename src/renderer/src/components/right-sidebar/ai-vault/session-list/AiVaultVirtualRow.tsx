@@ -9,7 +9,7 @@ import type {
 import type { AiVaultResumeStartup } from '../../../../../../shared/ai-vault/resume/ai-vault-resume-startup'
 import { cn } from '@/lib/class-names'
 import { VaultGroupHeader } from '../panel/AiVaultPanelControls'
-import { VaultSessionRow } from './AiVaultSessionRow'
+import { SessionRowSwitch } from '@/passero/sessions/SessionRowSwitch'
 import type { AiVaultSessionGroup } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
 import type { AiVaultOriginalPaneTarget } from '../session-actions/ai-vault-original-pane'
 import {
@@ -224,7 +224,7 @@ export const AiVaultVirtualRow = memo(function AiVaultVirtualRow({
           onToggle={() => onToggleGroup(row.group.key)}
         />
       ) : (
-        <VaultSessionRow
+        <SessionRowSwitch
           session={row.session}
           searchHit={searchHit}
           sourceHostLabel={sourceHostLabel}

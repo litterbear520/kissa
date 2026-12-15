@@ -116,7 +116,8 @@ export const TopLevelViewSchema = lazyZodSchema(() =>
       // Bot templates was a view before it became a dialog; an older peer can still send it.
       'botTemplates',
       'artifacts',
-      'mobile'
+      'mobile',
+      'sessions'
     ])
     .transform((view) => (view === 'botTemplates' ? 'terminal' : view))
 )
@@ -191,6 +192,7 @@ export const UiUpdateFields = lazyZodSchema(() =>
       collapsedGroups: StringArray.optional(),
       uiZoomLevel: z.number().finite().optional(),
       editorFontZoomLevel: z.number().finite().optional(),
+      nativeChatFontSize: z.number().finite().optional(),
       worktreeCardProperties: WorktreeCardProperties.optional(),
       _worktreeCardModeDefaulted: z.boolean().optional(),
       showAgentModels: z.boolean().optional(),

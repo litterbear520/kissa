@@ -1,0 +1,88 @@
+export const HOOKS = [
+  {
+    file: 'src/renderer/src/assets/main.css',
+    contains: ["@import '../passero/theme/passero-dark.css';"],
+    why: "Loads the Passero dark palette (src/renderer/src/passero/theme/passero-dark.css) for every renderer entry and the component fixtures. Its :root.dark:not([data-plugin-app-theme]) selector outranks the .dark rules main.css declares after the import and steps aside under plugin and Match Terminal themes, so those paint over main.css's dark fallbacks exactly as in Orca.",
+    onConflict:
+      "Keep upstream's version, then put the import back right after the last @import of a stylesheet. If upstream adds a dark token that a Passero surface should paint, set it in passero-dark.css, not here."
+  },
+  {
+    file: 'src/renderer/src/app-shell/appearance/document-theme.ts',
+    contains: ["root.toggleAttribute?.('data-plugin-app-theme', true)"],
+    why: 'passero-dark.css steps aside under data-plugin-app-theme, so the plugin contrast check must read the built-in colors with that attribute on; otherwise it judges Passero colors while main.css colors paint.',
+    onConflict:
+      "Keep upstream's version, then turn data-plugin-app-theme on again right after paintPluginTokens clears the previous theme and before it reads the built-in colors."
+  },
+  {
+    file: 'src/shared/terminal-themes/defaults.ts',
+    contains: ["background: '#1e1e1e'", "cursorAccent: '#1e1e1e'", "black: '#000000'"],
+    why: "The default dark terminal sits on the same #1e1e1e as Passero's main area, so terminals and chat read as one surface.",
+    onConflict:
+      "Keep upstream's version of the Ghostty Default Style Dark palette, then set its background and cursorAccent back to #1e1e1e and its black to #000000, which stays visible on that background. If upstream renames or replaces the default dark theme, do the same to the new default."
+  },
+  {
+    file: 'src/main/runtime/client/settings/runtime-client-settings-terminal-themes.test.ts',
+    contains: ["toBe('#1e1e1e')"],
+    why: 'Expects the default dark terminal background Passero sets in src/shared/terminal-themes/defaults.ts.',
+    onConflict:
+      "Keep upstream's version, then expect the default dark terminal background to be #1e1e1e."
+  },
+  {
+    file: 'src/renderer/src/components/onboarding/onboarding-theme-looks.ts',
+    contains: ["background: '#1e1e1e'", "sidebar: '#1b1b1b'", "primary: '#3fb6a8'"],
+    why: "The onboarding dark preview shows Passero's dark palette from passero-dark.css.",
+    onConflict:
+      "Keep upstream's version, then copy background, sidebar, foreground, mutedForeground, border, accent and primary for dark from passero-dark.css into BUILT_IN_CHROME.dark."
+  },
+  {
+    file: 'src/renderer/src/components/onboarding/landing/landing-layout.tsx',
+    contains: [
+      "import { PasseroMark } from '@/passero/brand/PasseroMark'",
+      '<div className="flex items-center gap-4 text-foreground">',
+      '<PasseroMark'
+    ],
+    why: 'The no-workspace landing draws the Passero bird as lines in the text color, on the same row as its heading and with no tile behind it.',
+    onConflict:
+      "Keep upstream's version, then replace the tile and logo image in LandingBrand with one row holding PasseroMark (size-10, labeled with the logo alt text) and the heading, and drop the logo import."
+  },
+  {
+    file: 'src/renderer/src/components/onboarding/OnboardingFlow.tsx',
+    contains: [
+      "import { PasseroMark } from '@/passero/brand/PasseroMark'",
+      '<PasseroMark className="size-7" />'
+    ],
+    why: 'The onboarding header draws the Passero bird as lines in the text color, not the logo image.',
+    onConflict:
+      "Keep upstream's version, then draw PasseroMark with the same classes where it draws resources/logo.svg, and drop the logo import."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/chrome/HelpMenuItems.tsx',
+    contains: [
+      "import { PasseroMark } from '@/passero/brand/PasseroMark'",
+      '<PasseroMark className="size-3.5 opacity-55" />'
+    ],
+    why: 'The Milestones help menu item draws the Passero bird as lines in the text color, not the logo image.',
+    onConflict:
+      "Keep upstream's version, then draw PasseroMark with the same classes where it draws resources/logo.svg, and drop the logo import."
+  },
+  {
+    file: 'src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx',
+    contains: [
+      "import { PasseroMark } from '@/passero/brand/PasseroMark'",
+      '<PasseroMark className="ml-2.5 mr-1 size-4 opacity-75" />'
+    ],
+    why: 'The Windows and Linux titlebar draws the Passero bird as lines in the text color, not the logo image.',
+    onConflict:
+      "Keep upstream's version, then draw PasseroMark with the same classes where it draws resources/logo.svg, and drop the logo import."
+  },
+  {
+    file: 'src/renderer/src/components/settings/page/orca-logo-settings-icon.tsx',
+    contains: [
+      "import { PasseroMark } from '@/passero/brand/PasseroMark'",
+      '<PasseroMark className={className} />'
+    ],
+    why: 'The settings nav icon draws the Passero bird as lines in the text color, not the logo image.',
+    onConflict:
+      "Keep upstream's version, then draw PasseroMark with the same classes where it draws resources/logo.svg, and drop the logo import."
+  }
+]

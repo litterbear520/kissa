@@ -76,11 +76,11 @@ describe('activity bar arrangement', () => {
   it.each([
     [
       ['explorer', 'plugin:test/panel', 'vault'],
-      ['explorer', 'plugin:test/panel', 'vault', 'workspaces', 'pr-checks', 'source-control']
+      ['explorer', 'workspaces', 'pr-checks', 'source-control', 'plugin:test/panel']
     ],
     [
       ['plugin:test/panel', 'explorer', 'vault'],
-      ['plugin:test/panel', 'explorer', 'vault', 'workspaces', 'pr-checks', 'source-control']
+      ['plugin:test/panel', 'explorer', 'workspaces', 'pr-checks', 'source-control']
     ]
   ])('inserts folder tabs using the production default for saved %j', (saved, expected) => {
     const defaults = getDefaultRightSidebarActivityItems({
@@ -136,7 +136,7 @@ describe('activity bar arrangement', () => {
         'source-control',
         'checks'
       ]).map((item) => item.id)
-    ).toEqual(['explorer', 'plugin:test/panel', 'vault', 'pr-checks', 'source-control', 'checks'])
+    ).toEqual(['explorer', 'pr-checks', 'plugin:test/panel', 'source-control', 'checks'])
   })
   it('keeps bot-page tabs in their page order and lets a saved order move them', () => {
     const defaults = getDefaultRightSidebarActivityItems({

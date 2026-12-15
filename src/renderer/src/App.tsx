@@ -54,10 +54,13 @@ import { installActiveWorktreeRemovalSuccessor } from './lib/workspace/activatio
 import { isManagedAuthBlocked } from '../../shared/orca-profiles/orca-managed-auth-gate'
 import { ManagedSignInGate } from './components/orca-profiles/ManagedSignInGate'
 import { useAppStore } from './store'
+import { installAppRailRemoval } from './passero/sidebar/app-rail-removal'
 
 // Local browser pages and the Space window have no event source on paired web clients.
 const desktop = !isWebClientLocation()
 const showsDockBadge = isMac && desktop
+const disposeAppRailRemoval = installAppRailRemoval()
+import.meta.hot?.dispose(disposeAppRailRemoval)
 
 function AppGlobalKeybindings({
   layout,

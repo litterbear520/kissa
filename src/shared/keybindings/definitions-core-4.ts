@@ -252,5 +252,15 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     searchKeywords: ['shortcut', 'editor', 'symbol', 'workspace', 'outline', 'jump', 'search'],
     // Why: editor-pane-only shortcut so Mod+T stays `tab.newTerminal` across the app.
     defaultBindings: platformBindings(['Mod+Shift+S'])
+  },
+  {
+    id: 'chat.new',
+    title: 'New chat',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'global', 'chat', 'new', 'agent', 'greeting'],
+    defaultBindings: platformBindings(['Mod+N']),
+    allowInTerminal: true,
+    runsInChatPrompt: true
   }
 ]

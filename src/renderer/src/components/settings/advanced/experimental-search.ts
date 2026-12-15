@@ -218,10 +218,14 @@ function isOptInOnlyExperimentKey(key: string): key is OptInOnlyExperimentKey {
   return key === 'agentDashboard'
 }
 
+const PASSERO_REMOVED_EXPERIMENT_KEYS: ReadonlySet<string> = new Set(['appRail', 'activityCenter'])
+
 const getAvailableExperimentalSearchEntries = createLocalizedCatalog(
   (): [string, SettingsSearchEntry][] =>
     Object.entries(getExperimentalSearchEntry()).filter(
-      ([key]) => key !== 'sharedCodexServers' || sharedCodexServersSettingAvailable()
+      ([key]) =>
+        !PASSERO_REMOVED_EXPERIMENT_KEYS.has(key) &&
+        (key !== 'sharedCodexServers' || sharedCodexServersSettingAvailable())
     )
 )
 

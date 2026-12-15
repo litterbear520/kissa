@@ -376,6 +376,7 @@ export function NativeChatComposerField({
               ) : null}
             </div>
             <div
+              data-composer-actions=""
               className={cn(
                 'flex flex-wrap items-center gap-2 pt-0.5',
                 // An empty launch prompt is one line; its controls appear once it has focus, content or live dictation.

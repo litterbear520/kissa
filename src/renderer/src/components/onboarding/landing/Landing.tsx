@@ -16,6 +16,8 @@ import { hasGitHubBackedProject, type PreflightIssue } from './landing-preflight
 import { useLandingPreflightRuntime } from './landing-preflight-runtime'
 import { useLandingOrcaStarState, type LandingStarState } from './landing-github-star-state'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { openProjectWindowCreateComposer } from '@/lib/workspace/creation/project-window-create-target'
+import { isProjectWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import {
   LANDING_ACTION_BUTTON_CLASS,
   LandingBrand,
@@ -33,7 +35,7 @@ type StarButtonProps = {
   setState: React.Dispatch<React.SetStateAction<LandingStarState>>
 }
 
-function GitHubStarButton({
+export function GitHubStarButton({
   hasRepos,
   state,
   setState
@@ -214,6 +216,14 @@ function PreflightBanner({
   )
 }
 
+export function LandingPreflight(): React.JSX.Element | null {
+  const repos = useAppStore((s) => s.repos)
+  const { preflightIssues } = useLandingPreflightRuntime()
+  return preflightIssues.length > 0 ? (
+    <PreflightBanner issues={preflightIssues} repos={repos} />
+  ) : null
+}
+
 export default function Landing(): React.JSX.Element {
   const t = useTranslate()
   const repos = useAppStore((s) => s.repos)
@@ -229,8 +239,6 @@ export default function Landing(): React.JSX.Element {
   const hasGitHubProject = useMemo(() => hasGitHubBackedProject(repos), [repos])
   const showGitHubSupportFooter = repos.length === 0 || hasGitHubProject
 
-  // Probe the active execution host, including remote runtimes.
-  const { preflightIssues } = useLandingPreflightRuntime()
   const [starState, setStarState] = useLandingOrcaStarState()
 
   const createWorktreeShortcut = useShortcutKeyDetails('workspace.create')
@@ -251,13 +259,21 @@ export default function Landing(): React.JSX.Element {
     previousWorktreeShortcut
   ])
 
+  const projectScoped = isProjectWindow()
+  const handleCreateWorkspace = (): void => {
+    if (projectScoped && openProjectWindowCreateComposer('unknown')) {
+      return
+    }
+    openModal('new-workspace-composer', { telemetrySource: 'unknown' })
+  }
+
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-background">
       <div className="w-full max-w-lg px-6">
         <div className="flex flex-col items-center gap-4 py-8">
           <LandingBrand />
 
-          {preflightIssues.length > 0 && <PreflightBanner issues={preflightIssues} repos={repos} />}
+          <LandingPreflight />
 
           <p className="text-sm text-muted-foreground text-center">
             {hasProjects
@@ -269,15 +285,14 @@ export default function Landing(): React.JSX.Element {
           </p>
 
           <div className="flex items-center justify-center gap-2.5 flex-wrap">
-            <button className={LANDING_ACTION_BUTTON_CLASS} onClick={() => openModal('add-repo')}>
-              <FolderPlus className="size-3.5" />
-              {t('auto.components.Landing.f9eaa9e12d', 'Add project')}
-            </button>
+            {!projectScoped && (
+              <button className={LANDING_ACTION_BUTTON_CLASS} onClick={() => openModal('add-repo')}>
+                <FolderPlus className="size-3.5" />
+                {t('auto.components.Landing.f9eaa9e12d', 'Add project')}
+              </button>
+            )}
 
-            <button
-              className={LANDING_ACTION_BUTTON_CLASS}
-              onClick={() => openModal('new-workspace-composer', { telemetrySource: 'unknown' })}
-            >
+            <button className={LANDING_ACTION_BUTTON_CLASS} onClick={handleCreateWorkspace}>
               <GitBranchPlus className="size-3.5" />
               {createActionLabel}
             </button>
