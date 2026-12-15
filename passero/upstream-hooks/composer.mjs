@@ -29,5 +29,23 @@ export const HOOKS = [
     why: "An empty chat shows its icon and title only; the hint sentence under it ('Ask the agent to inspect code, explain output, or make a change') is the kind of helper text Passero removes.",
     onConflict:
       "Keep upstream's version, then return subtitle: null from emptyStateCopy's 'empty' case. The bot persona's own subtitle stays."
+  },
+  {
+    file: 'src/renderer/src/i18n/locales/en.json',
+    absent: ['"subtitle": "Ask {{value0}} to inspect code, explain output, or make a change."'],
+    contains: ['"title": "Start a chat with {{value0}}"'],
+    why: "The empty chat's hint sentence is gone from NativeChatEmptyState, so its key components.native-chat.state.empty.subtitle is deleted from every locale catalog (the localization extraction check rejects keys no source reads).",
+    onConflict:
+      "Keep upstream's version, then delete components.native-chat.state.empty.subtitle again from every catalog in src/renderer/src/i18n/locales and run pnpm sync:localization-runtime-catalog."
+  },
+  {
+    file: 'src/renderer/src/components/native-chat/composer/submit/use-native-chat-structured-composer-transport.ts',
+    contains: [
+      "import { useMcpOpensDetails } from '@/passero/composer/use-mcp-opens-details'",
+      'const mcpTray = useMcpOpensDetails(useNativeChatMcpTray(props.sessionId, props.isVisible))'
+    ],
+    why: "`/mcp` opens the Details panel's Connectors section (ticket 08) instead of the tray above the composer, wherever Details can show; on a bot's page, which has no Details, the tray stays.",
+    onConflict:
+      "Keep upstream's version, then wrap the useNativeChatMcpTray(...) result in useMcpOpensDetails (src/renderer/src/passero/composer/use-mcp-opens-details.ts). If upstream renames the tray state's open or isOpen, rename them there too."
   }
 ]
