@@ -107,6 +107,7 @@ export function createWorktreesApi(): NonNullable<Partial<PreloadApi>['worktrees
           : {}),
         ...(args.crossStoreParent ? { crossStoreParent: args.crossStoreParent } : {}),
         ...(args.comment ? { comment: args.comment } : {}),
+        ...(args.callerProvidesSurface ? { callerProvidesSurface: true } : {}),
         workspaceStatus: args.workspaceStatus,
         manualOrder: args.manualOrder,
         // Switch point: the host lists this creation under the window's id only on the dark path.

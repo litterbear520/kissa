@@ -119,6 +119,8 @@ export type CreateWorktreeArgs = {
   approvedSetupHashes?: string[]
   /** Per-create choice; omitted callers use the execution host's saved default. */
   setupOnly?: boolean
+  /** The caller opens the first tab itself; older hosts ignore it and seed a shell. */
+  callerProvidesSurface?: boolean
   sparseCheckout?: CreateSparseCheckoutRequest
   linkedIssue?: number
   linkedPR?: number

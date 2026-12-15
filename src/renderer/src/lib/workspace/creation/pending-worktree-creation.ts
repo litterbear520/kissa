@@ -144,6 +144,7 @@ export type WorktreeCreationRequest = {
   onWorktreeCreated?: (creationId: string) => void
   /** "None" in the composer: when setup runs, open only its tab instead of an extra shell. */
   setupOnly?: boolean
+  callerProvidesSurface?: boolean
 }
 
 export type PendingVmEnvironmentCheck = {
