@@ -81,5 +81,12 @@ export const HOOKS = [
     why: 'Traditional Chinese strings for the Passero right sidebar (passero.rightSidebar.*).',
     onConflict:
       "Keep upstream's version, then add passero.rightSidebar back inside the passero block."
+  },
+  {
+    file: 'src/renderer/src/i18n/en-runtime-required.json',
+    contains: ['"changedFiles_one": "{{count}} changed file"'],
+    why: "The right sidebar's changed-file count uses plural keys that i18next cannot rebuild from the call site default, so the runtime English catalog ships them.",
+    onConflict:
+      "Keep upstream's version, then run pnpm run sync:localization-runtime-catalog to add passero.rightSidebar.changedFiles_one and _other back."
   }
 ]
