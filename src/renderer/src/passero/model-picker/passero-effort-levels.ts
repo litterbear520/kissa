@@ -11,12 +11,10 @@ import {
   ULTRACODE_EFFORT
 } from '@/components/native-chat/session/options/controls/native-chat-effort-levels'
 
-/** Codex's top effort; Passero shows it as a switch beside the track, as Ultracode is for Claude. */
 export const PERSISTENT_EFFORT = 'persistent'
 
 export type PasseroEffortMode = typeof ULTRACODE_EFFORT | typeof PERSISTENT_EFFORT
 
-/** The track's stops without the mode values, and the mode this model offers, if any. */
 export function passeroEffortLevels(choices: readonly SessionOptionSelectChoice[]): {
   stops: SessionOptionSelectChoice[]
   mode: SessionOptionSelectChoice | undefined
@@ -29,8 +27,7 @@ export function passeroEffortLevels(choices: readonly SessionOptionSelectChoice[
   }
 }
 
-/** The mode any of the agent's models offers, so a model without it shows the switch turned off. */
-export function agentEffortMode(entry: AgentPickerEntry): PasseroEffortMode | null {
+export function anyModelEffortMode(entry: AgentPickerEntry): PasseroEffortMode | null {
   const values =
     entry.catalog.origin === 'unknown'
       ? []
@@ -42,14 +39,13 @@ export function agentEffortMode(entry: AgentPickerEntry): PasseroEffortMode | nu
       : null
 }
 
-/** The level a mode hands back when switched off: the last one picked, else the mode's own fallback. */
-export function levelUnderMode(
+export function levelWhenModeOff(
   stops: readonly SessionOptionSelectChoice[],
-  remembered: string | undefined,
+  levelBeforeMode: string | undefined,
   mode: string
 ): string | undefined {
-  if (remembered !== undefined && stops.some((stop) => stop.value === remembered)) {
-    return remembered
+  if (levelBeforeMode !== undefined && stops.some((stop) => stop.value === levelBeforeMode)) {
+    return levelBeforeMode
   }
   if (mode === PERSISTENT_EFFORT) {
     return stops.at(-1)?.value
@@ -57,7 +53,7 @@ export function levelUnderMode(
   return stops.some((stop) => stop.value === 'xhigh') ? 'xhigh' : stops[0]?.value
 }
 
-const LEVEL_COPY: ReadonlySet<NativeChatSessionOptionCopyId> = new Set([
+const ENGLISH_ONLY_COPY: ReadonlySet<NativeChatSessionOptionCopyId> = new Set([
   'minimal',
   'low',
   'medium',
@@ -71,9 +67,7 @@ const LEVEL_COPY: ReadonlySet<NativeChatSessionOptionCopyId> = new Set([
   'xhighShort'
 ])
 
-/** Effort level names stay in English in every UI language, as en.json has them; the rest translates. */
 export const sayPasseroOption: NativeChatSessionOptionSay = (id, values) =>
-  (LEVEL_COPY.has(id) ? sayNativeChatSessionOptionEnglish : sayNativeChatSessionOptionTranslated)(
-    id,
-    values
-  )
+  (ENGLISH_ONLY_COPY.has(id)
+    ? sayNativeChatSessionOptionEnglish
+    : sayNativeChatSessionOptionTranslated)(id, values)

@@ -14,7 +14,6 @@ export function NativeChatSessionOptionPickerTrigger({
   modelLabel: string
   /** The options' values, shown after the model; empty when there are none to show. */
   optionsLabel: string
-  /** The effort value the options label names; Passero colors it by level. */
   effortLevel?: string
   accessibleName: string
   ariaDescription?: string | null

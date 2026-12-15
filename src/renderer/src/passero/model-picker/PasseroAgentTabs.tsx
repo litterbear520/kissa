@@ -21,10 +21,6 @@ const focusSearch = (from: Element): boolean => {
   return Boolean(search)
 }
 
-/**
- * The switcher's agents as a row of tabs over the search and models (the upstream rail stands them
- * in a column beside the models). Takes the rail's props, so the dropdown swaps one for the other.
- */
 export function PasseroAgentTabs({
   paneRef,
   searchRef,
@@ -127,7 +123,6 @@ export function PasseroAgentTabs({
         })}
       </div>
       {searchRef ? <div ref={searchRef} className="shrink-0" /> : null}
-      {/* The list hugs its models up to six rows, then scrolls. */}
       <div
         ref={paneRef}
         // The setup panel's surface marker, so portaled model rows keep its flat highlight.
@@ -179,7 +174,6 @@ function AgentTab({
     >
       <TooltipTrigger asChild>
         <button
-          // The context menu trigger above hands its handlers through here.
           {...trigger}
           ref={setButton}
           type="button"

@@ -176,7 +176,6 @@ const menuModel: NewTabAgentMenuModel = {
   }
 }
 
-/** The greeting page's composer row: the launch draft's pill, opened. */
 function GreetingPicker({ draft }: { draft: AgentPickerDraft }): React.JSX.Element {
   const [pick, setPick] = useState<{ agent: Agent; draft?: AgentPickerDraft }>({
     agent: draft.agent as Agent,

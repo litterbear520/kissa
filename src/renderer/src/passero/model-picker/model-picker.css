@@ -1,10 +1,3 @@
-/*
- * The model picker's effort colors and its "energy border": the track stays quiet, and the popover's
- * edge brightens with the level. Max sends one light round the edge, Ultra two, Persistent an aurora,
- * Ultracode warm orange. The level comes from [data-passero-level] on the effort section, read with
- * :has, so the border follows whichever agent's effort the picker shows. The lights only turn while
- * the popover is mounted, and only with transform; reduced motion keeps the colors and stops them.
- */
 :root {
   --passero-effort-off: var(--muted-foreground);
   --passero-effort-thumb: #ffffff;
@@ -41,7 +34,6 @@
   --passero-effort-ultracode: #ef9a72;
 }
 
-/* ---- Level → color, for the effort section and the composer pill ---- */
 :is([data-passero-level], [data-passero-effort]) {
   --passero-level: var(--passero-effort-off);
 }
@@ -86,7 +78,6 @@
   color: var(--passero-level);
 }
 
-/* The track: a neutral groove filled with the level's color. */
 [data-passero-level] [role='slider'] {
   --primary: var(--passero-level);
   --primary-foreground: var(--passero-effort-thumb);
@@ -118,7 +109,6 @@
     var(--passero-energy-aurora-3)
   );
 }
-/* Ultracode overrides the level: the whole track glows and the thumb only marks the level it returns to. */
 [data-passero-level='ultracode'] [role='slider'] {
   opacity: 1;
 }
@@ -136,7 +126,6 @@
   opacity: 0.45;
 }
 
-/* The mode switch takes the level's color when on. */
 [data-passero-mode][data-state='on'] {
   background-color: var(--passero-level);
   color: var(--background);
@@ -147,7 +136,6 @@
   justify-content: center;
 }
 
-/* ---- The composer pill: the level's name in its color, a thin ring from Extra high up ---- */
 [data-passero-effort] {
   color: var(--passero-level);
 }
@@ -173,7 +161,6 @@ button:not(:focus-visible):has([data-passero-effort='ultracode']) {
     0 0 12px color-mix(in srgb, var(--passero-effort-ultracode) 22%, transparent);
 }
 
-/* ---- The energy border ---- */
 [data-passero-model-picker] {
   position: relative;
   border-color: transparent;

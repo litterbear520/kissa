@@ -19,8 +19,8 @@ import { speedButtonTiers } from '../../../../shared/native-chat/input/session-o
 import { TEXT_ACTION_DEFAULT_MODEL } from '../../../../shared/agent-launch/picker/agent-launch-picker-text-action'
 import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 import {
-  agentEffortMode,
-  levelUnderMode,
+  anyModelEffortMode,
+  levelWhenModeOff,
   passeroEffortLevels,
   PERSISTENT_EFFORT,
   sayPasseroOption as say,
@@ -40,10 +40,6 @@ const isSpeed = (descriptor: SessionOptionDescriptor): boolean =>
   ((descriptor.kind.type === 'boolean' && descriptor.id === 'fastMode') ||
     speedButtonTiers(descriptor) !== null)
 
-/**
- * The picker's effort section: the level's name over a quiet track, the mode switch (Ultracode or
- * Persistent) beside it. `data-passero-level` drives the popover's energy border and colors.
- */
 export function PasseroEffortArea({
   entry,
   options,
@@ -58,16 +54,12 @@ export function PasseroEffortArea({
   const rest = options.filter((option) => !isEffortLevels(option) && !isSpeed(option))
   return (
     <div className="flex shrink-0 flex-col border-t border-border px-3.5 pt-2.5 pb-3.5">
-      {effort ? (
-        <EffortLevels
-          descriptor={effort}
-          agentMode={agentEffortMode(entry)}
-          speed={speed}
-          onSet={onSet}
-        />
-      ) : (
-        <EffortLevels descriptor={null} agentMode={null} speed={speed} onSet={onSet} />
-      )}
+      <EffortLevels
+        descriptor={effort ?? null}
+        agentMode={effort ? anyModelEffortMode(entry) : null}
+        speed={speed}
+        onSet={onSet}
+      />
       {rest.length ? (
         <div className="mt-2 -mx-2">
           <NativeChatSessionOptionRows
@@ -100,21 +92,20 @@ function EffortLevels({
   const current = descriptor?.kind.type === 'select' ? descriptor.kind.currentValue : undefined
   const { stops, mode } = passeroEffortLevels(choices)
   const modeOn = mode !== undefined && current === mode.value
-  // The level a mode hands back when switched off.
-  const [remembered, setRemembered] = useState(current)
-  if (current !== undefined && !modeOn && current !== remembered) {
-    setRemembered(current)
+  const [levelBeforeMode, setLevelBeforeMode] = useState(current)
+  if (current !== undefined && !modeOn && current !== levelBeforeMode) {
+    setLevelBeforeMode(current)
   }
   const off = !descriptor || !descriptor.settable || isReadOnlySessionOptionValue(descriptor)
-  const underMode = mode && modeOn ? levelUnderMode(stops, remembered, mode.value) : undefined
+  const underMode =
+    mode && modeOn ? levelWhenModeOff(stops, levelBeforeMode, mode.value) : undefined
   const level = modeOn
     ? mode.value === PERSISTENT_EFFORT
       ? stops.at(-1)?.value
       : underMode
     : (current ?? stops.find((stop) => stop.value === TEXT_ACTION_DEFAULT_MODEL)?.value)
   const shownStop = stops.find((stop) => stop.value === level)
-  // A value no stop offers (set by Arguments) is named rather than left blank.
-  const unset = modeOn
+  const offTrackChoice = modeOn
     ? undefined
     : choices.find((choice) => choice.value === current && !stops.includes(choice))
   const agentDefault =
@@ -130,8 +121,8 @@ function EffortLevels({
       ? name(mode)
       : shownStop
         ? name(shownStop)
-        : unset
-          ? name(unset)
+        : offTrackChoice
+          ? name(offTrackChoice)
           : agentDefault
             ? translate('agentPicker.effortDefault', 'Default')
             : '—'
@@ -144,13 +135,17 @@ function EffortLevels({
     if (!descriptor || !mode) {
       return
     }
-    const next = on ? mode.value : levelUnderMode(stops, remembered, mode.value)
+    const next = on ? mode.value : levelWhenModeOff(stops, levelBeforeMode, mode.value)
     if (next) {
       onSet(descriptor, next)
     }
   }
   return (
-    <div data-passero-level={shownLevel} className="flex flex-col gap-2.5">
+    <div
+      data-passero-level={shownLevel}
+      data-option-id={descriptor?.id}
+      className="flex flex-col gap-2.5"
+    >
       <div className="flex h-7 items-center">
         <span data-passero-level-ink="" className="flex w-7 shrink-0">
           <Zap className="size-3.5" />
@@ -164,7 +159,9 @@ function EffortLevels({
         </b>
         <span className="flex min-w-7 shrink-0 justify-end gap-1">
           {speed.map((option) => (
-            <SpeedControl key={option.id} descriptor={option} onSet={onSet} />
+            <span key={option.id} data-option-id={option.id} className="contents">
+              <SpeedControl descriptor={option} onSet={onSet} />
+            </span>
           ))}
         </span>
       </div>
@@ -177,7 +174,11 @@ function EffortLevels({
           emptyReason={reason ?? say('noEffortLevels')}
           labelSizers={[]}
           unsetLabel={
-            unset ? name(unset) : !agentDefault && stops.length ? say('notSet') : undefined
+            offTrackChoice
+              ? name(offTrackChoice)
+              : !agentDefault && stops.length
+                ? say('notSet')
+                : undefined
           }
           unsetText={agentDefault ? title : undefined}
           disabled={off}

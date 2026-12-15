@@ -31,10 +31,6 @@ import { PasseroEnergyBorder } from './PasseroEnergyBorder'
 type LaunchPickerProps = React.ComponentProps<typeof AgentLaunchPicker>
 type Agent = AgentPickerEntry['agent']
 
-/**
- * The composer's model pill and picker for a chat that has not started yet (the greeting page): agent
- * tabs, search, models and the effort section, on the launch draft. Takes AgentLaunchPicker's props.
- */
 export function PasseroLaunchModelPicker({
   model,
   entries: suppliedEntries,
@@ -63,13 +59,12 @@ export function PasseroLaunchModelPicker({
   const draft = entry
     ? ((value?.agent === entry.agent ? value : undefined) ?? agentPickerDraft(entry))
     : undefined
-  // Why keyed on content: forms re-derive an equal draft every render, and the state rebuilds the catalog.
-  const draftKey = entry && draft ? JSON.stringify(draft) : null
+  const draftContentKey = entry && draft ? JSON.stringify(draft) : null
   const pill = useMemo(() => {
-    if (!entry || !draftKey) {
+    if (!entry || !draftContentKey) {
       return null
     }
-    const state = agentLaunchSetupState(entry, JSON.parse(draftKey))
+    const state = agentLaunchSetupState(entry, JSON.parse(draftContentKey))
     const level = state.optionRows.find(
       (row) => row.category === 'thought_level' && row.kind.type === 'select'
     )
@@ -87,7 +82,7 @@ export function PasseroLaunchModelPicker({
         ? nativeChatSessionChoiceShortLabel(choice, sayPasseroOption, 'effort')
         : ''
     }
-  }, [entry, draftKey])
+  }, [entry, draftContentKey])
   const pick = useCallback<LaunchPickerProps['onPick']>(
     (picked, next, from, surface, permissionPicked) => {
       if (next && from) {
