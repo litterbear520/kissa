@@ -2,11 +2,11 @@ export const HOOKS = [
   {
     file: 'src/renderer/src/components/tab-group/panel/TabGroupPaneActionsMenu.tsx',
     contains: [
-      'className="my-auto flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground'
+      'className="my-auto flex h-pill w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground'
     ],
-    why: "The tab strip's pane actions ⋯ is 28 px, the same size as the Details and right sidebar buttons beside it, so the top-right corner reads as one row of icons (ticket 09).",
+    why: "The tab strip's pane actions ⋯ is 28 px wide like the Details and right sidebar buttons beside it, so the top-right corner reads as one row of icons (ticket 09). It stays h-pill tall because the strip row around it is h-pill with overflow hidden; a 28 px height would be clipped.",
     onConflict:
-      "Keep upstream's version, then set the pane actions trigger button to size-7 instead of its size-6."
+      "Keep upstream's version, then set the pane actions trigger button to h-pill w-7 instead of its size-6."
   },
   {
     file: 'src/renderer/src/components/tab-bar/quick-commands/TabBarQuickCommandsMenu.tsx',
@@ -23,12 +23,13 @@ export const HOOKS = [
     file: 'src/renderer/src/components/status-bar/StatusBarUsageArea.tsx',
     contains: [
       "import { usageChipShowsPercentage } from './usage/usage-unit-label'",
-      '<BarChart3 className="size-3.5 text-muted-foreground" />'
+      '<BarChart3 className="size-3.5 text-muted-foreground" />',
+      "? t('auto.components.status.bar.usageUnitLabel.used', 'Used')"
     ],
     absent: ['<UsageUnitLabel', 'data-measure-unit'],
-    why: "The status bar keeps icons and values only. The leading Used/Remaining word is gone (each chip's hover already says '% used' or '% left'), and a machine with no usage shows a chart icon instead of the word Usage.",
+    why: "The status bar keeps icons and values only. The leading Used/Remaining word is gone (each chip's hover already says '% used' or '% left'), and a machine with no usage shows a chart icon instead of the word Usage. The Used/Remaining word moves into the usage button's title, so the Detailed form (whose chips have no title) still says which one the percentages are.",
     onConflict:
-      "Keep upstream's version, then remove the visible UsageUnitLabel, its measuring span and showUnitLabel, and render the BarChart3 icon where the trigger shows the Usage word for an empty roster."
+      "Keep upstream's version, then remove the visible UsageUnitLabel, its measuring span and showUnitLabel, and render the BarChart3 icon where the trigger shows the Usage word for an empty roster, and make the trigger's title the Used/Remaining word joined with remoteOwner?.label."
   },
   {
     file: 'src/renderer/src/components/status-bar/composition/status-bar-usage-collapse.ts',
@@ -59,5 +60,21 @@ export const HOOKS = [
     contains: ['    showTitlebarAppName: false,'],
     why: "The titlebar's app name is off by default, as in the prototype. Settings > Appearance > Show Titlebar App Name still turns it on.",
     onConflict: "Keep upstream's version, then set showTitlebarAppName to false."
+  },
+  {
+    file: 'src/renderer/src/app-shell/chrome/use-app-chrome-layout.ts',
+    contains: ['const showTitlebarAppName = showTitlebarAppNameSetting === true'],
+    why: "The titlebar app name is default-off in Passero, so a missing value (settings not loaded yet) must hide it, or it flashes on the first frame.",
+    onConflict: "Keep upstream's version, then read showTitlebarAppName as === true instead of !== false."
+  },
+  {
+    file: 'src/main/startup/main-window/main-process-i18n-menu.ts',
+    contains: [
+      "key === 'showMobileButton' || key === 'showTitlebarAppName'",
+      'showTitlebarAppName: settings.showTitlebarAppName === true,'
+    ],
+    why: "The app menu's Show Titlebar App Name item treats a missing value as off, like the default-off Mobile item, so its check mark and toggle agree with Passero's default.",
+    onConflict:
+      "Keep upstream's version, then toggle showTitlebarAppName with the showMobileButton branch (current[key] !== true) and report it in getAppearanceState as === true."
   }
 ]
