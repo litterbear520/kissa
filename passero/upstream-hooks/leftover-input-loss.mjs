@@ -14,5 +14,19 @@ export const HOOKS = [
     why: "The greeting creates its workspace first and opens the chat, CLI or terminal itself once it exists (callerProvidesSurface), so upstream counted it as a create that opens nothing and showed a 'Worktree X is ready' toast that never went away when the user had switched away. Like a create that opens a chat, it skips that toast.",
     onConflict:
       "Keep upstream's version, then skip the ready toast when request.callerProvidesSurface is true, next to the check for a create that opens a native chat."
+  },
+  {
+    file: 'src/renderer/src/lib/agent-session/launch/new-tab/launch-agent-in-new-tab-args.ts',
+    contains: ['  selectWorktree?: false'],
+    why: "The New chat page starts a CLI on a paired host without selecting its workspace, and opens the workspace once the host takes the first message, so a refusal leaves the page and what was typed. Upstream's web launch already takes selectWorktree; this lets a caller pass it.",
+    onConflict:
+      "Keep upstream's version, then let LaunchAgentInNewTabArgs carry an optional selectWorktree: false."
+  },
+  {
+    file: 'src/renderer/src/lib/agent-session/launch/new-tab/launch-agent-in-new-tab.ts',
+    contains: ["...(args.selectWorktree === false ? { selectWorktree: false } : {}),"],
+    why: 'Passes selectWorktree: false on to launchAgentInWebHostTab, which focuses the new tab in its workspace without selecting the workspace.',
+    onConflict:
+      "Keep upstream's version, then pass args.selectWorktree === false through to the paired host's web launch."
   }
 ]

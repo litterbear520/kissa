@@ -92,7 +92,8 @@ function toStart(launch: NewChatLaunch): NewChatStart {
 async function startTerminal(
   worktreeId: string,
   command: string,
-  activate: boolean
+  activate: boolean,
+  selectWorktree: boolean
 ): Promise<boolean> {
   const environmentId = runtimeEnvironmentIdOrLocalUnlessTwin(useAppStore.getState(), worktreeId)
   if (isWebRuntimeSessionActive(environmentId)) {
@@ -102,7 +103,7 @@ async function startTerminal(
         environmentId,
         ...(command ? { command } : {}),
         activate,
-        selectWorktree: activate
+        selectWorktree: activate && selectWorktree
       },
       { userAct: true }
     ).catch(() => null)
@@ -127,20 +128,15 @@ function waitsForHost(worktreeId: string, start: NewChatStart): boolean {
   )
 }
 
-function tabIdsOf(worktreeId: string): Set<string> {
-  return new Set(
-    (useAppStore.getState().unifiedTabsByWorktree[worktreeId] ?? []).map((tab) => tab.id)
-  )
-}
-
 async function startInWorkspace(
   worktreeId: string,
   start: NewChatStart,
   activate: boolean,
+  selectWorktree: boolean,
   focusIntent: ReturnType<typeof captureNativeChatComposerFocusIntent>
 ): Promise<boolean> {
   if (start.kind === 'terminal') {
-    return startTerminal(worktreeId, start.command, activate)
+    return startTerminal(worktreeId, start.command, activate, selectWorktree)
   }
   if (start.kind !== 'agent') {
     await runPlusActionInOpenWorkspace(worktreeId, start.kind)
@@ -155,7 +151,8 @@ async function startInWorkspace(
     ...start.inputs,
     worktreeId,
     ...(start.prompt ? { prompt: start.prompt } : {}),
-    ...(activate ? {} : { activate: false })
+    ...(activate ? {} : { activate: false }),
+    ...(selectWorktree ? {} : { selectWorktree: false as const })
   })
   if (!result || 'refused' in result) {
     return false
@@ -178,18 +175,9 @@ export async function startNewChatHere(
   if (activate && !opensAfterHost && !(await openWorkspace(workspace))) {
     return false
   }
-  const tabsBefore = opensAfterHost ? tabIdsOf(worktreeId) : null
-  const launched = await startInWorkspace(
-    worktreeId,
-    start,
-    activate && !opensAfterHost,
-    focusIntent
-  )
-  if (launched && tabsBefore && (await openWorkspace(workspace))) {
-    const created = [...tabIdsOf(worktreeId)].find((id) => !tabsBefore.has(id))
-    if (created) {
-      useAppStore.getState().activateTab(created, { worktreeId })
-    }
+  const launched = await startInWorkspace(worktreeId, start, activate, !opensAfterHost, focusIntent)
+  if (launched && opensAfterHost) {
+    await openWorkspace(workspace)
   }
   return launched
 }
