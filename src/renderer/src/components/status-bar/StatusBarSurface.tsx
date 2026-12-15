@@ -133,7 +133,7 @@ export function StatusBarSurface({
                       <span
                         aria-hidden
                         data-floating-terminal-attention
-                        className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-amber-500 ring-1 ring-shell-frame"
+                        className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-status-warning-text ring-1 ring-shell-frame"
                       />
                     ) : null}
                   </button>

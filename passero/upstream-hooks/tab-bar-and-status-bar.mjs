@@ -10,11 +10,14 @@ export const HOOKS = [
   },
   {
     file: 'src/renderer/src/components/tab-bar/quick-commands/TabBarQuickCommandsMenu.tsx',
-    contains: ['<Play className="size-3 shrink-0" fill="currentColor" strokeWidth={0} />'],
-    absent: ["t('auto.components.tab.bar.TabBarQuickCommandsButton.7b1c9d6ae1', 'Run')"],
+    contains: [
+      '{/* Passero: icon only at every width; the name stays in the tooltip and aria label. */}',
+      '<span className="hidden">'
+    ],
+    absent: ['@max-[480px]/tab-strip:hidden'],
     why: "The quick command split button shows only its icons; the command's name stays in the run button's tooltip and aria label. It stays its own button rather than going into ⋯, because ⋯'s quick-command submenu has no one-click run of the last command, search, edit or delete.",
     onConflict:
-      "Keep upstream's version, then delete the span that shows the most recent command's label (or 'Run') after the Play icon."
+      "Keep upstream's version, then set the class of the span that shows the most recent command's label (or 'Run') after the Play icon to hidden, with the Passero comment above it. The span stays so the Run string keeps its call site and no locale catalog changes."
   },
   {
     file: 'src/renderer/src/components/status-bar/StatusBarUsageArea.tsx',
@@ -45,11 +48,11 @@ export const HOOKS = [
     file: 'src/renderer/src/components/status-bar/StatusBarSurface.tsx',
     contains: [
       'className="relative inline-flex size-5 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"',
-      'ring-1 ring-shell-frame'
+      'bg-status-warning-text ring-1 ring-shell-frame'
     ],
-    why: "The status bar's floating terminal button is a plain icon like the other status items, with no border, fill or shadow; its attention dot's ring matches the bar behind it.",
+    why: "The status bar's floating terminal button is a plain icon like the other status items, with no border, fill or shadow; its attention dot uses the status bar attention pill's warning token, and its ring matches the bar behind it.",
     onConflict:
-      "Keep upstream's version, then give the floating terminal toggle button the plain icon classes above and its attention dot ring-shell-frame."
+      "Keep upstream's version, then give the floating terminal toggle button the plain icon classes above and its attention dot bg-status-warning-text ring-1 ring-shell-frame."
   },
   {
     file: 'src/shared/settings/default-global-settings.ts',
