@@ -39,7 +39,10 @@ import {
 import { listAgentMenuRows } from '../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { TUI_AGENT_CONFIG } from '../../../../shared/agent-launch/catalog/tui-agent-config'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import {
+  parseExecutionHostId,
+  type ExecutionHostId
+} from '../../../../shared/execution-host/execution-host'
 import type { AgentPick, NewChatLaunch, NewChatPlusAction } from './new-chat-launch'
 
 export type NewChatMode = { kind: 'chat' } | { kind: 'cli'; agent: TuiAgent } | { kind: 'terminal' }
@@ -152,7 +155,9 @@ export function NewChatComposer({
     [agent, rows, filesWorktreeId, executionHostId]
   )
   const attachNeedsSession = useAppStore(
-    (state) => runtimeEnvironmentIdOrLocalUnlessTwin(state, entry.worktreeId) !== null
+    (state) =>
+      runtimeEnvironmentIdOrLocalUnlessTwin(state, entry.worktreeId) !== null ||
+      parseExecutionHostId(executionHostId)?.kind === 'runtime'
   )
   const composerRef = useRef<NativeChatComposerHandle>(null)
   const cardRef = useRef<HTMLDivElement>(null)
