@@ -35392,6 +35392,18 @@
       "plugins": "Plugins",
       "removeFromTabBar": "Remove from tab bar",
       "managePlugins": "Manage plugins…"
+    },
+    "details": {
+      "title": "Details",
+      "environment": "Environment",
+      "online": "Online",
+      "offline": "Offline",
+      "connectors": "Connectors",
+      "changes": "Changes",
+      "subagents": "Subagents",
+      "createPullRequest": "Create PR",
+      "showMore": "Show more",
+      "showLess": "Show less"
     }
   }
 }

@@ -58,6 +58,15 @@ import { useRightSidebarPanelWidth } from './layout/use-right-sidebar-panel-widt
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { appStoreActions } from '@/store/actions'
 import { usePasseroRightSidebarItems } from '@/passero/right-sidebar/use-passero-right-sidebar-items'
+import {
+  useDetailsShown,
+  useRightSidebarToggleLeavingDetails
+} from '@/passero/details/details-state'
+import {
+  DetailsSlot,
+  DetailsSlotHeader,
+  RightSidebarSlotButtons
+} from '@/passero/details/right-sidebar-details-slot'
 
 function RightSidebarInner(): React.JSX.Element {
   const t = useTranslate()
@@ -77,7 +86,8 @@ function RightSidebarInner(): React.JSX.Element {
   const lastRouteRequestId = useRef(routeRequestId)
   const [focusVaultSearch, setFocusVaultSearch] = useState(false)
   const setRightSidebarWidth = appStoreActions.setRightSidebarWidth
-  const toggleRightSidebar = appStoreActions.toggleRightSidebar
+  const toggleRightSidebar = useRightSidebarToggleLeavingDetails()
+  const detailsShown = useDetailsShown()
   // Creation keeps the prior worktree active until handoff, so its panels would show that worktree.
   const creatingWorktree = useAppStore(selectWorktreeCreationSurfaceShown)
   const pendingBot = useSharedBotPendingBot()
@@ -198,7 +208,7 @@ function RightSidebarInner(): React.JSX.Element {
   // A shown plugin panel takes the panel space from RetainedPluginPanels, which sits outside the
   // open/closed switch so a kept panel survives closing the sidebar. A pending shared-agent open
   // takes the panel space instead, so the plugin panel is hidden (and kept if it opted in).
-  const showsPanels = rightSidebarOpen && !creatingWorktree && !pendingBot
+  const showsPanels = rightSidebarOpen && !creatingWorktree && !pendingBot && !detailsShown
   const shownPluginPanel = shownPluginPanelTab(showsPanels, effectiveTab)
   const panelContent = rightSidebarOpen ? (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden scrollbar-sleek-parent">
@@ -245,13 +255,13 @@ function RightSidebarInner(): React.JSX.Element {
       key={item.id}
       item={item}
       layout="side"
-      active={effectiveTab === item.id}
+      active={!detailsShown && effectiveTab === item.id}
       onClick={(fromKeyboard) => selectActivityTab(item.id, fromKeyboard)}
       statusIndicator={item.id === 'checks' ? checksStatus : null}
     />
   ))
 
-  const closeButton = rightSidebarOpen ? (
+  const toggleButton = rightSidebarOpen ? (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
@@ -271,6 +281,7 @@ function RightSidebarInner(): React.JSX.Element {
       </TooltipContent>
     </Tooltip>
   ) : null
+  const closeButton = <RightSidebarSlotButtons toggle={toggleButton} />
 
   const topActivityBarProps = {
     hasDesktopWindowChrome,
@@ -332,7 +343,9 @@ function RightSidebarInner(): React.JSX.Element {
           className="flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden"
           {...seamBand}
         >
-          {activityBarPosition === 'top' ? (
+          {detailsShown ? (
+            <DetailsSlotHeader side={activityBarPosition === 'side'} buttons={closeButton} />
+          ) : activityBarPosition === 'top' ? (
             <RightSidebarTopActivityBar {...topActivityBarProps} />
           ) : (
             /* The 40px activity bar absorbs part of the 138px window-control overlay; inset the header by the remaining 98px. */
@@ -347,10 +360,10 @@ function RightSidebarInner(): React.JSX.Element {
           )}
 
           <RightSidebarPanelCard activityBarPosition={activityBarPosition}>
-            {activityBarPosition === 'top' && hasDesktopWindowChrome ? (
+            {activityBarPosition === 'top' && hasDesktopWindowChrome && !detailsShown ? (
               <RightSidebarTopActivityBar {...topActivityBarProps} placement="card" />
             ) : null}
-            {shownPluginPanel ? null : panelContent}
+            <DetailsSlot shown={detailsShown}>{shownPluginPanel ? null : panelContent}</DetailsSlot>
             <RetainedPluginPanels shownTabKey={shownPluginPanel} />
           </RightSidebarPanelCard>
         </div>

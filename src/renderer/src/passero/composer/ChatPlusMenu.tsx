@@ -3,7 +3,7 @@ import { useAppStore } from '@/store'
 import { useBotForWorkspace, useBotGroupForWorkspace } from '@/components/bots/bot-workspace'
 import { createNativeChatTabOwnerSelector } from '@/components/native-chat/pane/ownership/native-chat-tab-owner'
 import { isFloatingWorkspaceId } from '../../../../shared/workspace/identity/floating-workspace-worktree'
-import { runPlusAction, runPlusActionInOpenWorkspace } from '@/passero/home/new-chat-launch'
+import { runPlusActionInOpenWorkspace } from '@/passero/home/new-chat-launch'
 import { PasseroPlusMenu, type PasseroPlusWorkspace } from './PasseroPlusMenu'
 import { usePlusAvailability } from './use-plus-availability'
 
@@ -50,11 +50,7 @@ export function ChatPlusMenu({
   const availability = usePlusAvailability(worktreeId)
   const workspace: PasseroPlusWorkspace | null = worktreeId
     ? {
-        run: (action) => {
-          void (useAppStore.getState().activeWorktreeId === worktreeId
-            ? runPlusActionInOpenWorkspace(worktreeId, action)
-            : runPlusAction(worktreeId, action))
-        },
+        run: (action) => void runPlusActionInOpenWorkspace(worktreeId, action),
         ...availability
       }
     : null

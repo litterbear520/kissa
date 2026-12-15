@@ -5,6 +5,12 @@ import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-t
 import { captureNativeChatComposerFocusIntent } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { createNewTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-create'
 import { showClientCreationActionError } from '@/lib/workspace/creation/surface-policy/client-creation-action-error'
+import {
+  currentWindowKey,
+  ownerWindowKeyOfWorkspace
+} from '@/lib/workspace/ownership/window-ownership-client'
+import { workspaceRefForRenderer } from '@/lib/workspace/ownership/window-ownership-snapshot-queries'
+import { dispatchCreatedWorkspaceAgentLaunch } from '@/runtime/window-ownership/window-ownership-created-elsewhere-toast'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import {
   agentPickerFreshLaunchInputs,
@@ -13,6 +19,12 @@ import {
 } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { workspaceIdentityOf } from '../../../../shared/window-ownership/window-claims'
+import type {
+  NewChatStart,
+  PasseroNewChatLaunchPayload
+} from '../../../../shared/passero/new-chat-launch'
+import type { WorkspaceRef } from './new-chat-target'
 
 export type AgentPick = { agent: TuiAgent; draft?: AgentPickerDraft; entry?: AgentPickerEntry }
 
@@ -29,8 +41,9 @@ export type NewChatLaunch =
 
 export type NewChatPlusAction = 'terminal' | 'browser' | 'changes'
 
-async function openWorkspace(worktreeId: string): Promise<boolean> {
+async function openWorkspace({ worktreeId, hostId }: WorkspaceRef): Promise<boolean> {
   const activated = activateAndRevealWorkspace(worktreeId, {
+    executionHostId: hostId,
     navigationIntent: 'user-open',
     showWorkspaceList: true,
     revealInSidebar: false,
@@ -57,20 +70,33 @@ export function pickLaunchInputs(
     : {}
 }
 
-// `activate: false` starts it in a workspace the user has since left, without taking them back there.
-export async function launchInWorkspace(
-  worktreeId: string,
-  launch: NewChatLaunch,
-  activate = true
+function toStart(launch: NewChatLaunch): NewChatStart {
+  return launch.kind === 'terminal'
+    ? launch
+    : {
+        kind: 'agent',
+        agent: launch.agent,
+        surface: launch.surface,
+        prompt: launch.prompt,
+        executionHostId: launch.executionHostId,
+        inputs: pickLaunchInputs(launch.pick, launch.surface, launch.executionHostId)
+      }
+}
+
+export async function startNewChatHere(
+  workspace: WorkspaceRef,
+  start: NewChatStart,
+  activate: boolean
 ): Promise<boolean> {
   const focusIntent = captureNativeChatComposerFocusIntent()
-  if (activate && !(await openWorkspace(worktreeId))) {
+  if (activate && !(await openWorkspace(workspace))) {
     return false
   }
-  if (launch.kind === 'terminal') {
+  const { worktreeId } = workspace
+  if (start.kind === 'terminal') {
     return new Promise((resolve) =>
       createNewTerminalTab(worktreeId, undefined, {
-        ...(launch.command ? { command: launch.command } : {}),
+        ...(start.command ? { command: start.command } : {}),
         onSettled: resolve
       })
     )
@@ -78,24 +104,63 @@ export async function launchInWorkspace(
   const result = launchAgentInNewTabWithOutcome({
     requestId: createNonSecureContextUuid(),
     focusIntent,
-    requestedSurface: launch.surface,
-    selectedExecutionHostId: launch.executionHostId,
-    agent: launch.agent,
-    ...pickLaunchInputs(launch.pick, launch.surface, launch.executionHostId),
+    requestedSurface: start.surface,
+    selectedExecutionHostId: start.executionHostId,
+    agent: start.agent,
+    ...start.inputs,
     worktreeId,
-    ...(launch.prompt ? { prompt: launch.prompt } : {}),
+    ...(start.prompt ? { prompt: start.prompt } : {}),
     ...(activate ? {} : { activate: false })
   })
   return Boolean(result && !('refused' in result))
 }
 
-export async function runPlusAction(worktreeId: string, action: NewChatPlusAction): Promise<void> {
-  if (await openWorkspace(worktreeId)) {
-    await runPlusActionInOpenWorkspace(worktreeId, action)
+async function startInOwnerWindow(
+  workspace: WorkspaceRef,
+  repoId: string,
+  ownerWindowKey: string,
+  start: NewChatStart,
+  activate: boolean
+): Promise<boolean> {
+  const ref = workspaceRefForRenderer(workspace.worktreeId, workspace.hostId)
+  const payload: PasseroNewChatLaunchPayload = { kind: 'passero-new-chat', repoId, activate, start }
+  const result = await dispatchCreatedWorkspaceAgentLaunch({
+    requestId: createNonSecureContextUuid(),
+    target: { workspace: workspaceIdentityOf(ref.hostId, ref.workspaceKey), ref, ownerWindowKey },
+    payload,
+    ...(start.kind === 'agent' && start.prompt ? { recoverablePrompt: start.prompt } : {})
+  })
+  if (result.ok && activate) {
+    await window.api?.ownership?.select(ref, { focus: true }).catch((error: unknown) => {
+      console.warn('[passero] Failed to show the owner window:', error)
+    })
+  }
+  return result.ok
+}
+
+export async function launchInWorkspace(
+  workspace: WorkspaceRef,
+  repoId: string,
+  launch: NewChatLaunch,
+  activate = true
+): Promise<boolean> {
+  const start = toStart(launch)
+  const owner = ownerWindowKeyOfWorkspace(workspace.worktreeId, workspace.hostId)
+  return owner === currentWindowKey()
+    ? startNewChatHere(workspace, start, activate)
+    : startInOwnerWindow(workspace, repoId, owner, start, activate)
+}
+
+export async function runPlusAction(
+  workspace: WorkspaceRef,
+  action: Exclude<NewChatPlusAction, 'terminal'>
+): Promise<void> {
+  if (await openWorkspace(workspace)) {
+    await runPlusActionInOpenWorkspace(workspace.worktreeId, action)
   }
 }
 
-/** For a chat already on screen in its workspace: no activation, which would also reveal the workspace list. */
+/** For a chat on screen in this window: its workspace is already open here, so no activation. */
 export async function runPlusActionInOpenWorkspace(
   worktreeId: string,
   action: NewChatPlusAction

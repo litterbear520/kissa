@@ -56,6 +56,7 @@ import { ManagedSignInGate } from './components/orca-profiles/ManagedSignInGate'
 import { useAppStore } from './store'
 import { installAppRailRemoval } from './passero/sidebar/app-rail-removal'
 import { installRightSidebarClosedOnce } from './passero/right-sidebar/right-sidebar-closed-once'
+import { installDetailsRouting } from './passero/details/details-state'
 
 // Local browser pages and the Space window have no event source on paired web clients.
 const desktop = !isWebClientLocation()
@@ -64,6 +65,8 @@ const disposeAppRailRemoval = installAppRailRemoval()
 import.meta.hot?.dispose(disposeAppRailRemoval)
 const disposeRightSidebarClosedOnce = installRightSidebarClosedOnce()
 import.meta.hot?.dispose(disposeRightSidebarClosedOnce)
+const disposeDetailsRouting = installDetailsRouting()
+import.meta.hot?.dispose(disposeDetailsRouting)
 
 function AppGlobalKeybindings({
   layout,
