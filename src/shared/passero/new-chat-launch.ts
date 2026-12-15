@@ -12,6 +12,8 @@ export type NewChatStart =
       readonly inputs: AgentLaunchInputViews
     }
   | { readonly kind: 'terminal'; readonly command: string }
+  /** The + menu's browser and changes, run in the window that owns the workspace. */
+  | { readonly kind: 'browser' | 'changes' }
 
 export type PasseroNewChatLaunchPayload = {
   readonly kind: 'passero-new-chat'

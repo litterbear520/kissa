@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store'
+import type { AppState } from '@/store/types'
 import { withRepoHostOwnership } from '@/store/slices/worktrees/listing/worktree-host-ownership'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -27,8 +28,39 @@ export function notifyPasseroWorkspaceCreated(
   run?.({ worktreeId: worktree.id, hostId }, inView)
 }
 
-export function whenWorkspaceCreated(creationId: string, run: CreatedRun): void {
-  waiting.set(creationId, run)
+/** Runs `run` in the workspace the creation makes and resolves with its result. A creation that fails or is cancelled
+ * first resolves false and drops `run`, so what the caller sent goes back to it. */
+export function launchWhenCreated(
+  creationId: string,
+  run: (workspace: WorkspaceRef, inView: boolean) => Promise<boolean>
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const repoId = useAppStore.getState().pendingWorktreeCreations[creationId]?.request.repoId
+    const workspaceIds = (state: AppState): string[] =>
+      (repoId ? (state.worktreesByRepo[repoId] ?? []) : []).map((worktree) => worktree.id)
+    const before = new Set(workspaceIds(useAppStore.getState()))
+    let stop = (): void => {}
+    const finish = (launched: boolean | Promise<boolean>): void => {
+      stop()
+      waiting.delete(creationId)
+      resolve(launched)
+    }
+    const check = (state: AppState): void => {
+      const entry = state.pendingWorktreeCreations[creationId]
+      // Gone with no new workspace is a cancel; a finished creation hands its workspace over right after.
+      if (
+        entry?.status === 'error' ||
+        (!entry && workspaceIds(state).every((id) => before.has(id)))
+      ) {
+        finish(false)
+      }
+    }
+    waiting.set(creationId, (workspace, inView) =>
+      finish(run(workspace, inView).catch(() => false))
+    )
+    stop = useAppStore.subscribe(check)
+    check(useAppStore.getState())
+  })
 }
 
 export type CreationClaim = {
