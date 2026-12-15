@@ -1,6 +1,4 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { selectRightSidebarOwnerWorktreeId } from '@/lib/workspace/creation/worktree-creation-surface'
@@ -11,7 +9,6 @@ import {
   readBotConnectorPage
 } from '@/components/bots/bot-connector-page'
 import { useRightSidebarActivityItems } from '@/components/right-sidebar/activity-bar/use-right-sidebar-activity-items'
-import { activityItemAriaLabel } from '@/components/right-sidebar/activity-bar/activity-bar-item-names'
 import type { TabGroupEdgeTouch } from '@/components/tab-group/panel/tab-group-frame'
 import type { Bot } from '../../../../shared/bot-types'
 import { BOT_PAGE_TABS, isBotPageTab } from './bot-page-route'
@@ -22,6 +19,7 @@ import {
   useShownBotPageTab
 } from './bot-page-state'
 import { BotPagePanel } from './BotPagePanel'
+import { BotPageTabStrip } from './BotPageTabStrip'
 import './bot-page.css'
 
 export function BotPageTabs({
@@ -46,7 +44,6 @@ function connectorPageShown(bot: Bot): boolean {
 }
 
 function BotPageTabRow({ bot, groupId }: { bot: Bot | null; groupId: string }): React.JSX.Element {
-  const t = useTranslate()
   const { visibleItems } = useRightSidebarActivityItems({ rightSidebarOpen: true })
   const items = BOT_PAGE_TABS.flatMap((id) => visibleItems.find((item) => item.id === id) ?? [])
   const home = useAppStore(selectRightSidebarOwnerWorktreeId)
@@ -120,26 +117,7 @@ function BotPageTabRow({ bot, groupId }: { bot: Bot | null; groupId: string }): 
         }}
       >
         <div className="mx-auto flex w-full max-w-[900px] overflow-x-auto px-8 scrollbar-none">
-          <ToggleGroup type="single" variant="underline" value={tab ?? ''} onValueChange={choose}>
-            {items.map((item) => (
-              <ToggleGroupItem
-                key={item.id}
-                value={item.id}
-                data-passero-bot-tab={item.id}
-                aria-label={item.count ? activityItemAriaLabel(item, null, t) : undefined}
-              >
-                {item.title}
-                {item.count ? (
-                  <span
-                    aria-hidden="true"
-                    className="flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-3xs font-semibold leading-none text-background tabular-nums"
-                  >
-                    {item.count}
-                  </span>
-                ) : null}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          <BotPageTabStrip items={items} tab={tab} onChoose={choose} />
         </div>
       </div>
       {tab ? <BotPagePanel tab={tab} top={top} rowRef={rowRef} /> : null}
