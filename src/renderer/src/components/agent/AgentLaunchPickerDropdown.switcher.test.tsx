@@ -259,7 +259,8 @@ it('commits on rail click for switcher variant without browseOnTab, and only bro
     '[data-agent-launch-picker] > [data-agent-launch-setup] > div:last-child'
   )
   expect(uninstalledFooter?.childElementCount).toBeGreaterThan(0)
-  expect(screen.getByRole('slider', { name: 'Effort' }).getAttribute('aria-disabled')).toBe('true')
+  // Passero draws an agent without effort levels as an empty bar, not a disabled slider.
+  expect(screen.getByRole('img', { name: /effort/i })).toBeTruthy()
 
   await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Codex' })))
   expect(onBrowsePick).not.toHaveBeenCalled()
