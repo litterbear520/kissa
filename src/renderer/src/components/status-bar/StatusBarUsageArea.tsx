@@ -131,9 +131,11 @@ export function StatusBarUsageArea({
                   aria-label={t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
                   aria-describedby={alertDescription ? alertDescriptionId : undefined}
                   title={[
-                    usagePercentageDisplay === 'used'
-                      ? t('auto.components.status.bar.usageUnitLabel.used', 'Used')
-                      : t('auto.components.status.bar.usageUnitLabel.remaining', 'Remaining'),
+                    rosterProviders.length === 0
+                      ? t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')
+                      : usagePercentageDisplay === 'used'
+                        ? t('auto.components.status.bar.usageUnitLabel.used', 'Used')
+                        : t('auto.components.status.bar.usageUnitLabel.remaining', 'Remaining'),
                     remoteOwner?.label
                   ]
                     .filter(Boolean)

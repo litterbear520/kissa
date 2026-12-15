@@ -11,13 +11,13 @@ export const HOOKS = [
   {
     file: 'src/renderer/src/components/tab-bar/quick-commands/TabBarQuickCommandsMenu.tsx',
     contains: [
-      "{/* Passero: icon only; the hidden label keeps the Run string's call site so no locale catalog changes. */}",
-      '<span className="hidden">'
+      '<div className="font-medium">',
+      "t('auto.components.tab.bar.TabBarQuickCommandsButton.7b1c9d6ae1', 'Run')"
     ],
     absent: ['@max-[480px]/tab-strip:hidden'],
-    why: "The quick command split button shows only its icons; the command's name stays in the run button's tooltip and aria label. It stays its own button rather than going into ⋯, because ⋯'s quick-command submenu has no one-click run of the last command, search, edit or delete.",
+    why: "The quick command split button shows only its icons. The command's name, which the button used to show, is the first line of the run button's tooltip, above the command it runs. It stays its own button rather than going into ⋯, because ⋯'s quick-command submenu has no one-click run of the last command, search, edit or delete.",
     onConflict:
-      "Keep upstream's version, then set the class of the span that shows the most recent command's label (or 'Run') after the Play icon to hidden, with the Passero comment above it. The span stays so the Run string keeps its call site and no locale catalog changes."
+      "Keep upstream's version, then move the span that shows the most recent command's label (or 'Run') out of the run button and into the top of its TooltipContent as a font-medium div."
   },
   {
     file: 'src/renderer/src/components/status-bar/StatusBarUsageArea.tsx',
@@ -29,7 +29,7 @@ export const HOOKS = [
     absent: ['<UsageUnitLabel', 'data-measure-unit'],
     why: "The status bar keeps icons and values only. The leading Used/Remaining word is gone (each chip's hover already says '% used' or '% left'), and a machine with no usage shows a chart icon instead of the word Usage. The Used/Remaining word moves into the usage button's title, so the Detailed form (whose chips have no title) still says which one the percentages are.",
     onConflict:
-      "Keep upstream's version, then remove the visible UsageUnitLabel, its measuring span and showUnitLabel, and render the BarChart3 icon where the trigger shows the Usage word for an empty roster, and make the trigger's title the Used/Remaining word joined with remoteOwner?.label."
+      "Keep upstream's version, then remove the visible UsageUnitLabel, its measuring span and showUnitLabel, and render the BarChart3 icon where the trigger shows the Usage word for an empty roster, and make the trigger's title the Used/Remaining word (Usage when the roster is empty) joined with remoteOwner?.label."
   },
   {
     file: 'src/renderer/src/components/status-bar/composition/status-bar-usage-collapse.ts',

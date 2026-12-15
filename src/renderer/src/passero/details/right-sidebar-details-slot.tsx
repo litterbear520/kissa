@@ -18,7 +18,7 @@ const TAB_STRIP_END_PADDING_PX = 6
 
 function SlotButtonRow({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="flex items-center gap-1 [&>.sidebar-toggle]:size-7 [&>.sidebar-toggle]:rounded-md [&>.sidebar-toggle]:p-0">
+    <div className="flex items-center gap-1 [&>.sidebar-toggle]:size-7 [&>.sidebar-toggle]:rounded-md! [&>.sidebar-toggle]:p-0!">
       {children}
     </div>
   )
