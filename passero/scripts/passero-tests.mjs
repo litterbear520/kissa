@@ -40,10 +40,8 @@ async function main(root) {
   const plan = planTests(filesChangedSinceMergePoint(root), (file) => unitFiles.has(file))
   console.log(`node --test, ${plan.node.length} files:\n  ${plan.node.join('\n  ')}`)
   console.log(`vitest, ${plan.vitest.length} files:\n  ${plan.vitest.join('\n  ')}`)
-  if (plan.unrun.length > 0) {
-    console.error(
-      `::error::No runner here collects these test files:\n  ${plan.unrun.join('\n  ')}`
-    )
+  for (const file of plan.unrun) {
+    console.error(`::error file=${file}::No runner in passero-tests.mjs collects this test file`)
   }
   const nodePassed = plan.node.length === 0 || run(root, ['--test', ...plan.node])
   const vitestPassed = plan.vitest.length === 0 || run(root, [...VITEST, ...plan.vitest])
