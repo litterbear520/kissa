@@ -33,7 +33,7 @@ import {
   stopRepoHeaderKeyboardToggle
 } from '@/components/sidebar/worktree-list/rows/header-event-guards'
 import { ProjectFolderIcon } from './ProjectFolderIcon'
-import { openNewChat } from '@/passero/home/new-chat-target'
+import { newChatEntriesShown, openNewChat } from '@/passero/home/new-chat-target'
 import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -65,30 +65,32 @@ export const ProjectRowActions = React.memo(function ProjectRowActions(
   return (
     <>
       <ProjectMenu {...props} newChatLabel={newChatLabel} />
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost-muted"
-            size="icon-xs"
-            className="size-5 shrink-0"
-            data-repo-header-action=""
-            aria-label={newChatLabel}
-            onKeyDown={stopRepoHeaderKeyboardToggle}
-            onPointerDown={handleRepoHeaderActionPointerDown}
-            onClick={(event) => {
-              event.preventDefault()
-              event.stopPropagation()
-              openNewChat({ kind: 'project', repoId: props.repo.id })
-            }}
-          >
-            <SquarePen className="size-3.5" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}>
-          {newChatLabel}
-        </TooltipContent>
-      </Tooltip>
+      {newChatEntriesShown() ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="icon-xs"
+              className="size-5 shrink-0"
+              data-repo-header-action=""
+              aria-label={newChatLabel}
+              onKeyDown={stopRepoHeaderKeyboardToggle}
+              onPointerDown={handleRepoHeaderActionPointerDown}
+              onClick={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                openNewChat({ kind: 'project', repoId: props.repo.id })
+              }}
+            >
+              <SquarePen className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={6}>
+            {newChatLabel}
+          </TooltipContent>
+        </Tooltip>
+      ) : null}
     </>
   )
 })
@@ -136,10 +138,12 @@ function ProjectMenu({
         </div>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
-      <DropdownMenuItem onSelect={() => openNewChat({ kind: 'project', repoId: repo.id })}>
-        <SquarePen className="size-3.5" />
-        {newChatLabel}
-      </DropdownMenuItem>
+      {newChatEntriesShown() ? (
+        <DropdownMenuItem onSelect={() => openNewChat({ kind: 'project', repoId: repo.id })}>
+          <SquarePen className="size-3.5" />
+          {newChatLabel}
+        </DropdownMenuItem>
+      ) : null}
       <DropdownMenuItem
         disabled={createState?.disabled}
         onSelect={() => actions.onCreateForRepo(repo, { pinHost, hostLocalized })}

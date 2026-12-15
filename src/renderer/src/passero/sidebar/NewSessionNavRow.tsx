@@ -4,12 +4,18 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from '@/components/sidebar/chrome/sidebar-nav-controls'
-import { openNewChat } from '@/passero/home/new-chat-target'
+import { newChatEntriesShown, openNewChat } from '@/passero/home/new-chat-target'
+import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'
 import './passero-sidebar.css'
 
-export function NewSessionNavRow(): React.JSX.Element {
+export function NewSessionNavRow(): React.JSX.Element | null {
   const t = useTranslate()
-  const combos = useShortcutKeyComboDetails('chat.new')
+  const combos = useShortcutKeyComboDetails(
+    passeroKeepsEmptyWorkspaces() ? 'chat.new' : 'workspace.create'
+  )
+  if (!newChatEntriesShown()) {
+    return null
+  }
   return (
     <button
       type="button"

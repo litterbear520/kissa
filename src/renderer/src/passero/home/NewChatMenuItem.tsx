@@ -6,13 +6,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut
 } from '@/components/ui/dropdown-menu'
-import { openNewChat } from './new-chat-target'
+import { newChatEntriesShown, openNewChat } from './new-chat-target'
 import { passeroKeepsEmptyWorkspaces } from './empty-workspace-policy'
 
 export function NewChatMenuItem({ worktreeId }: { worktreeId: string }): React.JSX.Element | null {
   const t = useTranslate()
   const shortcut = useOptionalShortcutLabel('chat.new')
-  if (!passeroKeepsEmptyWorkspaces()) {
+  if (!passeroKeepsEmptyWorkspaces() || !newChatEntriesShown()) {
     return null
   }
   return (

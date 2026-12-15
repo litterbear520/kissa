@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- Why: Passero's Recent list adds two lines to a file upstream keeps at the 400-line limit. */
 import React, { useEffect, useMemo } from 'react'
 import {
   DndContext,
