@@ -26,7 +26,7 @@ import type {
   AgentType
 } from '../../../../shared/agent-status/contracts/agent-status-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { DetailsRow, DetailsSectionRow, ShowMoreList } from './details-rows'
+import { DetailsRow, DetailsSectionRow, DetailsTrayFrame, ShowMoreList } from './details-rows'
 import { toggleDetailsSection } from './details-state'
 
 const LOCAL: RuntimeClientTarget = { kind: 'local' }
@@ -70,14 +70,16 @@ export function DetailsConnectorsSection(): React.JSX.Element | null {
   }
   return (
     <DetailsSectionRow section="connectors" title={t('passero.details.connectors', 'Connectors')}>
-      <NativeChatMcpTray
-        sessionId={chat.sessionId}
-        target={chat.target}
-        agent={chat.agent}
-        agentLabel={structuredAgentLabel(chat.agent)}
-        opens={1}
-        onClose={() => toggleDetailsSection('connectors')}
-      />
+      <DetailsTrayFrame>
+        <NativeChatMcpTray
+          sessionId={chat.sessionId}
+          target={chat.target}
+          agent={chat.agent}
+          agentLabel={structuredAgentLabel(chat.agent)}
+          opens={1}
+          onClose={() => toggleDetailsSection('connectors')}
+        />
+      </DetailsTrayFrame>
     </DetailsSectionRow>
   )
 }

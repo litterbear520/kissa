@@ -6,7 +6,7 @@ import {
   selectRightSidebarOwnerWorktreeId,
   selectWorktreeCreationSurfaceShown
 } from '@/lib/workspace/creation/worktree-creation-surface'
-import { useBotForWorkspace } from '@/components/bots/bot-workspace'
+import { useBotForWorkspace, useBotGroupForWorkspace } from '@/components/bots/bot-workspace'
 import { detailsRouteStep, type DetailsRouteStep, type DetailsSection } from './details-route'
 
 export type { DetailsSection } from './details-route'
@@ -117,16 +117,18 @@ export function installDetailsRouting(): () => void {
   )
 }
 
-/** A workspace page, where Details can stand in for the right sidebar; not a bot page or creation. */
+/** A workspace page, where Details can stand in for the right sidebar; not a bot or bot group page, or creation. */
 export function useDetailsWorkspaceShown(): boolean {
-  const bot = useBotForWorkspace(useAppStore(selectRightSidebarOwnerWorktreeId))
+  const ownerId = useAppStore(selectRightSidebarOwnerWorktreeId)
+  const bot = useBotForWorkspace(ownerId)
+  const group = useBotGroupForWorkspace(ownerId)
   const workspace = useAppStore(
     (s) =>
       s.activeView === 'terminal' &&
       s.activeWorktreeId !== null &&
       !selectWorktreeCreationSurfaceShown(s)
   )
-  return workspace && bot === null
+  return workspace && bot === null && group === null
 }
 
 export function useDetailsShown(): boolean {

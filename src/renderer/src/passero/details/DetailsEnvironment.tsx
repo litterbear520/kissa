@@ -144,6 +144,7 @@ function CommentRow({ worktree }: { worktree: Worktree }): React.JSX.Element | n
       icon={<StickyNote size={15} />}
       onClick={() => setExpanded((value) => !value)}
       expanded={expanded}
+      alignTop={expanded}
       title={t('auto.components.sidebar.WorktreeCardMeta.93cbea12c2', 'Notes')}
     >
       <span className={cn('min-w-0 flex-1', expanded ? 'whitespace-pre-wrap py-1.5' : 'truncate')}>

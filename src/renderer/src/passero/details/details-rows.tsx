@@ -13,17 +13,24 @@ export function DetailsRow({
   title,
   onClick,
   expanded,
+  alignTop,
   children
 }: {
   icon: React.ReactNode
   title?: string
   onClick?: () => void
   expanded?: boolean
+  /** For a value that wraps: the icon stays beside its first line. */
+  alignTop?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
   const content = (
     <>
-      <span className="flex shrink-0 text-muted-foreground">{icon}</span>
+      <span
+        className={cn('flex shrink-0 text-muted-foreground', alignTop && 'self-start pt-[7px]')}
+      >
+        {icon}
+      </span>
       {children}
     </>
   )
@@ -75,6 +82,15 @@ export const DetailsRowIconButton = React.forwardRef<
     </button>
   )
 })
+
+/** The `/mcp` tray sits above the composer with its own gutter; in Details it uses the panel's width. */
+export function DetailsTrayFrame({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <div className="[&>[data-native-chat-composer-tab-strip]]:bg-transparent [&>[data-native-chat-composer-tab-strip]]:px-0 [&>[data-native-chat-composer-tab-strip]]:pt-0">
+      {children}
+    </div>
+  )
+}
 
 /** Passero's own lists show three rows, then Show more / Show less. */
 export function ShowMoreList({ rows }: { rows: React.ReactNode[] }): React.JSX.Element | null {
