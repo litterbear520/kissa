@@ -1,7 +1,7 @@
 import { useAppStore } from '@/store'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
-import { getClientCreationActionPolicy } from '@/lib/workspace/creation/surface-policy/client-creation-action-policy'
+import { getWorkspaceClientCreationActionPolicy } from '@/lib/workspace/creation/surface-policy/client-creation-action-policy'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
 import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -14,8 +14,8 @@ export function usePlusAvailability(worktreeId: string | null): {
 } {
   const browserEnabled = useAppStoreWithHostStatuses((state, statuses) =>
     worktreeId
-      ? getClientCreationActionPolicy(state, worktreeId, statuses)['managed-browser'].state ===
-        'enabled'
+      ? getWorkspaceClientCreationActionPolicy(state, worktreeId, statuses)['managed-browser']
+          .state === 'enabled'
       : false
   )
   const repoId = useAppStore((state) =>

@@ -24686,8 +24686,7 @@
           "subtitle": "Este terminal não está executando um agente de código reconhecido."
         },
         "empty": {
-          "title": "Inicie um chat com {{value0}}",
-          "subtitle": "Peça a {{value0}} para inspecionar código, explicar a saída ou fazer uma alteração."
+          "title": "Inicie um chat com {{value0}}"
         }
       },
       "stop": "Parar o agente",

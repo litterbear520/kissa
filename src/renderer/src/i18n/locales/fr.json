@@ -23383,8 +23383,7 @@
           "subtitle": "Ce terminal n'exécute aucun agent de code reconnu."
         },
         "empty": {
-          "title": "Démarrer un chat avec {{value0}}",
-          "subtitle": "Demandez à {{value0}} d'inspecter du code, d'expliquer une sortie ou de faire une modification."
+          "title": "Démarrer un chat avec {{value0}}"
         }
       },
       "stop": "Arrêter l'agent",
