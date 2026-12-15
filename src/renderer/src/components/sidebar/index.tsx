@@ -22,7 +22,6 @@ import {
   isTabWindow,
   useCurrentWindowProjectClaim
 } from '@/lib/workspace/ownership/window-ownership-client'
-import { RecentSessions } from '@/passero/sessions/RecentSessions'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
 import SetupScriptPromptCard from './setup-script-prompts/SetupScriptPromptCard'
 import { SidebarUpdatePillGate } from './updates/SidebarUpdatePillGate'
@@ -46,7 +45,7 @@ import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/Seve
 import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
 import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
 import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
-import { SidebarContentViewport } from './SidebarContentViewport'
+import { SidebarContentViewport } from '@/passero/sessions/SidebarContentViewport'
 import { SidebarSectionDragOverlay, sidebarSectionDragModifiers } from './SidebarSectionDragOverlay'
 import { PROJECTS_SECTION_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import { selectSidebarBotsShown } from './worktree-list/navigation/sidebar-keyboard-cycle-state'
@@ -368,7 +367,6 @@ function Sidebar({
                         <SidebarNav projectScoped={false} />
                       )}
                       {sections}
-                      {sidebarBody === 'agents' ? null : <RecentSessions />}
                     </>
                   )}
                 </SidebarContentViewport>
