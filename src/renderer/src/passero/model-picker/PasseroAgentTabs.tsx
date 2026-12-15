@@ -50,10 +50,28 @@ export function PasseroAgentTabs({
   const [frozen, setFrozen] = useState(false)
   useLayoutEffect(() => {
     const picker = body.current?.closest<HTMLElement>('[data-agent-launch-picker]')
-    if (picker?.offsetHeight) {
+    if (!picker) {
+      return
+    }
+    // Frozen once the effort section has laid out under the list, so the list keeps its full height.
+    const freeze = () => {
+      if (!picker.offsetHeight || !picker.querySelector('[data-passero-level]')) {
+        return false
+      }
       picker.style.height = `${picker.offsetHeight}px`
       setFrozen(true)
+      return true
     }
+    if (freeze()) {
+      return
+    }
+    const observer = new ResizeObserver(() => {
+      if (freeze()) {
+        observer.disconnect()
+      }
+    })
+    observer.observe(picker)
+    return () => observer.disconnect()
   }, [])
   // Many agents overflow the row; the one shown stays in view.
   useEffect(() => {
