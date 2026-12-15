@@ -136,7 +136,7 @@ export function TabBarQuickCommandsMenu({
             }
           >
             <Play className="size-3 shrink-0" fill="currentColor" strokeWidth={0} />
-            {/* Passero: icon only at every width; the name stays in the tooltip and aria label. */}
+            {/* Passero: icon only; the hidden label keeps the Run string's call site so no locale catalog changes. */}
             <span className="hidden">
               {mostRecent?.command.label ??
                 t('auto.components.tab.bar.TabBarQuickCommandsButton.7b1c9d6ae1', 'Run')}

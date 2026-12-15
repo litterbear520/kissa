@@ -11,7 +11,7 @@ export const HOOKS = [
   {
     file: 'src/renderer/src/components/tab-bar/quick-commands/TabBarQuickCommandsMenu.tsx',
     contains: [
-      '{/* Passero: icon only at every width; the name stays in the tooltip and aria label. */}',
+      "{/* Passero: icon only; the hidden label keeps the Run string's call site so no locale catalog changes. */}",
       '<span className="hidden">'
     ],
     absent: ['@max-[480px]/tab-strip:hidden'],
