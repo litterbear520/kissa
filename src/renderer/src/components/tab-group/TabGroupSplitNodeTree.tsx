@@ -156,7 +156,7 @@ export function TabGroupSplitNodeTree({
   reservedTopRightWidth,
   markdownAnnotationsEnabled = true,
   nodePath = '',
-  hasSplitGroups = layout.type === 'split'
+  hasSplitGroups
 }: {
   layout: TabGroupLayoutNode
   worktreeId: string
@@ -173,6 +173,7 @@ export function TabGroupSplitNodeTree({
   hasSplitGroups?: boolean
 }): React.JSX.Element {
   const edgesByGroupId = resolveTabGroupEdgesById(layout)
+  const splitGroups = hasSplitGroups ?? layout.type === 'split'
   return (
     <SplitNode
       node={layout}
@@ -180,7 +181,7 @@ export function TabGroupSplitNodeTree({
       worktreeId={worktreeId}
       focusedGroupId={focusedGroupId}
       isWorktreeActive={isWorktreeActive}
-      hasSplitGroups={hasSplitGroups}
+      hasSplitGroups={splitGroups}
       edgesByGroupId={edgesByGroupId}
       reservedTopRightWidth={reservedTopRightWidth}
       touchesTopRight

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { useAppStore } from '@/store'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
-import { sendEmptyGroupCreated } from '@/runtime/workspace-layout/commands/empty-group-layout-owner'
+import { sendLayoutCommandToOwner } from '@/runtime/workspace-layout/commands/layout-owner-command'
 import { setGroupRatioThroughLayoutOwner } from '@/runtime/workspace-layout/commands/tab-group-layout-owner-commands'
 import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
 import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
@@ -9,7 +9,6 @@ import { requestNativeChatComposerFocus } from '@/components/native-chat/compose
 import { requestActiveTerminalPaneSplit } from '@/components/tab-bar/pane-actions/request-active-terminal-pane-split'
 import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
 import { MIN_SPLIT_RATIO } from '@/components/pane-resize/pane-split-drag-ratio'
-import { emptySplitGroup } from '@/store/slices/tabs/tabs-group-actions'
 import { bottomDockOf, layoutGroupIds, type BottomDock } from './bottom-panel-layout'
 
 /** Per workspace: the group the panel was opened with, and whether it shows. */
@@ -123,66 +122,99 @@ function activePanelGroupId(worktreeId: string, dock: BottomDock): string {
   return active && ids.includes(active) ? active : ids[0]!
 }
 
-// Draws the new empty group as the root split's `side` child, then has main place it the same way.
-function insertRootGroup(
+// Main places an empty group above or below the whole tree, and its frame draws it; `placed` runs once it shows.
+// A single-group root goes through the store's own split, which also covers a root main does not hold yet.
+function placeRootGroup(
   worktreeId: string,
   groupId: string,
-  side: 'first' | 'second',
-  fallbackRootGroupId: string
+  direction: 'up' | 'down',
+  placed: (groupId: string) => void
 ): void {
-  useAppStore.setState((current) => {
-    const root = current.layoutByWorktree[worktreeId] ?? {
-      type: 'leaf' as const,
-      groupId: fallbackRootGroupId
+  const state = useAppStore.getState()
+  const layout = state.layoutByWorktree[worktreeId]
+  const ids = layout ? layoutGroupIds(layout) : [state.ensureWorktreeRootGroup(worktreeId)]
+  const splitBesideOne = (besideGroupId: string): void => {
+    const created = useAppStore
+      .getState()
+      .createEmptySplitGroup(worktreeId, besideGroupId, direction, {
+        activate: direction === 'down'
+      })
+    if (created) {
+      placed(created)
     }
-    const added = { type: 'leaf' as const, groupId }
-    return {
-      groupsByWorktree: {
-        ...current.groupsByWorktree,
-        [worktreeId]: [
-          ...(current.groupsByWorktree[worktreeId] ?? []),
-          emptySplitGroup(worktreeId, groupId)
-        ]
-      },
-      layoutByWorktree: {
-        ...current.layoutByWorktree,
-        [worktreeId]: {
-          type: 'split',
-          direction: 'vertical',
-          first: side === 'first' ? added : root,
-          second: side === 'first' ? root : added,
-          ratio: 0.5
-        }
-      },
-      ...(side === 'second'
-        ? { activeGroupIdByWorktree: { ...current.activeGroupIdByWorktree, [worktreeId]: groupId } }
-        : {})
-    }
-  })
-  sendEmptyGroupCreated(useAppStore.getState(), worktreeId, groupId)
-  setGroupRatioThroughLayoutOwner(worktreeId, '', useBottomPanelStore.getState().ratio)
+  }
+  if (ids.length === 1) {
+    splitBesideOne(ids[0]!)
+    return
+  }
+  const fallback = (): void => splitBesideOne(direction === 'down' ? ids.at(-1)! : ids[0]!)
+  const sent = sendLayoutCommandToOwner(
+    worktreeId,
+    {
+      type: 'createEmptyGroup',
+      groupId,
+      split: { besideGroupId: ids[0]!, besideLastGroupId: ids.at(-1)!, direction }
+    },
+    { apply: () => placed(groupId), asToday: fallback }
+  )
+  if (!sent) {
+    fallback()
+  }
 }
 
 function createPanel(worktreeId: string): void {
-  const rootGroupId = useAppStore.getState().ensureWorktreeRootGroup(worktreeId)
-  const groupId = createNonSecureContextUuid()
-  insertRootGroup(worktreeId, groupId, 'second', rootGroupId)
-  setPanel(worktreeId, { groupId, open: true })
-  void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, groupId)
+  placeRootGroup(worktreeId, createNonSecureContextUuid(), 'down', (groupId) => {
+    setPanel(worktreeId, { groupId, open: true })
+    useAppStore.getState().focusGroup(worktreeId, groupId)
+    rememberPanelRatio(worktreeId, useBottomPanelStore.getState().ratio)
+    void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, groupId)
+  })
 }
 
-/** Puts an empty main area back above a panel left as the whole layout. The id is fixed so two windows racing to
- * do it name one group, and main refuses the second. */
+const restoring = new Set<string>()
+
+/** Puts an empty main area back above a panel left as the whole layout, once per wait for main's answer. */
 export function restoreMainArea(worktreeId: string, panelGroupId: string): void {
-  const groupId = `${panelGroupId}-main`
-  if (useAppStore.getState().groupsByWorktree[worktreeId]?.some((group) => group.id === groupId)) {
+  if (restoring.has(worktreeId)) {
     return
   }
-  insertRootGroup(worktreeId, groupId, 'first', panelGroupId)
+  restoring.add(worktreeId)
+  const settle = (): void => {
+    restoring.delete(worktreeId)
+  }
+  const restored = (): void => {
+    settle()
+    rememberPanelRatio(worktreeId, useBottomPanelStore.getState().ratio)
+  }
+  const groupId = createNonSecureContextUuid()
+  const sent = sendLayoutCommandToOwner(
+    worktreeId,
+    { type: 'createEmptyGroup', groupId, split: { besideGroupId: panelGroupId, direction: 'up' } },
+    {
+      apply: restored,
+      asToday: () => {
+        settle()
+        placeRootGroup(worktreeId, groupId, 'up', restored)
+      },
+      refused: settle
+    }
+  )
+  if (!sent) {
+    settle()
+    placeRootGroup(worktreeId, groupId, 'up', restored)
+  }
 }
 
 export function openBottomPanel(worktreeId: string): void {
   const dock = dockOf(worktreeId)
+  const record = useBottomPanelStore.getState().panels[worktreeId]
+  const layout = useAppStore.getState().layoutByWorktree[worktreeId]
+  if (!dock && record && layout && layoutGroupIds(layout).includes(record.groupId)) {
+    // The panel's group is the whole layout until main gives the main area back.
+    setPanel(worktreeId, { ...record, open: true })
+    restoreMainArea(worktreeId, record.groupId)
+    return
+  }
   if (!dock) {
     createPanel(worktreeId)
     return

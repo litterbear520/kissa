@@ -9,32 +9,56 @@ import {
   isWorkspaceOwnedByThisWindow,
   useWindowOwnershipSnapshot
 } from '@/lib/workspace/ownership/window-ownership-client'
-import { bottomDockOf } from './bottom-panel-layout'
+import { bottomDockOf, type BottomDock } from './bottom-panel-layout'
 import { rememberPanelRatio, restoreMainArea, useBottomPanelStore } from './bottom-panel-state'
 import { BOTTOM_PANEL_CONTROLS_WIDTH, BottomPanelControls } from './BottomPanelControls'
 
 type TreeProps = React.ComponentProps<typeof TabGroupSplitNodeTree>
 
-// An empty main area is never saved, and its last tab closing removes it; either way the panel is left as the
-// whole layout, so the window that owns the workspace puts an empty group back above it.
-function useMainAreaKept(
-  worktreeId: string,
-  layout: TreeProps['layout'],
-  panelGroupId: string | undefined,
-  isWorktreeActive: boolean
-): void {
-  const panelAlone = layout.type === 'leaf' && layout.groupId === panelGroupId
+function useOwnedHere(worktreeId: string): boolean {
   const hostId = useAppStore((state) =>
     state.activeWorktreeId === worktreeId ? state.activeWorkspaceExecutionHostId : null
   )
   const snapshot = useWindowOwnershipSnapshot()
-  const ownedHere = !isTabWindow() && isWorkspaceOwnedByThisWindow(worktreeId, hostId, snapshot)
+  return !isTabWindow() && isWorkspaceOwnedByThisWindow(worktreeId, hostId, snapshot)
+}
+
+// An empty main area is never saved, and its last tab closing removes it; either way the panel is left as the whole
+// layout, so the window that owns the workspace puts an empty group back above it. Main does not hand a window's
+// empty groups to another window, so a workspace popped out can get its old one back late, as an empty group inside
+// the panel above the terminal; that one closes.
+function useMainAreaKept(
+  worktreeId: string,
+  layout: TreeProps['layout'],
+  dock: BottomDock | null,
+  panelGroupId: string | undefined,
+  isWorktreeActive: boolean
+): void {
+  const ownedHere = useOwnedHere(worktreeId)
+  const acting = isWorktreeActive && ownedHere
+  const panelAlone = layout.type === 'leaf' && layout.groupId === panelGroupId
+  const stray =
+    dock?.panel.type === 'split' &&
+    dock.panel.direction === 'vertical' &&
+    dock.panel.first.type === 'leaf'
+      ? dock.panel.first.groupId
+      : null
   useEffect(() => {
-    if (!panelAlone || !panelGroupId || !isWorktreeActive || !ownedHere) {
+    if (acting && panelAlone && panelGroupId) {
+      restoreMainArea(worktreeId, panelGroupId)
+    }
+  }, [acting, panelAlone, panelGroupId, worktreeId])
+  useEffect(() => {
+    if (!acting || !stray) {
       return
     }
-    restoreMainArea(worktreeId, panelGroupId)
-  }, [isWorktreeActive, ownedHere, panelAlone, panelGroupId, worktreeId])
+    const state = useAppStore.getState()
+    const empty =
+      state.groupsByWorktree[worktreeId]?.find((group) => group.id === stray)?.tabOrder.length === 0
+    if (empty && !state.splitLandingGroupIds[stray]) {
+      state.closeEmptyGroup(worktreeId, stray)
+    }
+  }, [acting, stray, worktreeId])
 }
 
 /** The workspace's tab groups, with a bottom panel docked under them when the panel's split is the root. */
@@ -43,7 +67,7 @@ export function BottomDockedSplitTree(props: TreeProps): React.JSX.Element {
   const record = useBottomPanelStore((state) => state.panels[worktreeId])
   const maximized = useBottomPanelStore((state) => state.maximized === worktreeId)
   const dock = useMemo(() => bottomDockOf(layout, record?.groupId), [layout, record?.groupId])
-  useMainAreaKept(worktreeId, layout, record?.groupId, isWorktreeActive)
+  useMainAreaKept(worktreeId, layout, dock, record?.groupId, isWorktreeActive)
   if (!dock || !record) {
     return <TabGroupSplitNodeTree {...props} />
   }

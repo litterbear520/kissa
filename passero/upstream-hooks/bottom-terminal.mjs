@@ -11,10 +11,14 @@ export const HOOKS = [
   },
   {
     file: 'src/renderer/src/components/tab-group/TabGroupSplitNodeTree.tsx',
-    contains: ["nodePath = '',", "hasSplitGroups = layout.type === 'split'", 'nodePath={nodePath}'],
+    contains: [
+      "nodePath = '',",
+      "const splitGroups = hasSplitGroups ?? layout.type === 'split'",
+      'nodePath={nodePath}'
+    ],
     why: "BottomDockedSplitTree draws the main area and the bottom panel as two branches of the workspace's root split. nodePath keeps their resize seams writing the right split, and hasSplitGroups keeps both strips styled as one split.",
     onConflict:
-      "Keep upstream's version, then add optional nodePath (default '') and hasSplitGroups (default layout.type === 'split') props, and pass nodePath to the root SplitNode instead of \"\"."
+      "Keep upstream's version, then add optional nodePath (default '') and hasSplitGroups props, pass nodePath to the root SplitNode instead of \"\", and hasSplitGroups ?? layout.type === 'split' as its hasSplitGroups."
   },
   {
     file: 'src/renderer/src/components/terminal-pane/mounting/TerminalPaneOverlayLayer.tsx',

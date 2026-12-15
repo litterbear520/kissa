@@ -30,9 +30,8 @@ function ControlButton({
       <TooltipTrigger asChild>
         <Button
           type="button"
-          variant="ghost"
+          variant="ghost-muted"
           size="icon-xs"
-          className="text-muted-foreground hover:text-foreground"
           aria-label={label}
           onClick={onClick}
           {...keepPaneFocusPressProps}
