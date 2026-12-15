@@ -53,7 +53,8 @@ export const HOOKS = [
     file: 'src/renderer/src/web/preload-api/workspaces/web-worktrees-api.ts',
     contains: ['...(args.callerProvidesSurface ? { callerProvidesSurface: true } : {})'],
     why: `${CARRY_WHY} This is the paired web client's request.`,
-    onConflict: CARRY_ON_CONFLICT
+    onConflict:
+      "Keep upstream's version, then send callerProvidesSurface: true in the worktree.create params when args.callerProvidesSurface is set (this builder does not pass setupOnly)."
   },
   {
     file: 'src/shared/rpc-contract/workspaces/worktree-create-params.ts',
