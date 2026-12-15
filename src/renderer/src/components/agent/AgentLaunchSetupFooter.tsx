@@ -16,6 +16,7 @@ import type {
 import type { AgentPickerEdit } from '../../../../shared/agent-launch/picker/agent-launch-picker-edits'
 import { AgentLaunchSetupPermission } from './AgentLaunchSetupPermission'
 import { AgentLaunchEffortColumn } from './AgentLaunchEffortColumn'
+import { PasseroEffortArea } from '@/passero/model-picker/PasseroEffortArea'
 import {
   agentPickerButtonOrder,
   type AgentPickerDraft,
@@ -223,13 +224,16 @@ export function AgentLaunchSetupSelectFooter({
 }): React.JSX.Element | null {
   if (density === 'switcher') {
     return (
-      <div className="flex h-[38px] shrink-0 flex-col justify-center border-t border-border px-2.5">
-        <AgentLaunchSetupOptionBar
-          {...{ entry, currentModel, onEdit }}
-          optionRows={installed ? optionRows : []}
-          alwaysShow
-        />
-      </div>
+      <PasseroEffortArea
+        entry={entry}
+        options={installed ? optionRows : []}
+        onSet={(option, value) => {
+          const edit = optionEdit(entry, option, value, currentModel)
+          if (edit) {
+            onEdit(edit)
+          }
+        }}
+      />
     )
   }
   const showOptions = installed && !searching

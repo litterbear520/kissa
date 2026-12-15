@@ -119,28 +119,6 @@ it('keeps cmdk fuzzy subsequence matching with constant score in local setup sea
   expect(agentLaunchSetupModelFilter('claude-haiku-5-5', 'o55', ['Haiku 5.5'])).toBe(0)
 })
 
-it('draws 30px rounded rail tiles centered in the 40px rail in switcher variant', () => {
-  renderDropdown({
-    variant: 'switcher',
-    entries: [...ENTRIES, entry('opencode', 'OpenCode', { surfaces: [] })]
-  })
-  const selected = screen.getByRole('tab', { name: 'Claude' })
-  const other = screen.getByRole('tab', { name: 'Codex' })
-  for (const tab of [selected, other]) {
-    expect(tab.className).toContain('size-[30px]')
-    expect(tab.className).toContain('rounded-[8px]')
-    expect(tab.className).toContain('mx-auto')
-    expect(tab.className).toContain('text-foreground')
-    expect(tab.className).not.toMatch(/text-muted-foreground|opacity-40|opacity-60/)
-  }
-  expect(selected.classList).toContain('bg-foreground/8')
-  expect(selected.className).not.toMatch(/w-full|rounded-r-none|rounded-l/)
-  const rail = selected.closest('[role="tablist"]')?.parentElement
-  expect(rail?.classList).toContain('w-10')
-  expect(rail?.nextElementSibling?.className).toContain('border-l')
-  expect(rail?.nextElementSibling?.className).not.toMatch(/bg-muted\/55|rounded-lg/)
-})
-
 it('opens on the running agent and keeps it on the rail when the host has no ready row for it', () => {
   renderDropdown({
     variant: 'switcher',
@@ -169,21 +147,6 @@ it('keeps a pending pick with no ready row on the rail while open on the running
     'Claude',
     'Codex'
   ])
-})
-
-it('uses 36px full-bleed rows in a 216px whole-row list and 38px footer in switcher variant', async () => {
-  renderDropdown({ variant: 'switcher' })
-  const cmd = document.querySelector<HTMLElement>('[data-slot="command"]')
-  expect(cmd?.className).toContain('[&_[cmdk-group]]:p-0')
-  expect(cmd?.className).toContain('[&_[cmdk-item]]:h-9')
-  expect(cmd?.className).toContain('[&_[cmdk-item]]:rounded-none')
-  const railRow = document.querySelector<HTMLElement>('[data-agent-launch-setup]')?.parentElement
-    ?.parentElement
-  expect(railRow?.style.height).toBe('216px')
-  const footer = document.querySelector<HTMLElement>(
-    '[data-agent-launch-picker] > [data-agent-launch-setup] > div:last-child'
-  )
-  expect(footer?.className).toMatch(/h-\[38px\].*border-t|border-t.*h-\[38px\]/)
 })
 
 it('renders the 38px full-width search bar, clear button, and Legacy badge in switcher variant', async () => {
@@ -296,7 +259,8 @@ it('commits on rail click for switcher variant without browseOnTab, and only bro
     '[data-agent-launch-picker] > [data-agent-launch-setup] > div:last-child'
   )
   expect(uninstalledFooter?.childElementCount).toBeGreaterThan(0)
-  expect(screen.getByRole('slider', { name: 'Effort' }).getAttribute('aria-disabled')).toBe('true')
+  // Passero draws an agent without effort levels as an empty bar, not a disabled slider.
+  expect(screen.getByRole('img', { name: /effort/i })).toBeTruthy()
 
   await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Codex' })))
   expect(onBrowsePick).not.toHaveBeenCalled()
