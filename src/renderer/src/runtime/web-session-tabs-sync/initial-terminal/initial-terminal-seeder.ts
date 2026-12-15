@@ -13,6 +13,7 @@ import { hasStructuredAgentLaunchInWorktree } from '@/lib/agent-session/launch/s
 import { isEmptyWorkspaceDefaultSurfacePending } from '@/lib/workspace/activation/initial-surface/empty-workspace-default-surface-claims'
 import { awaitsWorktreeDeleteRetry } from '@/lib/workspace/activation/initial-surface/automatic-default-surface'
 import { isTeammateViewOwner } from '../../../../../shared/workspace/identity/teammate-view-owner-name'
+import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'
 
 type SessionTabsFrame = RuntimeMobileSessionTabsResult & { type: 'snapshot' | 'updated' }
 
@@ -43,6 +44,9 @@ export function createInitialTerminalSeeder(
   let disposed = false
 
   const decide = (event: SessionTabsStreamEvent, firstHostAnswer: boolean): boolean => {
+    if (passeroKeepsEmptyWorkspaces()) {
+      return false
+    }
     // A frame-drawn workspace's tabs are not the mirror's to create.
     // Interim (ledger L240): seeding stays only for servers without `layout.remoteClient.v1`, until Phase 2.
     if (isFrameDrawnServerWorkspace(environmentId, worktreeId)) {

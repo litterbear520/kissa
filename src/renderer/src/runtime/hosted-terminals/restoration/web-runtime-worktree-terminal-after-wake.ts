@@ -16,6 +16,7 @@ import { toast } from 'sonner'
 import { shouldSeedDefaultSurface } from '@/lib/workspace/activation/initial-surface/automatic-default-surface'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
 import { SESSION_TABS_EMPTY_WORKTREE_ANSWER_RUNTIME_CAPABILITY } from '../../../../../shared/remote-runtime/protocol/session-tabs-runtime-capabilities'
+import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'
 
 export function ensureWebRuntimeWorktreeTerminalAfterWake(
   worktreeId: string,
@@ -63,6 +64,14 @@ export function ensureWebRuntimeWorktreeTerminalAfterWake(
     const hasMirroredHostTabs = tabs.some((tab) => isWebTerminalSurfaceTabId(tab.id))
     if (hasMirroredHostTabs) {
       // Why: the host session still owns these tabs — wait for the mirror to repopulate PTY handles instead of duplicating a terminal.
+      return false
+    }
+    if (
+      tabs.length === 0 &&
+      !opts?.startup &&
+      !opts?.unknownHostCountIsEmpty &&
+      passeroKeepsEmptyWorkspaces()
+    ) {
       return false
     }
 

@@ -5,7 +5,7 @@ export const HOOKS = [
       "import { passeroKeepsEmptyWorkspaces } from '@/passero/home/empty-workspace-policy'",
       '!passeroKeepsEmptyWorkspaces() &&'
     ],
-    why: 'On desktop, closing the last file tab keeps the workspace selected so it shows the new chat page, like closing the last terminal, browser or chat tab.',
+    why: 'Closing the last file tab keeps the workspace selected so it shows the new chat page, like closing the last terminal, browser or chat tab.',
     onConflict:
       "Keep upstream's version, then put !passeroKeepsEmptyWorkspaces() first in shouldDeactivateWorktree."
   },
