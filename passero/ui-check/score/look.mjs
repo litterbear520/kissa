@@ -110,10 +110,14 @@ export function scoreLook(protoDir, appDir) {
       continue
     }
     const r = ssim(proto.get(name), app)
-    const nearest = cross.get(name).reduce((m, c) => (!m || c.whole > m.whole ? c : m), null)
+    // The blank unpaired screens would be everyone's nearest match; they are left out of both columns.
+    const nearest = cross
+      .get(name)
+      .filter((c) => !UNPAIRED.has(c.other))
+      .reduce((m, c) => (!m || c.whole > m.whole ? c : m), null)
     let best = { name, whole: r.whole }
     for (const other of protoNames) {
-      if (other !== name && sameSize(proto.get(other), app)) {
+      if (other !== name && !UNPAIRED.has(other) && sameSize(proto.get(other), app)) {
         const s = ssim(proto.get(other), app).whole
         if (s > best.whole) {
           best = { name: other, whole: s }

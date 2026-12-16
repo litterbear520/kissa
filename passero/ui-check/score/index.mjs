@@ -16,23 +16,45 @@ if (!protoDir || !appDir || !auditDir) {
   process.exit(2)
 }
 const repo = new URL('../../../', import.meta.url).pathname
-const screens = fs
-  .readdirSync(auditDir)
-  .filter((f) => f.endsWith('.json'))
-  .sort()
-  .map((f) => JSON.parse(fs.readFileSync(path.join(auditDir, f), 'utf8')))
+// A screen may come in parts (<name>@<first control>.json) when score.sh resumed it in a fresh app.
+const parts = new Map()
+for (const f of fs.readdirSync(auditDir).filter((x) => x.endsWith('.json'))) {
+  const part = JSON.parse(fs.readFileSync(path.join(auditDir, f), 'utf8'))
+  parts.set(
+    part.name,
+    [...(parts.get(part.name) ?? []), part].sort((a, b) => a.from - b.from)
+  )
+}
+const screens = [...parts.keys()].sort().map((name) => {
+  const [head, ...rest] = parts.get(name)
+  if (head.missing || head.crashed || rest.some((p) => p.crashed)) {
+    return { ...head, crashed: head.crashed || rest.some((p) => p.crashed) }
+  }
+  return {
+    ...head,
+    resumes: rest.map((p) => p.from),
+    seconds: [head, ...rest].reduce((n, p) => n + (p.seconds ?? 0), 0),
+    idle: {
+      domAt: Object.assign({}, ...[head, ...rest].map((p) => p.idle.domAt)),
+      keys: [...new Set([head, ...rest].flatMap((p) => p.idle.keys))],
+      main: [...new Set([head, ...rest].flatMap((p) => p.idle.main))]
+    },
+    controls: [head, ...rest].flatMap((p) => p.controls)
+  }
+})
 const audit = { screens, seconds: screens.reduce((n, s) => n + (s.seconds ?? 0), 0) }
-const protoScan = scanDir
-  ? Object.fromEntries(
-      fs
-        .readdirSync(scanDir)
-        .filter((f) => f.endsWith('.json'))
-        .map((f) => [
-          f.replace(/\.json$/, ''),
-          JSON.parse(JSON.parse(fs.readFileSync(path.join(scanDir, f), 'utf8')))
-        ])
-    )
-  : null
+const protoScan =
+  scanDir && fs.existsSync(scanDir)
+    ? Object.fromEntries(
+        fs
+          .readdirSync(scanDir)
+          .filter((f) => f.endsWith('.json'))
+          .map((f) => [
+            f.replace(/\.json$/, ''),
+            JSON.parse(JSON.parse(fs.readFileSync(path.join(scanDir, f), 'utf8')))
+          ])
+      )
+    : null
 
 const checks = [
   ['1. Looks like the prototype', () => scoreLook(protoDir, appDir)],

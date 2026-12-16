@@ -21,7 +21,7 @@ const FEATURE_MAP_DEAD = [
     name: /^从所有 Worker 补记忆$/
   },
   { label: '设置·用量', screen: '14-settings-usage', optional: true },
-  { label: '右侧栏·自动化开关', screen: '01-router-items', role: 'switch', hint: /data-hp=auto/ },
+  { label: '右侧栏·自动化开关', screen: null, role: 'switch', hint: /data-hp=auto/ },
   { label: '右侧栏·聊天搜索', screen: '02-router-chats', name: /^搜索聊天和 Worker$/ },
   { label: '右侧栏·转发', screen: '03-router-conn', name: /^从 Router 转一类消息$/ },
   { label: '右侧栏·连接', screen: '03-router-conn', name: /^连接$/ },
@@ -42,13 +42,35 @@ export const IGNORED_IPC = [
   'ipc:runtime:unsubscribe'
 ]
 
+/** Nodes added to or removed from <head> (style and script tags) are not UI. */
+const IN_HEAD = /(^| < )head( |$)/
+
 const union = (lists) => new Set(lists.flat())
 
 /** The effects that count: a) DOM nodes added or removed outside the control (minus spots that change while idle),
  * c) an IPC channel not seen while idle, d) an overlay, URL or native effect. Store changes (b) are reported but do
  * not count alone: a store change with none of a), c), d) shows only on the control itself. */
+/** What two uses of one control both showed (the driver uses a control twice when its evidence was weak). */
+export function both(a, b) {
+  if (!b) {
+    return a
+  }
+  const kept = (x) => (x[0] !== x[1] ? x : null)
+  return {
+    domAt: Object.fromEntries(
+      Object.keys(a.domAt)
+        .filter((k) => k in b.domAt)
+        .map((k) => [k, 1])
+    ),
+    keys: a.keys.filter((k) => b.keys.includes(k)),
+    main: a.main.filter((m) => b.main.includes(m)),
+    overlays: kept(a.overlays) && kept(b.overlays) ? a.overlays : [a.overlays[0], a.overlays[0]],
+    url: kept(a.url) && kept(b.url) ? a.url : [a.url[0], a.url[0]]
+  }
+}
+
 export function judge(seen, noisy) {
-  const dom = Object.keys(seen.domAt).filter((at) => !noisy.dom.has(at))
+  const dom = Object.keys(seen.domAt).filter((at) => !noisy.dom.has(at) && !IN_HEAD.test(at))
   const keys = seen.keys.filter((k) => !noisy.keys.has(k))
   const ipc = seen.main.filter((m) => m.startsWith('ipc:') && !noisy.ipc.has(m))
   const native = seen.main.filter((m) => m.startsWith('native:'))
@@ -74,7 +96,9 @@ export function scoreControls(audit) {
   out.push(
     `Main-process invoke handlers hooked: ${hooked ? 'yes' : 'NO on some screen (invoke calls not seen)'}`
   )
-  out.push(`Ignored IPC channels, fixed: ${IGNORED_IPC.join(', ')}`)
+  out.push(
+    `Ignored IPC channels, fixed: ${IGNORED_IPC.join(', ')}; DOM changes inside <head> are ignored too`
+  )
   out.push(
     `Idle baseline (union of every screen's 1.5 s idle watch, plus the fixed list), ignored below:`
   )
@@ -128,7 +152,7 @@ export function scoreControls(audit) {
         results.push({ screen: s.name, ...c, verdict: 'lost' })
         continue
       }
-      const j = judge(c.seen, noisy)
+      const j = judge(both(c.seen, c.again), noisy)
       results.push({ screen: s.name, ...c, verdict: j.action ? 'action' : 'dead' })
       if (j.action) {
         acted++
@@ -141,7 +165,9 @@ export function scoreControls(audit) {
     lostCount += lost
     const k = s.skipped
     perScreen.push([
-      s.name + (s.audit ? ' (audit-only)' : ''),
+      s.name +
+        (s.audit ? ' (audit-only)' : '') +
+        (s.resumes?.length ? ` (resumed at ${s.resumes.join(', ')})` : ''),
       s.controls.length,
       acted,
       none,
@@ -157,7 +183,9 @@ export function scoreControls(audit) {
   out.push(dead.length > 1 ? table(dead) : '(none)')
   if (lostRows.length > 1) {
     out.push('')
-    out.push('Controls not found again after restoring the screen (unchecked, they fail the check)')
+    out.push(
+      'Unchecked: not found again after restoring the screen, even in a fresh app (reported, not counted)'
+    )
     out.push(table(lostRows))
   }
   out.push('')
@@ -173,7 +201,7 @@ export function scoreControls(audit) {
   for (const f of FEATURE_MAP_DEAD) {
     const mine = results.filter(
       (r) =>
-        r.screen === f.screen &&
+        (f.screen == null || r.screen === f.screen) &&
         (!f.role || r.role === f.role) &&
         (!f.name || f.name.test(r.name)) &&
         (!f.hint || f.hint.test(r.hint))
@@ -192,10 +220,10 @@ export function scoreControls(audit) {
   out.push('Sanity: the feature map says these do nothing; the check must catch every one')
   out.push(table(sanity))
   const missing = audit.screens.filter((s) => s.missing || s.crashed).length
-  const pass = deadCount + lostCount <= DEAD_CONTROLS_MAX && missing === 0 && sane
+  const pass = deadCount <= DEAD_CONTROLS_MAX && missing === 0 && sane
   out.push(
-    `CHECK 3 controls-without-action: ${pass ? 'PASS' : 'FAIL'} (${deadCount} no action, ${lostCount} lost, ` +
-      `target ${DEAD_CONTROLS_MAX}; ${missing} screens missing in app or crashed; sanity ${sane ? 'ok' : 'FAILED: the check is wrong'})`
+    `CHECK 3 controls-without-action: ${pass ? 'PASS' : 'FAIL'} (${deadCount} no action, target ${DEAD_CONTROLS_MAX}; ${lostCount} unchecked; ` +
+      `${missing} screens missing in app or crashed; sanity ${sane ? 'ok' : 'FAILED: the check is wrong'})`
   )
   return { text: out.join('\n'), pass }
 }

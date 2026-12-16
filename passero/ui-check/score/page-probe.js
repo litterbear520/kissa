@@ -45,6 +45,7 @@
   const isTooltip = (n) => n.nodeType === 1 && (n.matches(TOOLTIP) || !!n.querySelector(TOOLTIP))
   const OVERLAY =
     '[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[data-radix-popper-content-wrapper]'
+  const LAYER = '[role=menu],[role=dialog],[role=alertdialog],[data-radix-popper-content-wrapper]'
   const EMPTY_MARK = '[data-slot=command-empty],[cmdk-empty]'
   const CONTROL =
     'button,[role=button],[role=switch],[role=checkbox],[role=tab],[role=menuitem],[role=menuitemcheckbox],' +
@@ -184,6 +185,9 @@
     const skipped = { terminal: 0, hidden: 0, disabled: 0, occluded: 0, current: 0 }
     const excluded = []
     const seen = new Map()
+    const layers = [...document.querySelectorAll(LAYER)].filter(
+      (l) => !isTooltip(l) && l.getClientRects().length
+    )
     state.controls = []
     for (const el of document.querySelectorAll(`${CONTROL},${TEXT_INPUT}`)) {
       if (el.closest('.xterm')) {
@@ -205,7 +209,12 @@
         continue
       }
       const hit = document.elementFromPoint(p.x, p.y)
-      if (!hit || !(hit === el || el.contains(hit))) {
+      // With a menu, dialog or popover open, only its own controls are used: any click elsewhere just closes it.
+      if (
+        !hit ||
+        !(hit === el || el.contains(hit)) ||
+        (layers.length && !layers.some((l) => l.contains(el)))
+      ) {
         skipped.occluded++
         continue
       }
@@ -322,8 +331,14 @@
     }
   }
   /** Remembers both stores as they are; restore() puts back every key that changed since. */
+  const scrollers = () =>
+    [...document.body.querySelectorAll('*')].filter(
+      (e) =>
+        e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)
+    )
   function snapshot() {
     state.snap = stores().map(([name, s]) => [name, s, s.getState()])
+    state.scroll = scrollers().map((el) => ({ el, key: pathKey(el), top: el.scrollTop }))
     return Object.values(storeJson()).filter((v) => v === '<unserializable>').length
   }
   function restore() {
@@ -340,5 +355,15 @@
       }
     }
   }
-  globalThis.__audit = { textScan, controls, arm, disarm, snapshot, restore }
+  /** Puts scrolled lists back where the snapshot had them (a store restore does not move them). */
+  function restoreScroll() {
+    const now = scrollers()
+    for (const { el, key, top } of state.scroll) {
+      const target = el.isConnected ? el : now.find((e) => pathKey(e) === key)
+      if (target) {
+        target.scrollTop = top
+      }
+    }
+  }
+  globalThis.__audit = { textScan, controls, arm, disarm, snapshot, restore, restoreScroll }
 })()
