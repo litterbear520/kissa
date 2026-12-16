@@ -25,14 +25,6 @@ function createPiStubBin(): { binDir: string; wrapperPath: string } {
   const cmd = `"${process.execPath}" "${STUB}" "${path.join(dir, 'pi.jsonl')}" "${path.join(dir, 'sessions')}"`
   fs.writeFileSync(wrapperPath, `#!/bin/sh\nexec ${cmd} "$@"\n`)
   fs.chmodSync(wrapperPath, 0o755)
-  // The picker lists an agent's tab only when its CLI is on PATH; CI has none of these.
-  for (const name of ['claude', 'codex', 'agy']) {
-    fs.writeFileSync(
-      path.join(binDir, name),
-      '#!/bin/sh\n[ "$1" = --version ] && echo 1.0.0 && exit 0\nsleep 600\n',
-      { mode: 0o755 }
-    )
-  }
   return { binDir, wrapperPath }
 }
 
@@ -215,6 +207,8 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
     [/^Codex$/, 'codex'],
     [/^Antigravity$/, 'antigravity']
   ] as const) {
+    // On Linux CI no Claude, Codex or Antigravity CLI is installed, so the picker has no tab for them and these
+    // shots are skipped on both versions; stub CLIs bring the tab but no model list.
     if (!(await browse(page, agent))) {
       notes.push(`${label}: no tab`)
       continue

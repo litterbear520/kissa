@@ -52,11 +52,18 @@ async function sizeWindows(app: ElectronApplication, w = 1440, h = 900): Promise
   )
 }
 
+// Recent's rows sort by last activity, and the sessions started here act within the same moments.
+const RECENT_ROWS =
+  '[data-passero-recent] > :not([data-passero-recent-heading]):not([data-passero-recent-row="view-all"])'
+
 async function shot(page: Page, name: string): Promise<void> {
   await page.mouse.move(1300, 860)
   await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
-  await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`) })
+  await capture(page, {
+    path: path.join(SHOT_DIR, `passero-${name}.png`),
+    mask: [page.locator(RECENT_ROWS)]
+  })
 }
 
 async function escape(page: Page): Promise<void> {
