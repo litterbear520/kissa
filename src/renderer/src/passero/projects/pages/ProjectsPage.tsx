@@ -18,7 +18,7 @@ function ProjectCard({ project }: { project: Project }): React.JSX.Element {
       ? homeActions.setArchived(project.id, false)
       : homeActions.go({ kind: 'project', id: project.id })
   return (
-    <button type="button" data-hp="card" onClick={open}>
+    <button type="button" data-hp="pg-card" onClick={open}>
       <ProjectGlyph glyph={project.glyph} size="xl" />
       <span data-hp="card-tx">
         <b>{project.name}</b>
@@ -165,7 +165,7 @@ export function ProjectsPage(): React.JSX.Element {
             <ProjectCard key={p.id} project={p} />
           ))}
           {list.length === 0 && (
-            <div data-hp="empty">
+            <div data-hp="pg-empty">
               {t('passero.projectPages.noArchived', 'No archived Projects')}
             </div>
           )}

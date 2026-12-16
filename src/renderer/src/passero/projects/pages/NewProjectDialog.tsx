@@ -64,7 +64,7 @@ function FileDrop({
   return (
     <button
       type="button"
-      data-hp="drop"
+      data-hp="pg-drop"
       data-over={over ? '' : undefined}
       onClick={() => input.current?.click()}
       onDragOver={(e) => {
@@ -224,7 +224,7 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
             {agentName(a)}
           </button>
         ))}
-        <span data-hp="grow" />
+        <span data-hp="pg-grow" />
         <SurfaceToggle value={surface} onChange={setSurface} />
       </div>
       <div data-hp="foot">

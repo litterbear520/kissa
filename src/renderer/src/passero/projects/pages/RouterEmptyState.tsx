@@ -140,7 +140,7 @@ export function RouterEmptyState({
               {agentName(a)}
             </button>
           ))}
-          <span data-hp="grow" />
+          <span data-hp="pg-grow" />
           <SurfaceToggle value={surface} onChange={setSurface} />
           <Lock
             size={13}
