@@ -91,7 +91,7 @@ export function ItemStatusIcon({
   if (status === 'run') {
     return (
       <span className={cn('passero-si', className)} data-status="run">
-        <AgentWorkingSpinner />
+        <AgentWorkingSpinner size={12} />
       </span>
     )
   }
