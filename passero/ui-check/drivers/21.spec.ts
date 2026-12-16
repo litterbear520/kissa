@@ -10,7 +10,7 @@ import {
   waitForActiveWorktree
 } from '../../../tests/e2e/desktop/renderer-probes/store'
 import { dismissSetupScriptPrompts } from '../../../tests/e2e/workspaces/sidebar/sidebar-setup-prompt'
-import { capture } from './capture'
+import { capture, type RpcRequestProbe } from './capture'
 import {
   createPiStubBin,
   goHome,
@@ -162,11 +162,7 @@ test('item1 web new chat keeps input', async ({ orcaPage: desktop, electronApp }
 // Makes the host refuse the web client's workspace creates: the request names a project the host does not know.
 async function failCreates(web: Page, on: boolean): Promise<number> {
   return web.evaluate((enable) => {
-    const w = window as unknown as {
-      __ui21Fail?: boolean
-      __ui21Failed?: number
-      __ui21FailPatched?: boolean
-    }
+    const w = window
     if (!w.__ui21FailPatched) {
       w.__ui21FailPatched = true
       w.__ui21Failed = 0
@@ -174,14 +170,14 @@ async function failCreates(web: Page, on: boolean): Promise<number> {
       JSON.stringify = function (value: unknown, ...rest: unknown[]) {
         let v = value
         if (w.__ui21Fail && v && typeof v === 'object') {
-          const o = v as { method?: string; params?: Record<string, unknown> }
+          const o: RpcRequestProbe = v
           if (o.method === 'worktree.create' && o.params && 'repo' in o.params) {
             w.__ui21Failed = (w.__ui21Failed ?? 0) + 1
             v = { ...o, params: { ...o.params, repo: 'ui21-missing-project' } }
           }
         }
-        return (stringify as (...a: unknown[]) => string).call(JSON, v, ...rest)
-      } as typeof JSON.stringify
+        return Reflect.apply(stringify, JSON, [v, ...rest])
+      }
     }
     w.__ui21Fail = enable
     return w.__ui21Failed ?? 0
@@ -258,7 +254,7 @@ test('item2 retry after a failed create', async ({ orcaPage: desktop, electronAp
 // Holds every message the web client sends for `ms` while on, so a launch stays waiting on the host.
 async function holdSends(web: Page, ms: number): Promise<void> {
   await web.evaluate((delay) => {
-    const w = window as unknown as { __ui21Hold?: number; __ui21HoldPatched?: boolean }
+    const w = window
     if (!w.__ui21HoldPatched) {
       w.__ui21HoldPatched = true
       const send = WebSocket.prototype.send

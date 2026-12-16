@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { dismissSetupScriptPrompts } from '../../../tests/e2e/workspaces/sidebar/sidebar-setup-prompt'
-import { capture } from './capture'
+import { capture, type RpcRequestProbe } from './capture'
 
 const STUB = path.join(process.cwd(), 'tests', 'e2e', 'fixtures', 'structured-pi-stub.cjs')
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'ui-check-shots')
@@ -105,7 +105,7 @@ export async function typeInGreeting(page: Page, text: string): Promise<void> {
 // Every toast shown since the last call (they leave after a few seconds, so a watcher keeps their text).
 export async function toasts(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const w = window as unknown as { __uiCheckToasts?: string[]; __uiCheckToastWatch?: boolean }
+    const w = window
     if (!w.__uiCheckToastWatch) {
       w.__uiCheckToastWatch = true
       w.__uiCheckToasts = []
@@ -131,7 +131,7 @@ export async function toasts(page: Page): Promise<string[]> {
 // Records the web client's active workspace and the workspace's group shape on every store change.
 export async function watchWeb(page: Page, worktreeId: string): Promise<void> {
   await page.evaluate((id) => {
-    const w = window as unknown as { __uiCheckTrace?: string[] }
+    const w = window
     w.__uiCheckTrace = []
     let last = ''
     window.__store!.subscribe((s) => {
@@ -147,11 +147,7 @@ export async function watchWeb(page: Page, worktreeId: string): Promise<void> {
   }, worktreeId)
 }
 export const webTrace = (page: Page) =>
-  page.evaluate(
-    () =>
-      (window as unknown as { __uiCheckTrace?: string[] }).__uiCheckTrace?.splice(0).join(' | ') ??
-      ''
-  )
+  page.evaluate(() => window.__uiCheckTrace?.splice(0).join(' | ') ?? '')
 
 export const layoutOf = (page: Page, id: string) =>
   page.evaluate((wt) => JSON.stringify(window.__store!.getState().layoutByWorktree[wt]), id)
@@ -190,18 +186,14 @@ export const workspaceCount = (page: Page) =>
 // does not know, so the host answers with a refusal. The link is encrypted, so the request is changed before sealing.
 export async function refuseTerminalStarts(web: Page, on: boolean): Promise<number> {
   return web.evaluate((enable) => {
-    const w = window as unknown as {
-      __uiCheckRefuse?: boolean
-      __uiCheckRefused?: number
-      __uiCheckPatched?: boolean
-    }
+    const w = window
     if (!w.__uiCheckPatched) {
       w.__uiCheckPatched = true
       w.__uiCheckRefused = 0
       const stringify = JSON.stringify
       const swap = (v: unknown): unknown => {
         if (w.__uiCheckRefuse && v && typeof v === 'object') {
-          const o = v as { method?: string; params?: Record<string, unknown> }
+          const o: RpcRequestProbe = v
           if (
             (o.method === 'session.tabs.createTerminal' ||
               o.method === 'terminal.createAgentSession' ||
@@ -216,8 +208,8 @@ export async function refuseTerminalStarts(web: Page, on: boolean): Promise<numb
         return v
       }
       JSON.stringify = function (value: unknown, ...rest: unknown[]) {
-        return (stringify as (...a: unknown[]) => string).call(JSON, swap(value), ...rest)
-      } as typeof JSON.stringify
+        return Reflect.apply(stringify, JSON, [swap(value), ...rest])
+      }
     }
     w.__uiCheckRefuse = enable
     return w.__uiCheckRefused ?? 0

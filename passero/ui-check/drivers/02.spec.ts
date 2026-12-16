@@ -6,6 +6,7 @@ import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
 import { waitForActiveWorktree } from '../../../tests/e2e/desktop/renderer-probes/store'
 import { capture } from './capture'
+import type { GlobalSettings } from '../../../src/shared/settings/global-settings-types'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots02')
 const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
@@ -45,9 +46,9 @@ async function shot(page: Page, name: string, style = '', clip?: Clip): Promise<
   })
 }
 
-async function setSettings(page: Page, settings: Record<string, unknown>): Promise<void> {
+async function setSettings(page: Page, settings: Partial<GlobalSettings>): Promise<void> {
   await page.evaluate(async (s) => {
-    await window.__store!.getState().updateSettings(s as never)
+    await window.__store!.getState().updateSettings(s)
   }, settings)
   await page.waitForTimeout(500)
 }
@@ -70,20 +71,20 @@ async function seedSessions(page: Page): Promise<void> {
       {
         wt: 0,
         agentType: 'claude',
-        state: 'working',
+        state: 'working' as const,
         prompt: '修复会话重启：失败时自动重试',
         cache: 4 * 60_000 + 12_000
       },
-      { wt: 0, agentType: 'codex', state: 'waiting', prompt: '代码审查：启动重试' },
+      { wt: 0, agentType: 'codex', state: 'waiting' as const, prompt: '代码审查：启动重试' },
       {
         wt: 1,
         agentType: 'claude',
-        state: 'working',
+        state: 'working' as const,
         prompt: 'Passero UI设计优化方向',
         cache: 2 * 60_000 + 48_000
       },
-      { wt: 1, agentType: 'antigravity', state: 'working', prompt: '整窗原型六个方案' },
-      { wt: 1, agentType: 'codex', state: 'done', prompt: '实现底部终端面板' }
+      { wt: 1, agentType: 'antigravity', state: 'working' as const, prompt: '整窗原型六个方案' },
+      { wt: 1, agentType: 'codex', state: 'done' as const, prompt: '实现底部终端面板' }
     ]
     const now = Date.now()
     const tabsByWorktree = { ...state.tabsByWorktree }
@@ -120,7 +121,7 @@ async function seedSessions(page: Page): Promise<void> {
         .getState()
         .setAgentStatus(
           paneKey,
-          { state: s.state, prompt: s.prompt, agentType: s.agentType } as never,
+          { state: s.state, prompt: s.prompt, agentType: s.agentType },
           s.agentType,
           undefined,
           {
@@ -147,9 +148,9 @@ test('ui shots 02', async ({ orcaPage: page, electronApp }) => {
   const decline = page.getByRole('button', { name: /^(不用了|No thanks)$/ })
   await decline.click({ timeout: 8000 }).catch(() => undefined)
   await page.evaluate(() => {
-    const s = window.__store!.getState() as unknown as Record<string, unknown>
-    const dismiss = s.dismissSetupScriptPrompt as ((id: string) => void) | undefined
-    for (const repo of (s.repos as { id: string }[]) ?? []) {
+    const s = window.__store!.getState()
+    const dismiss: ((id: string) => void) | undefined = s.dismissSetupScriptPrompt
+    for (const repo of s.repos ?? []) {
       dismiss?.(repo.id)
     }
   })
@@ -193,7 +194,12 @@ test('ui shots 02', async ({ orcaPage: page, electronApp }) => {
   await page.keyboard.press('Escape')
   // The menu hands focus back to its ⋯ trigger after it closes; blur after that, or the row keeps its buttons and ring.
   await page.waitForTimeout(600)
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.evaluate(() => {
+    const active = document.activeElement
+    if (active instanceof HTMLElement) {
+      active.blur()
+    }
+  })
 
   await page.mouse.move(900, 600)
   await mainTitle.hover()

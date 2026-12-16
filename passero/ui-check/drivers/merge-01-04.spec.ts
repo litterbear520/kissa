@@ -153,9 +153,9 @@ async function shot(page: Page, name: string): Promise<void> {
 
 async function dismissPrompts(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const s = window.__store!.getState() as unknown as Record<string, unknown>
-    const dismiss = s.dismissSetupScriptPrompt as ((id: string) => void) | undefined
-    for (const repo of (s.repos as { id: string }[]) ?? []) {
+    const s = window.__store!.getState()
+    const dismiss: ((id: string) => void) | undefined = s.dismissSetupScriptPrompt
+    for (const repo of s.repos ?? []) {
       dismiss?.(repo.id)
     }
   })

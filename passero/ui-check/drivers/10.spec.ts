@@ -17,6 +17,11 @@ import { TEST_REPO_PATH_FILE } from '../../../tests/e2e/global-setup'
 import { claimNewWindow } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-steps'
 import { findPageByWindowKey } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-assertions'
 import { capture } from './capture'
+import type { TabGroupLayoutNode } from '../../../src/shared/workspace-layout/tab-groups/tab-types'
+import type { TerminalPaneLayoutNode } from '../../../src/shared/workspace-layout/terminal-tab-types'
+
+// The workspace root while the bottom panel is open: the main area first, the panel second.
+type PanelLayout = Extract<TabGroupLayoutNode, { type: 'split' }>
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'ui-shots-10')
 const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
@@ -76,7 +81,7 @@ const state = (page: Page): Promise<string> =>
     const s = window.__store!.getState()
     const id = s.activeWorktreeId!
     const layout = s.layoutByWorktree[id]
-    const describe = (n: any): string =>
+    const describe = (n: TabGroupLayoutNode): string =>
       n.type === 'leaf'
         ? `leaf(${(s.unifiedTabsByWorktree[id] ?? []).filter((t) => t.groupId === n.groupId).length} tabs)`
         : `${n.direction}[${describe(n.first)}, ${describe(n.second)}]@${(n.ratio ?? 0.5).toFixed(3)}`
@@ -97,15 +102,11 @@ const state = (page: Page): Promise<string> =>
 const buttonsIn = (page: Page, selector: string): Promise<string> =>
   page.evaluate((sel) => {
     return [...document.querySelectorAll(sel)]
-      .flatMap((root) => [...root.querySelectorAll('button,[role="button"]')])
-      .filter(
-        (el) =>
-          (el as HTMLElement).checkVisibility?.() !== false && el.getBoundingClientRect().width > 0
-      )
+      .flatMap((root) => [...root.querySelectorAll<HTMLElement>('button,[role="button"]')])
+      .filter((el) => el.checkVisibility?.() !== false && el.getBoundingClientRect().width > 0)
       .map((el) => {
         const r = el.getBoundingClientRect()
-        const label =
-          el.getAttribute('aria-label') ?? (el as HTMLElement).innerText.trim().replace(/\s+/g, ' ')
+        const label = el.getAttribute('aria-label') ?? el.innerText.trim().replace(/\s+/g, ' ')
         return `${label}@${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`
       })
       .join(' | ')
@@ -131,19 +132,19 @@ const panelTerminals = (page: Page): Promise<string> =>
   page.evaluate(() => {
     const s = window.__store!.getState()
     const id = s.activeWorktreeId!
-    const layout = s.layoutByWorktree[id] as any
+    const layout = s.layoutByWorktree[id]
     if (!layout || layout.type !== 'split') {
       return 'no split'
     }
-    const ids = (n: any): string[] =>
+    const ids = (n: TabGroupLayoutNode): string[] =>
       n.type === 'leaf' ? [n.groupId] : [...ids(n.first), ...ids(n.second)]
     const groups = new Set(ids(layout.second))
     const tabs = (s.unifiedTabsByWorktree[id] ?? []).filter((t) => groups.has(t.groupId))
     const group = s.groupsByWorktree[id]?.find((g) => groups.has(g.id))
     const active = tabs.find((t) => t.id === group?.activeTabId)
-    const panes = (n: any): number =>
+    const panes = (n: TerminalPaneLayoutNode | null | undefined): number =>
       !n ? 0 : n.type === 'leaf' ? 1 : panes(n.first) + panes(n.second)
-    const root = active ? (s.terminalLayoutsByTabId[active.entityId] as any)?.root : null
+    const root = active ? s.terminalLayoutsByTabId[active.entityId]?.root : null
     return `tabs=${tabs.length} [${tabs.map((t) => t.title).join(', ')}] activePanes=${panes(root)}`
   })
 
@@ -168,9 +169,9 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   note(`closed: ${await state(page)}`)
   await page.evaluate(() => {
     const s = window.__store!.getState()
-    const layout = s.layoutByWorktree[s.activeWorktreeId!] as any
-    ;(window as any).__singleBody = document.querySelector(
-      `[data-tab-group-body-id="${layout.groupId}"]`
+    const layout = s.layoutByWorktree[s.activeWorktreeId!]!
+    window.__singleBody = document.querySelector(
+      `[data-tab-group-body-id="${layout.type === 'leaf' ? layout.groupId : undefined}"]`
     )
   })
   note(`closed, top-right: ${await topRight(page)}`)
@@ -179,7 +180,7 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'open')
   note(`after Ctrl+\`: ${await state(page)}`)
   note(
-    `single main group body kept after the first panel: ${await page.evaluate(() => document.contains((window as any).__singleBody))}`
+    `single main group body kept after the first panel: ${await page.evaluate(() => document.contains(window.__singleBody))}`
   )
   note(`after Ctrl+\`, top-right: ${await topRight(page)}`)
   note(`panel buttons: ${await buttonsIn(page, '[data-passero-bottom-panel]')}`)
@@ -196,7 +197,7 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
     return (
       Object.values(s.worktreesByRepo ?? {})
         .flat()
-        .find((w: any) => w.id === s.activeWorktreeId)?.path ?? 'unknown'
+        .find((w) => w.id === s.activeWorktreeId)?.path ?? 'unknown'
     )
   })
   note(
@@ -220,7 +221,7 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   // Drag the seam up 150 px.
   const seam = await page.evaluate(() => {
     const panel = document.querySelector('[data-passero-bottom-panel=""]')
-    const r = (panel?.previousElementSibling as HTMLElement | null)?.getBoundingClientRect()
+    const r = panel?.previousElementSibling?.getBoundingClientRect()
     return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
   })
   note(`seam: ${JSON.stringify(seam)}`)
@@ -276,7 +277,7 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   // Right sidebar open: the panel button stays on the tab strip.
   await page.evaluate(() => {
     const s = window.__store!.getState()
-    s.setRightSidebarTab('explorer' as never)
+    s.setRightSidebarTab('explorer')
     s.setRightSidebarOpen(true)
   })
   await page.waitForTimeout(1200)
@@ -324,8 +325,9 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate(() => {
     const s = window.__store!.getState()
     const id = s.activeWorktreeId!
-    const layout = s.layoutByWorktree[id] as any
-    const ids = (n: any): string[] =>
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the panel is open here, so the root is the main area split from the panel
+    const layout = s.layoutByWorktree[id] as PanelLayout
+    const ids = (n: TabGroupLayoutNode): string[] =>
       n.type === 'leaf' ? [n.groupId] : [...ids(n.first), ...ids(n.second)]
     const main = new Set(ids(layout.first))
     for (const t of (s.unifiedTabsByWorktree[id] ?? []).filter((t) => main.has(t.groupId))) {
@@ -357,8 +359,8 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate(() => {
     const s = window.__store!.getState()
     const id = s.activeWorktreeId!
-    const layout = s.layoutByWorktree[id] as any
-    const ids = (n: any): string[] =>
+    const layout = s.layoutByWorktree[id]!
+    const ids = (n: TabGroupLayoutNode): string[] =>
       n.type === 'leaf' ? [n.groupId] : [...ids(n.first), ...ids(n.second)]
     const main = new Set(layout.type === 'split' ? ids(layout.first) : [])
     for (const t of (s.unifiedTabsByWorktree[id] ?? []).filter((t) => main.has(t.groupId))) {
@@ -391,7 +393,7 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate(() => {
     const s = window.__store!.getState()
     s.openSettingsPage()
-    s.openSettingsTarget({ pane: 'shortcuts', repoId: null } as never)
+    s.openSettingsTarget({ pane: 'shortcuts', repoId: null })
   })
   await page.waitForTimeout(2000)
   await shot(page, 'settings')
@@ -402,12 +404,12 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
     await page.waitForTimeout(500)
     await shot(page, 'settings-shortcut')
     note(
-      `shortcut row text: ${await row.first().evaluate((el) => (el.closest('[data-keybinding-row], li, tr, div')?.parentElement as HTMLElement | null)?.innerText.replace(/\s+/g, ' ').slice(0, 160))}`
+      `shortcut row text: ${await row.first().evaluate((el) => el.closest('[data-keybinding-row], li, tr, div')?.parentElement?.innerText.replace(/\s+/g, ' ').slice(0, 160))}`
     )
   }
 
   // A workspace popped out into its own window.
-  await page.evaluate(() => window.__store!.getState().setActiveView('terminal' as never))
+  await page.evaluate(() => window.__store!.getState().setActiveView('terminal'))
   const wtId = await page.evaluate(() => window.__store!.getState().activeWorktreeId!)
   const key = await claimNewWindow(page, { kind: 'workspace', hostId: 'local', workspaceKey: wtId })
   const ws = await findPageByWindowKey(electronApp, key)
@@ -444,7 +446,7 @@ test('ui shots 10 restart', async ({}, testInfo) => {
     // Write the ratio through the same path a drag uses.
     const seam = await first.page.evaluate(() => {
       const panel = document.querySelector('[data-passero-bottom-panel=""]')
-      const r = (panel?.previousElementSibling as HTMLElement | null)?.getBoundingClientRect()
+      const r = panel?.previousElementSibling?.getBoundingClientRect()
       return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
     })
     if (seam) {
@@ -496,7 +498,7 @@ test('ui shots 10 split main', async ({ orcaPage: page, electronApp }) => {
   await setTheme(page, 'dark')
   // Mark the main group's body to see whether the first Ctrl+` remounts it.
   await page.evaluate(() => {
-    ;(window as any).__mainBody = document.querySelector('[data-tab-group-body-id]')
+    window.__mainBody = document.querySelector('[data-tab-group-body-id]')
   })
   await page.evaluate(() => {
     const s = window.__store!.getState()
@@ -511,15 +513,19 @@ test('ui shots 10 split main', async ({ orcaPage: page, electronApp }) => {
   note(
     `marked main body: ${await page.evaluate(() => {
       const s = window.__store!.getState()
-      const layout = s.layoutByWorktree[s.activeWorktreeId!] as any
+      const layout = s.layoutByWorktree[s.activeWorktreeId!]!
       const id =
         layout.type === 'leaf'
           ? layout.groupId
-          : (layout.first.groupId ?? layout.first.first.groupId)
+          : layout.first.type === 'leaf'
+            ? layout.first.groupId
+            : layout.first.first.type === 'leaf'
+              ? layout.first.first.groupId
+              : undefined
       const el = document.querySelector(`[data-tab-group-body-id="${id}"]`)
-      ;(window as any).__mainBody = el
+      window.__mainBody = el
       const dock = el?.closest('[data-passero-bottom-dock]')
-      ;(window as any).__probes = {
+      window.__probes = {
         dock,
         mainBox: dock?.firstElementChild,
         surface: el?.closest('[data-workspace-surface-id]'),
@@ -542,10 +548,10 @@ test('ui shots 10 split main', async ({ orcaPage: page, electronApp }) => {
   await page.waitForTimeout(2500)
   note(`after two quick Ctrl+\`: ${await state(page)}`)
   note(
-    `main body kept after the first panel: ${await page.evaluate(() => document.contains((window as any).__mainBody))}; probes ${await page.evaluate(
+    `main body kept after the first panel: ${await page.evaluate(() => document.contains(window.__mainBody))}; probes ${await page.evaluate(
       () =>
-        Object.entries((window as any).__probes)
-          .map(([k, v]) => `${k}=${v ? document.contains(v as Node) : 'none'}`)
+        Object.entries(window.__probes)
+          .map(([k, v]) => `${k}=${v ? document.contains(v) : 'none'}`)
           .join(' ')
     )}`
   )
@@ -564,8 +570,11 @@ test('ui shots 10 split main', async ({ orcaPage: page, electronApp }) => {
   // Opened from the right group, then the left group is used, then maximize and close: focus goes back to the left one.
   const leftGroup = await page.evaluate(() => {
     const s = window.__store!.getState()
-    const layout = s.layoutByWorktree[s.activeWorktreeId!] as any
-    return layout.first.first.groupId as string
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the right split and the open panel make the root split(split(left, right), panel), so first.first is the left leaf
+    const layout = s.layoutByWorktree[s.activeWorktreeId!] as {
+      first: { first: { groupId: string } }
+    }
+    return layout.first.first.groupId
   })
   await page.evaluate(
     (g) => window.__store!.getState().focusGroup(window.__store!.getState().activeWorktreeId!, g),
@@ -605,8 +614,9 @@ test('ui shots 10 split main', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate(() => {
     const s = window.__store!.getState()
     const id = s.activeWorktreeId!
-    const layout = s.layoutByWorktree[id] as any
-    const ids = (n: any): string[] =>
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the panel is open and split here, so the root is the main area split from the panel
+    const layout = s.layoutByWorktree[id] as PanelLayout
+    const ids = (n: TabGroupLayoutNode): string[] =>
       n.type === 'leaf' ? [n.groupId] : [...ids(n.first), ...ids(n.second)]
     const panelGroup = ids(layout.second)[0]
     const tabs = (s.unifiedTabsByWorktree[id] ?? []).filter((t) => t.groupId === panelGroup)
@@ -620,8 +630,9 @@ test('ui shots 10 split main', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate(() => {
     const s = window.__store!.getState()
     const id = s.activeWorktreeId!
-    const layout = s.layoutByWorktree[id] as any
-    const ids = (n: any): string[] =>
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the panel is open and split here, so the root is the main area split from the panel
+    const layout = s.layoutByWorktree[id] as PanelLayout
+    const ids = (n: TabGroupLayoutNode): string[] =>
       n.type === 'leaf' ? [n.groupId] : [...ids(n.first), ...ids(n.second)]
     const first = ids(layout.second)[0]
     for (const t of (s.unifiedTabsByWorktree[id] ?? []).filter((t) => t.groupId === first)) {

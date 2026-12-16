@@ -210,9 +210,9 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate(() => window.__store!.getState().setActiveWorktree(null))
 
   await page.evaluate(() => {
-    const s = window.__store!.getState() as unknown as Record<string, unknown>
-    const dismiss = s.dismissSetupScriptPrompt as ((id: string) => void) | undefined
-    for (const repo of (s.repos as { id: string }[]) ?? []) {
+    const s = window.__store!.getState()
+    const dismiss: ((id: string) => void) | undefined = s.dismissSetupScriptPrompt
+    for (const repo of s.repos ?? []) {
       dismiss?.(repo.id)
     }
   })
@@ -230,9 +230,9 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   await page.reload()
   await page.waitForTimeout(3000)
   await page.evaluate(() => {
-    const s = window.__store!.getState() as unknown as Record<string, unknown>
-    const dismiss = s.dismissSetupScriptPrompt as ((id: string) => void) | undefined
-    for (const repo of (s.repos as { id: string }[]) ?? []) {
+    const s = window.__store!.getState()
+    const dismiss: ((id: string) => void) | undefined = s.dismissSetupScriptPrompt
+    for (const repo of s.repos ?? []) {
       dismiss?.(repo.id)
     }
   })
@@ -423,7 +423,7 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   await page.waitForTimeout(1500)
   const settingsFlow = await page.evaluate(
     () =>
-      `${window.__store!.getState().activeView} ${(document.activeElement as HTMLInputElement | null)?.getAttribute('aria-label')}`
+      `${window.__store!.getState().activeView} ${document.activeElement?.getAttribute('aria-label')}`
   )
   fs.writeFileSync(path.join(SHOT_DIR, 'settings-open-button.txt'), settingsFlow)
   await shot(page, 'settings-search')
@@ -469,7 +469,7 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   // Right sidebar: no Agents tab; a saved vault tab lands on Files.
   await page.evaluate(() => {
     const s = window.__store!.getState()
-    s.setRightSidebarTab('vault' as never)
+    s.setRightSidebarTab('vault')
     s.setRightSidebarOpen(true)
   })
   await page.waitForTimeout(800)
@@ -480,9 +480,7 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   // Settings' session search opens the page with the search box focused.
   await page.evaluate(() => window.__store!.getState().showAiVaultSearch())
   await page.waitForTimeout(1500)
-  const focused = await page.evaluate(() =>
-    (document.activeElement as HTMLInputElement | null)?.getAttribute('aria-label')
-  )
+  const focused = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))
   fs.writeFileSync(
     path.join(SHOT_DIR, 'settings-search-focus.txt'),
     `${await page.evaluate(() => window.__store!.getState().activeView)} ${focused}`

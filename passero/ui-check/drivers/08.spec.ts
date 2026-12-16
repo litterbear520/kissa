@@ -11,13 +11,11 @@ import {
 } from '../../../tests/e2e/desktop/renderer-probes/store'
 import { claimNewWindow } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-steps'
 import { capture } from './capture'
+import type { ActiveRightSidebarTab } from '../../../src/shared/ui-chrome/ui-chrome-types'
 import { findPageByWindowKey } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-assertions'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'ui-shots-08')
 const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
-const PLUGINS = ['hello-orca', 'hello-components'].map((id) =>
-  path.join(process.cwd(), 'examples', 'plugins', id)
-)
 
 test.use({
   orcaAppExtraArgs: ['--force-color-profile=srgb'],
@@ -62,12 +60,12 @@ async function escape(page: Page): Promise<void> {
   await page.waitForTimeout(250)
 }
 
-async function setRsb(page: Page, open: boolean, tab?: string): Promise<void> {
+async function setRsb(page: Page, open: boolean, tab?: ActiveRightSidebarTab): Promise<void> {
   await page.evaluate(
     ({ open, tab }) => {
       const s = window.__store!.getState()
       if (tab) {
-        s.setRightSidebarTab(tab as never)
+        s.setRightSidebarTab(tab)
       }
       s.setRightSidebarOpen(open)
     },
@@ -201,7 +199,12 @@ test('ui shots 08', async ({ orcaPage: page, electronApp, testRepoPath }) => {
   await clickDetails(page)
   await expandOnly(page, [])
   await setRsb(page, false)
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.evaluate(() => {
+    const active = document.activeElement
+    if (active instanceof HTMLElement) {
+      active.blur()
+    }
+  })
   await page.keyboard.press(`${mod}+Alt+Shift+K`)
   await page.waitForTimeout(1500)
   note(
@@ -209,11 +212,21 @@ test('ui shots 08', async ({ orcaPage: page, electronApp, testRepoPath }) => {
   )
   await expandOnly(page, [])
   await setRsb(page, false)
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.evaluate(() => {
+    const active = document.activeElement
+    if (active instanceof HTMLElement) {
+      active.blur()
+    }
+  })
   await page.keyboard.press(`${mod}+Shift+I`)
   await page.waitForTimeout(1500)
   note(`ports shortcut with the sidebar closed: ${await detailsState(page)}`)
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.evaluate(() => {
+    const active = document.activeElement
+    if (active instanceof HTMLElement) {
+      active.blur()
+    }
+  })
   await page.keyboard.press(`${mod}+Shift+I`)
   await page.waitForTimeout(1200)
   note(`ports shortcut again while details shows: ${await detailsState(page)}`)
@@ -286,7 +299,7 @@ test('ui shots 08 folder', async ({ orcaPage: page, electronApp }) => {
   const folderKey = await page.evaluate(async (folderPath) => {
     const s = window.__store!.getState()
     const repo = s.repos[0]
-    const group = await s.createProjectGroup('robot-lab', 'local' as never)
+    const group = await s.createProjectGroup('robot-lab', 'local')
     if (!group) {
       return 'error: no group'
     }
@@ -298,8 +311,8 @@ test('ui shots 08 folder', async ({ orcaPage: page, electronApp }) => {
         folderPath,
         connectionId: null,
         linkedTask: null
-      } as never,
-      { runtimeEnvironmentId: null } as never
+      },
+      { runtimeEnvironmentId: null }
     )
     if (!r) {
       return 'error: no folder workspace'

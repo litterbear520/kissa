@@ -11,6 +11,7 @@ import {
 import { installClaudeStubForGolden } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-bot-golden-setup'
 import { claimNewWindow } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-steps'
 import { capture } from './capture'
+import type { ActiveRightSidebarTab } from '../../../src/shared/ui-chrome/ui-chrome-types'
 import { findPageByWindowKey } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-assertions'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'ui-shots-11')
@@ -50,6 +51,7 @@ async function shot(page: Page, name: string): Promise<void> {
 
 async function createBot(page: Page, name: string): Promise<{ id: string; home: string }> {
   return page.evaluate(async (botName) => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: bots.create answers with its new bot as the result; a failed call has no bot and throws below
     const response = (await window.api.runtime.call({
       method: 'bots.create',
       params: { name: botName, agent: 'claude', avatar: 'mascot:A1' }
@@ -156,14 +158,20 @@ test('ui shots 11', async ({ orcaPage: page, electronApp }) => {
   }, home)
   await page.waitForTimeout(4000)
 
-  const tabs = ['bot-activity', 'bot-chats', 'bot-people', 'bot-connectors', 'explorer']
+  const tabs: ActiveRightSidebarTab[] = [
+    'bot-activity',
+    'bot-chats',
+    'bot-people',
+    'bot-connectors',
+    'explorer'
+  ]
   const names = ['home', 'chats', 'people', 'connectors', 'files']
   const mode = process.env.SHOT_MODE ?? 'after'
   if (mode === 'before') {
     for (const [i, tab] of tabs.entries()) {
       await page.evaluate((t) => {
         const s = window.__store!.getState()
-        s.setRightSidebarTab(t as never)
+        s.setRightSidebarTab(t)
         s.setRightSidebarOpen(true)
       }, tab)
       await page.waitForTimeout(1500)

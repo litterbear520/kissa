@@ -151,19 +151,17 @@ test('ui shots 06', async ({ orcaPage: page, electronApp }) => {
 
   // Never show a native file dialog on the desktop: count the calls and cancel them.
   await electronApp.evaluate(({ dialog }) => {
-    const g = globalThis as unknown as { __ui06Dialogs: number }
+    const g = globalThis
     g.__ui06Dialogs = 0
-    dialog.showOpenDialog = (async () => {
+    dialog.showOpenDialog = async () => {
       g.__ui06Dialogs += 1
       return { canceled: true, filePaths: [] }
-    }) as typeof dialog.showOpenDialog
+    }
   })
 
   await openPlus(page)
   await pickItem(page, /添加文件或图片/)
-  notes.push(
-    `attach -> dialogs=${await electronApp.evaluate(() => (globalThis as unknown as { __ui06Dialogs: number }).__ui06Dialogs)}`
-  )
+  notes.push(`attach -> dialogs=${await electronApp.evaluate(() => globalThis.__ui06Dialogs)}`)
 
   notes.push(`before actions: ${await storeSummary(page, wt)}`)
   await openPlus(page)

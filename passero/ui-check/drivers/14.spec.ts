@@ -54,6 +54,7 @@ async function shot(page: Page, name: string, moveMouse = true): Promise<void> {
 
 async function createBot(page: Page, name: string): Promise<{ id: string; home: string }> {
   return page.evaluate(async (botName) => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: bots.create answers with its new bot as the result; a failed call has no bot and throws below
     const response = (await window.api.runtime.call({
       method: 'bots.create',
       params: { name: botName, agent: 'claude', avatar: 'mascot:A1' }

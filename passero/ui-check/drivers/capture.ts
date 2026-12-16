@@ -2,6 +2,36 @@ import type { Page } from '@stablyai/playwright-test'
 
 type ScreenshotOptions = NonNullable<Parameters<Page['screenshot']>[0]>
 
+// Probe state the drivers leave on a page's window or on the main process's globalThis.
+declare global {
+  var __ui06Dialogs: number
+  var __ui12Dialogs: number
+  var __ui16Dialogs: number
+  var __fileInputClicks: number
+  var __singleBody: Element | null
+  var __mainBody: Element | null
+  var __probes: Record<string, Element | null | undefined>
+  var __ui17Creates: string[] | undefined
+  var __ui17Rec: boolean | undefined
+  var __ui17Refuse: boolean | undefined
+  var __ui17Refused: number | undefined
+  var __ui17Patched: boolean | undefined
+  var __ui21Fail: boolean | undefined
+  var __ui21Failed: number | undefined
+  var __ui21FailPatched: boolean | undefined
+  var __ui21Hold: number | undefined
+  var __ui21HoldPatched: boolean | undefined
+  var __uiCheckToasts: string[] | undefined
+  var __uiCheckToastWatch: boolean | undefined
+  var __uiCheckTrace: string[] | undefined
+  var __uiCheckRefuse: boolean | undefined
+  var __uiCheckRefused: number | undefined
+  var __uiCheckPatched: boolean | undefined
+}
+
+/** The optional fields the drivers read from an outgoing runtime request. */
+export type RpcRequestProbe = { method?: string; params?: Record<string, unknown> }
+
 const STAR_PROMPT = /Enjoying Orca\?|喜欢 Orca 吗？/
 
 /** Every driver shot goes through here, so two runs of one commit give the same pixels. */
@@ -22,5 +52,12 @@ export async function capture(page: Page, options: ScreenshotOptions): Promise<B
       }
     }, STAR_PROMPT.source)
     .catch(() => {})
-  return page.screenshot({ animations: 'disabled', caret: 'hide', ...options })
+  // The prompt cache countdown ticks every second; its digits are fixed-width, so the mask box stays put.
+  const countdown = page.locator('.tabular-nums:has(> svg.lucide-timer) > span')
+  return page.screenshot({
+    animations: 'disabled',
+    caret: 'hide',
+    ...options,
+    mask: [...(options.mask ?? []), countdown]
+  })
 }

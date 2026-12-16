@@ -18,6 +18,7 @@ import { installClaudeStubForGolden } from '../../../tests/e2e/golden-journeys/m
 import { claimNewWindow } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-steps'
 import { findPageByWindowKey } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-assertions'
 import { capture } from './capture'
+import type { ActiveRightSidebarTab } from '../../../src/shared/ui-chrome/ui-chrome-types'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'ui-shots-20')
 const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
@@ -53,12 +54,12 @@ async function shot(page: Page, name: string, moveMouse = true): Promise<void> {
   await capture(page, { path: path.join(SHOT_DIR, `${PREFIX}-${name}.png`), scale: 'css' })
 }
 
-async function setRsb(page: Page, open: boolean, tab?: string): Promise<void> {
+async function setRsb(page: Page, open: boolean, tab?: ActiveRightSidebarTab): Promise<void> {
   await page.evaluate(
     ({ open, tab }) => {
       const s = window.__store!.getState()
       if (tab) {
-        s.setRightSidebarTab(tab as never)
+        s.setRightSidebarTab(tab)
       }
       s.setRightSidebarOpen(open)
     },
@@ -254,6 +255,7 @@ test('ui 20 reset puts plugin tabs back under the more menu, also after a restar
 
     // Bot page reset only puts the bot tabs back; pins and the workspace order stay.
     const bot = await p.evaluate(async () => {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: bots.create answers with its new bot as the result; a failed call reads as null below
       const response = (await window.api.runtime.call({
         method: 'bots.create',
         params: { name: 'Atlas', agent: 'claude', avatar: 'mascot:A1' }

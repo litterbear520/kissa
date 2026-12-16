@@ -11,13 +11,15 @@ import {
 } from '../../../tests/e2e/desktop/renderer-probes/store'
 import { claimNewWindow } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-steps'
 import { capture } from './capture'
+import type { ActiveRightSidebarTab } from '../../../src/shared/ui-chrome/ui-chrome-types'
+import type {
+  ProviderRateLimits,
+  RateLimitWindow
+} from '../../../src/shared/agent-usage/rate-limits/rate-limit-types'
 import { findPageByWindowKey } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-assertions'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'ui-shots-09')
 const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
-const PLUGINS = ['hello-orca', 'hello-components'].map((id) =>
-  path.join(process.cwd(), 'examples', 'plugins', id)
-)
 
 test.use({
   orcaAppExtraArgs: ['--force-color-profile=srgb'],
@@ -62,12 +64,12 @@ async function escape(page: Page): Promise<void> {
   await page.waitForTimeout(250)
 }
 
-async function setRsb(page: Page, open: boolean, tab?: string): Promise<void> {
+async function setRsb(page: Page, open: boolean, tab?: ActiveRightSidebarTab): Promise<void> {
   await page.evaluate(
     ({ open, tab }) => {
       const s = window.__store!.getState()
       if (tab) {
-        s.setRightSidebarTab(tab as never)
+        s.setRightSidebarTab(tab)
       }
       s.setRightSidebarOpen(open)
     },
@@ -95,15 +97,11 @@ const crop = async (
 const buttonsIn = (page: Page, selector: string): Promise<string> =>
   page.evaluate((sel) => {
     return [...document.querySelectorAll(sel)]
-      .flatMap((root) => [...root.querySelectorAll('button,[role="button"]')])
-      .filter(
-        (el) =>
-          (el as HTMLElement).checkVisibility?.() !== false && el.getBoundingClientRect().width > 0
-      )
+      .flatMap((root) => [...root.querySelectorAll<HTMLElement>('button,[role="button"]')])
+      .filter((el) => el.checkVisibility?.() !== false && el.getBoundingClientRect().width > 0)
       .map((el) => {
         const r = el.getBoundingClientRect()
-        const label =
-          el.getAttribute('aria-label') ?? (el as HTMLElement).innerText.trim().replace(/\s+/g, ' ')
+        const label = el.getAttribute('aria-label') ?? el.innerText.trim().replace(/\s+/g, ' ')
         return `${label}@${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`
       })
       .join(' | ')
@@ -125,32 +123,34 @@ const topRight = (page: Page): Promise<string> =>
   )
 const topLeft = (page: Page): Promise<string> =>
   page.evaluate(() =>
-    [...document.querySelectorAll('button, .titlebar-app-name')]
+    [...document.querySelectorAll<HTMLElement>('button, .titlebar-app-name')]
       .filter((el) => {
         const r = el.getBoundingClientRect()
         return r.width > 0 && r.y < 36 && r.x < 280 && el.checkVisibility?.() !== false
       })
-      .map((el) => `${el.getAttribute('aria-label') ?? (el as HTMLElement).innerText.trim()}`)
+      .map((el) => `${el.getAttribute('aria-label') ?? el.innerText.trim()}`)
       .join(' | ')
   )
 const statusText = (page: Page): Promise<string> =>
   page.evaluate(
     () =>
-      (document.querySelector('[data-orca-status-bar]') as HTMLElement | null)?.innerText.replace(
-        /\s+/g,
-        ' '
-      ) ?? 'missing'
+      document
+        .querySelector<HTMLElement>('[data-orca-status-bar]')
+        ?.innerText.replace(/\s+/g, ' ') ?? 'missing'
   )
 
 const NOW = Date.now()
 const HOUR = 3_600_000
-const win = (usedPercent: number, windowMinutes: number, ms: number) => ({
+const win = (usedPercent: number, windowMinutes: number, ms: number): RateLimitWindow => ({
   usedPercent,
   windowMinutes,
   resetsAt: NOW + ms,
   resetDescription: null
 })
-const prov = (provider: string, windows: object) => ({
+const prov = (
+  provider: ProviderRateLimits['provider'],
+  windows: Partial<Pick<ProviderRateLimits, 'session' | 'weekly'>>
+): ProviderRateLimits => ({
   provider,
   session: null,
   weekly: null,
@@ -164,7 +164,7 @@ async function seedUsage(page: Page): Promise<void> {
   await page.evaluate(
     (limits) => {
       const s = window.__store!
-      s.setState({ rateLimits: { ...s.getState().rateLimits, ...limits } as never })
+      s.setState({ rateLimits: { ...s.getState().rateLimits, ...limits } })
     },
     {
       claude: prov('claude', {
@@ -221,9 +221,7 @@ test('ui shots 09', async ({ orcaPage: page, electronApp }) => {
   // Usage readings for two providers, and the floating terminal button moved into the status bar.
   await seedUsage(page)
   await page.evaluate(() =>
-    window
-      .__store!.getState()
-      .updateSettings({ floatingTerminalTriggerLocation: 'status-bar' as never })
+    window.__store!.getState().updateSettings({ floatingTerminalTriggerLocation: 'status-bar' })
   )
   await page.waitForTimeout(800)
   await seedUsage(page)
@@ -251,9 +249,9 @@ test('ui shots 09', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'usage-menu')
   await escape(page)
   await page.evaluate(() =>
-    window
-      .__store!.getState()
-      .updateSettings({ floatingTerminalTriggerLocation: 'floating' as never })
+    window.__store!.getState().updateSettings({
+      floatingTerminalTriggerLocation: 'floating-button'
+    })
   )
 
   await page
@@ -275,7 +273,7 @@ test('ui shots 09', async ({ orcaPage: page, electronApp }) => {
           appendEnter: false,
           scope: { type: 'global' }
         }
-      ] as never
+      ]
     })
   )
   await page.waitForTimeout(1200)
@@ -285,7 +283,12 @@ test('ui shots 09', async ({ orcaPage: page, electronApp }) => {
   await page
     .locator('[data-quick-commands-trigger]')
     .first()
-    .evaluate((el) => (el.previousElementSibling as HTMLElement | null)?.focus())
+    .evaluate((el) => {
+      const previous = el.previousElementSibling
+      if (previous instanceof HTMLElement) {
+        previous.focus()
+      }
+    })
   await page.waitForTimeout(1200)
   note(
     `run button tooltip: ${await page
@@ -296,7 +299,12 @@ test('ui shots 09', async ({ orcaPage: page, electronApp }) => {
       .catch(() => 'none')}`
   )
   await crop(page, 'quick-command-tooltip', { x: 1040, y: 0, width: 400, height: 90 })
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.evaluate(() => {
+    const active = document.activeElement
+    if (active instanceof HTMLElement) {
+      active.blur()
+    }
+  })
   await page.locator('[data-quick-commands-trigger]').first().click({ force: true })
   await page.waitForTimeout(900)
   await shot(page, 'quick-commands-menu')
@@ -345,13 +353,13 @@ test('ui shots 09', async ({ orcaPage: page, electronApp }) => {
   await setRsb(page, false)
 
   // A page that is not a workspace: settings.
-  await page.evaluate(() => window.__store!.getState().setActiveView('settings' as never))
+  await page.evaluate(() => window.__store!.getState().setActiveView('settings'))
   await page.waitForTimeout(1200)
   await shot(page, 'settings')
   note(`settings top-right: ${await topRight(page)}`)
   const appName = page.getByText(/^(Show Titlebar App Name|显示标题栏应用名称)$/)
   note(`app name setting rows: ${await appName.count()}`)
-  await page.evaluate(() => window.__store!.getState().setActiveView('terminal' as never))
+  await page.evaluate(() => window.__store!.getState().setActiveView('terminal'))
   await page.waitForTimeout(800)
   await page.evaluate(() =>
     window.__store!.getState().updateSettings({ showTitlebarAppName: true })

@@ -32,6 +32,7 @@ import {
   toasts,
   typeInGreeting
 } from './greeting-client'
+import type { RpcRequestProbe } from './capture'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots17')
 const notes: string[] = []
@@ -55,7 +56,7 @@ test.use({
 // Records every terminal or CLI create request the web client sends, with its command.
 async function recordCreates(web: Page): Promise<void> {
   await web.evaluate(() => {
-    const w = window as unknown as { __ui17Creates?: string[]; __ui17Rec?: boolean }
+    const w = window
     w.__ui17Creates = []
     if (w.__ui17Rec) {
       return
@@ -63,13 +64,10 @@ async function recordCreates(web: Page): Promise<void> {
     w.__ui17Rec = true
     const stringify = JSON.stringify
     JSON.stringify = function (value: unknown, ...rest: unknown[]) {
-      const o = value as {
-        method?: string
-        params?: { command?: string; startupCommand?: string }
-      } | null
+      const o: { method?: string; params?: { command?: string; startupCommand?: string } } | null =
+        value && typeof value === 'object' ? value : null
       if (
         o &&
-        typeof o === 'object' &&
         typeof o.method === 'string' &&
         /createTerminal|createAgentSession|ensureAgentSession|terminal\.(create|write|send)/.test(
           o.method
@@ -77,15 +75,11 @@ async function recordCreates(web: Page): Promise<void> {
       ) {
         w.__ui17Creates!.push(`${o.method}${o.params?.command ? `(${o.params.command})` : ''}`)
       }
-      return (stringify as (...a: unknown[]) => string).call(JSON, value, ...rest)
-    } as typeof JSON.stringify
+      return Reflect.apply(stringify, JSON, [value, ...rest])
+    }
   })
 }
-const creates = (web: Page) =>
-  web.evaluate(
-    () =>
-      (window as unknown as { __ui17Creates?: string[] }).__ui17Creates?.splice(0).join(' ') ?? ''
-  )
+const creates = (web: Page) => web.evaluate(() => window.__ui17Creates?.splice(0).join(' ') ?? '')
 
 // 5. The web greeting with New workspace in terminal mode, many times: how often each command runs, and where it ends.
 test('item5 new workspace terminal command runs once', async ({
@@ -384,11 +378,7 @@ test('item6 paired desktop client', async ({ orcaPage: desktop, electronApp }, t
     const refuse = async (on: boolean): Promise<string> => {
       const inRenderer = await refuseTerminalStarts(cp, on)
       const inMain = await client.app.evaluate((_electron, enable) => {
-        const g = globalThis as unknown as {
-          __ui17Refuse?: boolean
-          __ui17Refused?: number
-          __ui17Patched?: boolean
-        }
+        const g = globalThis
         if (!g.__ui17Patched) {
           g.__ui17Patched = true
           g.__ui17Refused = 0
@@ -396,7 +386,7 @@ test('item6 paired desktop client', async ({ orcaPage: desktop, electronApp }, t
           JSON.stringify = function (value: unknown, ...rest: unknown[]) {
             let v = value
             if (g.__ui17Refuse && v && typeof v === 'object') {
-              const o = v as { method?: string; params?: Record<string, unknown> }
+              const o: RpcRequestProbe = v
               if (
                 (o.method === 'session.tabs.createTerminal' ||
                   o.method === 'terminal.createAgentSession' ||
@@ -408,8 +398,8 @@ test('item6 paired desktop client', async ({ orcaPage: desktop, electronApp }, t
                 v = { ...o, params: { ...o.params, worktree: 'id:ui17-missing-workspace' } }
               }
             }
-            return (stringify as (...a: unknown[]) => string).call(JSON, v, ...rest)
-          } as typeof JSON.stringify
+            return Reflect.apply(stringify, JSON, [v, ...rest])
+          }
         }
         g.__ui17Refuse = enable
         return g.__ui17Refused ?? 0

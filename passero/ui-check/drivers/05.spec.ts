@@ -82,7 +82,7 @@ async function closePicker(page: Page): Promise<void> {
 async function runningAnimations(page: Page): Promise<string[]> {
   return page.evaluate(() =>
     document.getAnimations().map((animation) => {
-      const effect = animation.effect as KeyframeEffect | null
+      const effect = animation.effect instanceof KeyframeEffect ? animation.effect : null
       const props = new Set(
         (effect?.getKeyframes() ?? []).flatMap((frame) =>
           Object.keys(frame).filter(
@@ -90,10 +90,7 @@ async function runningAnimations(page: Page): Promise<string[]> {
           )
         )
       )
-      const name =
-        'animationName' in animation
-          ? String((animation as CSSAnimation).animationName)
-          : 'transition'
+      const name = 'animationName' in animation ? String(animation.animationName) : 'transition'
       return `${name}[${[...props].join(',')}]`
     })
   )

@@ -142,15 +142,14 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
   await desktop.waitForTimeout(1000)
   // Never show a native file dialog on the desktop: count the calls and cancel them.
   await electronApp.evaluate(({ dialog }) => {
-    const g = globalThis as unknown as { __ui12Dialogs: number }
+    const g = globalThis
     g.__ui12Dialogs = 0
-    dialog.showOpenDialog = (async () => {
+    dialog.showOpenDialog = async () => {
       g.__ui12Dialogs += 1
       return { canceled: true, filePaths: [] }
-    }) as typeof dialog.showOpenDialog
+    }
   })
-  const dialogs = (): Promise<number> =>
-    electronApp.evaluate(() => (globalThis as unknown as { __ui12Dialogs: number }).__ui12Dialogs)
+  const dialogs = (): Promise<number> => electronApp.evaluate(() => globalThis.__ui12Dialogs)
 
   // Two git worktrees made outside Orca, so neither window has ever opened them.
   const repoPath = await desktop.evaluate(() => window.__store!.getState().repos[0]!.path)
@@ -406,7 +405,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
       `  web greeting composer action buttons: ${buttons || 'none'}; host dialogs so far=${await dialogs()}`
     )
     await web.evaluate(() => {
-      const g = window as unknown as { __fileInputClicks: number }
+      const g = window
       g.__fileInputClicks = 0
       const original = HTMLInputElement.prototype.click
       HTMLInputElement.prototype.click = function (this: HTMLInputElement) {
@@ -421,7 +420,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     await web.getByRole('menuitem', { name: /添加文件或图片/ }).click()
     await web.waitForTimeout(1000)
     notes.push(
-      `  web file input clicks after + menu attach: ${await web.evaluate(() => (window as unknown as { __fileInputClicks: number }).__fileInputClicks)}`
+      `  web file input clicks after + menu attach: ${await web.evaluate(() => window.__fileInputClicks)}`
     )
     await plus().click()
     const chooser = web.waitForEvent('filechooser', { timeout: 3000 }).then(

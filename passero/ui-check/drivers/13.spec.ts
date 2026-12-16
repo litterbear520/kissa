@@ -15,7 +15,7 @@ import {
   claimNewWindow
 } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-steps'
 import { capture } from './capture'
-import { workspaceIdentityOf } from '../../src/shared/window-ownership/window-claims'
+import { workspaceIdentityOf } from '../../../src/shared/window-ownership/window-claims'
 
 const SHOT_DIR = process.env.SHOT_DIR
 // A claude on PATH that records how it was started, so the agent path can be checked without a real CLI.
@@ -217,7 +217,7 @@ test('ui13 verify and shots', async (// oxlint-disable-next-line no-empty-patter
     const created = (after1.worktrees[repoA.repoId] ?? []).filter((id) => !before1.includes(id))
     const owner = await main.evaluate(() => window.api.ownership!.get())
     say(
-      `issue1 command ran=${ran1} created=${JSON.stringify(created)} projectWindow tabs=${JSON.stringify(created.map((id) => after1.tabs[id] ?? 0))} owners=${JSON.stringify(created.map((id) => (owner.ownerByWorkspace as Record<string, string>)[workspaceIdentityOf('local', id)] ?? 'main'))}`
+      `issue1 command ran=${ran1} created=${JSON.stringify(created)} projectWindow tabs=${JSON.stringify(created.map((id) => after1.tabs[id] ?? 0))} owners=${JSON.stringify(created.map((id) => owner.ownerByWorkspace[workspaceIdentityOf('local', id)] ?? 'main'))}`
     )
 
     // Issues 5 and 6: right-click and the keyboard context menu on main's project row.

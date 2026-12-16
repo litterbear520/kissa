@@ -239,15 +239,14 @@ test('ui shots 16', async ({ orcaPage: desktop, electronApp }, testInfo) => {
   await waitForActiveWorktree(desktop)
   await ensureTerminalVisible(desktop)
   await electronApp.evaluate(({ dialog }) => {
-    const g = globalThis as unknown as { __ui16Dialogs: number }
+    const g = globalThis
     g.__ui16Dialogs = 0
-    dialog.showOpenDialog = (async () => {
+    dialog.showOpenDialog = async () => {
       g.__ui16Dialogs += 1
       return { canceled: true, filePaths: [] }
-    }) as typeof dialog.showOpenDialog
+    }
   })
-  const dialogs = (): Promise<number> =>
-    electronApp.evaluate(() => (globalThis as unknown as { __ui16Dialogs: number }).__ui16Dialogs)
+  const dialogs = (): Promise<number> => electronApp.evaluate(() => globalThis.__ui16Dialogs)
   await shotSettings(desktop, stub.wrapperPath)
 
   const web = await openWebClient(electronApp, desktop)
