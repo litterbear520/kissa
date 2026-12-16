@@ -71,8 +71,9 @@ function runTests(root, args, files, readFailedFiles) {
   if (files.length === 0) {
     return []
   }
-  console.log(`\n$ node ${[...args, ...files].join(' ')}`)
-  if (spawnSync(process.execPath, [...args, ...files], { cwd: root, stdio: 'inherit' }).status === 0) {
+  const command = [...args, ...files]
+  console.log(`\n$ node ${command.join(' ')}`)
+  if (spawnSync(process.execPath, command, { cwd: root, stdio: 'inherit' }).status === 0) {
     return []
   }
   const failed = [...new Set(readFailedFiles().map((file) => relative(root, file)))].sort()
