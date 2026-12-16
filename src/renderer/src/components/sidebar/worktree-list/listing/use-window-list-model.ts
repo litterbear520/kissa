@@ -97,7 +97,10 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     () => (projectWindowScope ? filterReposForProjectWindow(repos, projectWindowScope) : repos),
     [projectWindowScope, repos]
   )
-  const [homeFreeFolders, homeFreeGroups] = useWithoutHomeFolders(folderWorkspaces, args.projectGroups)
+  const [homeFreeFolders, homeFreeGroups] = useWithoutHomeFolders(
+    folderWorkspaces,
+    args.projectGroups
+  )
   const { scopedFolderWorkspaces, scopedProjectGroups } = useMemo(
     () =>
       scopeFolderWorkspacesForProjectWindow({

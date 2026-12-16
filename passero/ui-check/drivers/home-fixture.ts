@@ -134,7 +134,9 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
   await page.reload()
   await waitForActiveWorktree(page)
   await page.evaluate(async () => {
-    await window.__store!.getState().updateSettings({ uiLanguage: 'zh', theme: 'dark', terminalGpuAcceleration: 'off' })
+    await window
+      .__store!.getState()
+      .updateSettings({ uiLanguage: 'zh', theme: 'dark', terminalGpuAcceleration: 'off' })
   })
   await page
     .getByRole('button', { name: /^(不用了|No thanks)$/ })
@@ -201,7 +203,11 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
       const home: HomeProbe = Reflect.get(window, '__passeroHome')
       return home.loadPrototypeSeed().then(() => {
         const s = home.store.getState()
-        const ref = (worktreeId: string, tabId: string | null) => ({ worktreeId, tabId, hostId: null })
+        const ref = (worktreeId: string, tabId: string | null) => ({
+          worktreeId,
+          tabId,
+          hostId: null
+        })
         const items = { ...s.items }
         for (const [id, w] of Object.entries(workers)) {
           items[id] = { ...items[id], session: ref(w.worktreeId, w.tab) }
@@ -255,7 +261,10 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
         const home: HomeProbe = Reflect.get(window, '__passeroHome')
         const s = home.store.getState()
         home.store.setState({
-          items: { ...s.items, [id]: { ...s.items[id]!, session: { worktreeId, tabId: tab, hostId: null } } }
+          items: {
+            ...s.items,
+            [id]: { ...s.items[id]!, session: { worktreeId, tabId: tab, hostId: null } }
+          }
         })
       },
       { id, worktreeId, tab }
