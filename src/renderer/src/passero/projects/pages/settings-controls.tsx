@@ -7,7 +7,7 @@ import { AgentMark, agentName, effortName } from './agents'
 import { setSwitch, switchOn, useSettingsStore, type SettingSwitch } from './settings-state'
 import { SurfaceToggle } from './NewProjectDialog'
 
-export export function SettingRow({
+export function SettingRow({
   label,
   danger = false,
   children
