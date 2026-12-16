@@ -88,12 +88,23 @@ function report(title, failures) {
   console.log(`::error::${title}: ${failures.join(', ')}`)
 }
 
+async function planRepoTests(root) {
+  const { discoverUnitFiles } = await import(pathToFileURL(join(root, UNIT_FILES)).href)
+  const unitFiles = new Set(discoverUnitFiles(root))
+  return planTests(filesChangedSinceMergePoint(root), (file) => unitFiles.has(file))
+}
+
 async function main(root, args) {
   const titleAt = args.indexOf('--failure-title')
   const title = titleAt === -1 ? 'Passero tests failed' : args[titleAt + 1]
-  const { discoverUnitFiles } = await import(pathToFileURL(join(root, UNIT_FILES)).href)
-  const unitFiles = new Set(discoverUnitFiles(root))
-  const plan = planTests(filesChangedSinceMergePoint(root), (file) => unitFiles.has(file))
+  let plan
+  try {
+    plan = await planRepoTests(root)
+  } catch (error) {
+    console.error(error)
+    report(title, [`listing the tests failed: ${String(error.message).split('\n')[0]}`])
+    return 1
+  }
   console.log(`node --test, ${plan.node.length} files:\n  ${plan.node.join('\n  ')}`)
   console.log(`vitest, ${plan.vitest.length} files:\n  ${plan.vitest.join('\n  ')}`)
   for (const file of plan.unrun) {
