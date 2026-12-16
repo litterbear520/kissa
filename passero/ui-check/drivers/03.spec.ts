@@ -375,6 +375,9 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
     .poll(() => page.evaluate(() => window.__store!.getState().activeView), { timeout: 15_000 })
     .toBe('terminal')
   // The log's lines carry the seeding time; the shot is about where the log opens, so they are masked.
+  await expect
+    .poll(() => page.locator('.monaco-editor .view-line').count(), { timeout: 30_000 })
+    .toBeGreaterThan(10)
   await page.waitForTimeout(800)
   await capture(page, {
     path: path.join(SHOT_DIR, `${PREFIX}-open-log.png`),

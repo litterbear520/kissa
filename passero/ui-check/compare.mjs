@@ -4,7 +4,7 @@
 //   <out>/report/index.html with every changed, new and gone shot.
 // Usage: node passero/ui-check/compare.mjs --baseline <dir> --ref <dir> --out <dir> [--goldens <playwright json>]
 //   [--ref-sha <sha>] [--baseline-sha <sha>] [--baseline-tag <tag>] [--run <url>]
-// <dir>/<key>/ holds a driver's PNGs plus driver.json and results.json from shoot.sh.
+// <dir>/<key>/ holds a driver's PNGs plus driver.json and one results-<n>.json per test from shoot.sh.
 import fs from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
@@ -133,7 +133,12 @@ function writeSheet(file, rows) {
 /** One driver's state from its shoot.sh records: failed, skipped (every test skipped) or passed. */
 function driverState(key, dir) {
   const driver = readJson(path.join(dir, 'driver.json'))
-  const results = readJson(path.join(dir, 'results.json'))
+  const results = fs.existsSync(dir)
+    ? fs
+        .readdirSync(dir)
+        .filter((f) => /^results(-\d+)?\.json$/.test(f))
+        .map((f) => readJson(path.join(dir, f)))
+    : []
   if (!driver) {
     return { key, state: 'failed', note: 'the driver did not run' }
   }
@@ -153,7 +158,7 @@ function driverState(key, dir) {
       walk(child)
     }
   }
-  for (const suite of results?.suites ?? []) {
+  for (const suite of results.flatMap((r) => r?.suites ?? [])) {
     walk(suite)
   }
   const failed = tests.filter((t) => t.status !== 'passed' && t.status !== 'skipped')
