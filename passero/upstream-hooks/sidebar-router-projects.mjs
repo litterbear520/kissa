@@ -166,6 +166,20 @@ export const HOOKS = [
       "Keep upstream's version, then subtract lineRowHeaderTrimIn(container) from every reveal inset built from WORKTREE_REVEAL_TOP_CLEARANCE (the pinned-header inset and the sticky-header bottom plus clearance)."
   },
   {
+    file: 'src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.ts',
+    contains: ["(args.rows[nextStickyAfterGroup]?.type === 'host-header' || hostIndex === null)"],
+    why: 'With no host pinned, the next repository header pushes the pinned one out of its slot instead of sliding under it, so two repository headers are never drawn on top of each other. The range render that pins the next header lands at the offset where the push ends.',
+    onConflict:
+      "Keep upstream's version, then also compute groupPush for a next group header when hostIndex is null, and keep the no-host group case in virtual-rows.test.ts expecting a push."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/worktree-list/viewport/virtual-rows.test.ts',
+    contains: ["it('pushes a pinned group out as the next group arrives when no host is pinned'"],
+    why: 'Upstream asserted that a group never pushes; with no host pinned it now does.',
+    onConflict:
+      "Keep upstream's version, then move the no-host group case into its own test expecting groupPush { start: 272, end: 300 }."
+  },
+  {
     file: 'src/renderer/src/components/sidebar/workspace-card/template/use-worktree-card-style-labels.ts',
     contains: ["line: t('passero.sidebar.cardStyleLine', 'One line')"],
     why: 'The style pickers name the line style.',

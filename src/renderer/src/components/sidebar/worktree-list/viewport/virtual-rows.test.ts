@@ -70,7 +70,7 @@ describe('getActiveStickyIndexesForScroll', () => {
     })
   })
 
-  it('pushes only for an incoming host, not an incoming group or an unmounted host', () => {
+  it('pushes under a pinned host only for an incoming host, not an incoming group or an unmounted host', () => {
     // Host A [0], groups [1] and [2] under A, host B [3] at 600.
     const hostGroupRows = [hostRow('ssh:build'), groupRow('a'), groupRow('b'), hostRow('local')]
     const items = [
@@ -90,7 +90,9 @@ describe('getActiveStickyIndexesForScroll', () => {
 
     expect(resolve(250, items)).toMatchObject({ groupIndex: 1, groupPush: null })
     expect(resolve(590, items.slice(0, 3)).hostPush).toBeNull()
+  })
 
+  it('pushes a pinned group out as the next group arrives when no host is pinned', () => {
     const groupRows = [groupRow('a'), groupRow('b')]
     expect(
       getActiveStickyIndexesForScroll({
@@ -100,7 +102,7 @@ describe('getActiveStickyIndexesForScroll', () => {
         stickyHeaderIndexes: getStickyHeaderIndexes(groupRows),
         virtualItems: [virtualItem(0, 0, 34), virtualItem(1, 300, 34)]
       })
-    ).toMatchObject({ groupIndex: 0, groupPush: null })
+    ).toMatchObject({ groupIndex: 0, groupPush: { start: 272, end: 300 } })
   })
 })
 

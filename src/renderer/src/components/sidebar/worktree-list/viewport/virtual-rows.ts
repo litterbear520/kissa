@@ -239,8 +239,8 @@ export function getActiveStickyIndexesForScroll(args: {
   )
 
   // An incoming host (z-30) paints over the pinned headers, leaving a strip of the outgoing label above it.
-  // Incoming groups slide under the pinned tiers instead; pushing for them would expose the incoming group
-  // under the host until a range render re-pins it.
+  // Under a pinned host, incoming groups slide under the pinned tiers instead; pushing for them would expose the
+  // incoming group under the host until a range render re-pins it. With no host, that render lands as the push ends.
   const pushBy = (nextHost: number | null, pinnedBottom: number) => {
     const next = nextHost === null ? undefined : virtualItemsByIndex.get(nextHost)
     return next ? { start: next.start - pinnedBottom, end: next.start } : null
@@ -252,7 +252,8 @@ export function getActiveStickyIndexesForScroll(args: {
       ? undefined
       : args.stickyHeaderIndexes[args.stickyHeaderIndexes.indexOf(groupIndex) + 1]
   const groupPush =
-    nextStickyAfterGroup !== undefined && args.rows[nextStickyAfterGroup]?.type === 'host-header'
+    nextStickyAfterGroup !== undefined &&
+    (args.rows[nextStickyAfterGroup]?.type === 'host-header' || hostIndex === null)
       ? pushBy(
           nextStickyAfterGroup,
           (hostIndex !== null ? HOST_STICKY_PINNED_HEIGHT : 0) + GROUP_HEADER_ROW_HEIGHT
