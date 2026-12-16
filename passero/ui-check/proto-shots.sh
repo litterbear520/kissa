@@ -1,8 +1,13 @@
 #!/bin/zsh
 # Screenshot each state of the Router/Projects prototype (option C) at 1440x900.
+# Usage: proto-shots.sh <out dir> [<text scan dir>]: with a scan dir, also writes each screen's raw text scan
+# (score/page-probe.js) as <name>.json there, for check 2's reference count.
 set -e
 OUT=${1:-$HOME/passero-redesign-shots/proto}
+SCAN=${2:-}
+PROBE=${0:A:h}/score/page-probe.js
 mkdir -p "$OUT"
+[[ -n "$SCAN" ]] && mkdir -p "$SCAN"
 URL="file://$HOME/workspace/super-agent/docs/html/passero-home-1216/index.html"
 ab() { agent-browser --session proto "$@"; }
 ab set viewport 1440 900 >/dev/null 2>&1 || true
@@ -12,6 +17,7 @@ shot() { # name, js
   [[ -n "$2" ]] && ab eval "$2" >/dev/null
   ab wait 250 >/dev/null
   ab screenshot "$OUT/$1.png" >/dev/null
+  [[ -n "$SCAN" ]] && ab eval "$(cat "$PROBE"); JSON.stringify(__audit.textScan())" > "$SCAN/$1.json"
   echo "$1"
 }
 EV='const e={stopPropagation(){},target:document.body};'
@@ -33,7 +39,7 @@ for s in $(cd ~/workspace/super-agent/docs/html/passero-home-1216 && grep -o "se
 done
 shot 15-pmenu "ACT.pop('pmenu:p1',{stopPropagation(){},target:document.querySelector('.p-row')})"
 shot 16-tplus "ACT.pop('tplus',{stopPropagation(){},target:document.querySelector('[data-arg=tplus]')})"
-shot 17-rmenu "ACT.pop('rmenu',{stopPropagation(){},target:document.querySelector('[data-arg=rmenu]')})"
+shot 17-tmenu 'ACT.go("p:p1");ACT.pop("tmenu:p1",{stopPropagation(){},target:document.querySelector("[data-arg=\"tmenu:p1\"]")})'
 shot 18-more "ACT.pop('more',{stopPropagation(){},target:document.querySelector('[data-arg=more]')})"
 shot 19-sbtree 'ACT.sbTree()'
 shot 20-repos-open 'ACT.repo("passero");ACT.repo("cst-ros")'

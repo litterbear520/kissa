@@ -1,0 +1,201 @@
+// Check 3: controls that do nothing. Judges the raw click observations from the audit driver.
+import { table } from './table.mjs'
+import { DEAD_CONTROLS_MAX } from './thresholds.mjs'
+
+/**
+ * FEATURE-MAP.md, "还没接上的": controls it says have no action. The check must find each one and call it dead;
+ * if it does not, the check is wrong. `optional`: the map names it but the screen may hold no control for it.
+ */
+const FEATURE_MAP_DEAD = [
+  { label: '设置·通知开关', screen: '14-settings-notifications', role: 'switch' },
+  {
+    label: '设置·整理记忆开关',
+    screen: '14-settings-memory-router',
+    role: 'switch',
+    name: /^整理记忆$/
+  },
+  { label: '设置·整理记忆的撤销', screen: '14-settings-memory-router', name: /^撤销$/ },
+  {
+    label: '设置·从 Worker 补记忆',
+    screen: '14-settings-memory-project',
+    name: /^从所有 Worker 补记忆$/
+  },
+  { label: '设置·用量', screen: '14-settings-usage', optional: true },
+  { label: '右侧栏·自动化开关', screen: '01-router-items', role: 'switch', hint: /data-hp=auto/ },
+  { label: '右侧栏·聊天搜索', screen: '02-router-chats', name: /^搜索聊天和 Worker$/ },
+  { label: '右侧栏·转发', screen: '03-router-conn', name: /^从 Router 转一类消息$/ },
+  { label: '右侧栏·连接', screen: '03-router-conn', name: /^连接$/ },
+  {
+    label: '右侧栏·从 Router 转过来开关',
+    screen: '24-project-rsb-conn',
+    role: 'switch',
+    hint: /data-hp=sw/
+  }
+]
+
+/** Channels any click sends whatever it hits (focus bookkeeping, terminal flow control, telemetry): never an action. */
+export const IGNORED_IPC = [
+  'ipc:pty:ackData',
+  'ipc:ui:setTerminalInputFocused',
+  'ipc:ui:setShortcutRecorderFocused',
+  'ipc:crashReports:recordBreadcrumb',
+  'ipc:runtime:unsubscribe'
+]
+
+const union = (lists) => new Set(lists.flat())
+
+/** The effects that count: a) DOM nodes added or removed outside the control (minus spots that change while idle),
+ * c) an IPC channel not seen while idle, d) an overlay, URL or native effect. Store changes (b) are reported but do
+ * not count alone: a store change with none of a), c), d) shows only on the control itself. */
+export function judge(seen, noisy) {
+  const dom = Object.keys(seen.domAt).filter((at) => !noisy.dom.has(at))
+  const keys = seen.keys.filter((k) => !noisy.keys.has(k))
+  const ipc = seen.main.filter((m) => m.startsWith('ipc:') && !noisy.ipc.has(m))
+  const native = seen.main.filter((m) => m.startsWith('native:'))
+  const overlay = seen.overlays[0] !== seen.overlays[1]
+  const url = seen.url[0] !== seen.url[1]
+  const fired = [
+    dom.length && 'a:dom',
+    ipc.length && 'c:ipc',
+    (overlay || url || native.length) && 'd:overlay/url/native'
+  ].filter(Boolean)
+  return { action: fired.length > 0, fired, dom, keys, ipc, native }
+}
+
+export function scoreControls(audit) {
+  const out = []
+  const live = audit.screens.filter((s) => !s.missing && !s.crashed)
+  const noisy = {
+    dom: union(live.map((s) => Object.keys(s.idle.domAt))),
+    keys: union(live.map((s) => s.idle.keys)),
+    ipc: union([...live.map((s) => s.idle.main.filter((m) => m.startsWith('ipc:'))), IGNORED_IPC])
+  }
+  const hooked = live.every((s) => s.invokeHooked)
+  out.push(
+    `Main-process invoke handlers hooked: ${hooked ? 'yes' : 'NO on some screen (invoke calls not seen)'}`
+  )
+  out.push(`Ignored IPC channels, fixed: ${IGNORED_IPC.join(', ')}`)
+  out.push(
+    `Idle baseline (union of every screen's 1.5 s idle watch, plus the fixed list), ignored below:`
+  )
+  out.push(`  IPC channels (${noisy.ipc.size}): ${[...noisy.ipc].sort().join(', ') || '-'}`)
+  out.push(`  store keys (${noisy.keys.size}): ${[...noisy.keys].sort().join(', ') || '-'}`)
+  out.push(`  DOM spots (${noisy.dom.size}): ${[...noisy.dom].sort().join(' | ') || '-'}`)
+
+  const dead = [['screen', 'control', 'role', 'kind', 'store-only keys', 'where']]
+  const lostRows = [['screen', 'control', 'role']]
+  const perScreen = [
+    [
+      'screen',
+      'controls',
+      'with action',
+      'no action',
+      'lost',
+      'hidden',
+      'disabled',
+      'occluded',
+      'current'
+    ]
+  ]
+  const excluded = new Map()
+  const results = []
+  let deadCount = 0
+  let lostCount = 0
+  for (const s of audit.screens) {
+    if (s.missing || s.crashed) {
+      perScreen.push([
+        s.name,
+        s.crashed ? 'audit run crashed' : 'missing in app',
+        '-',
+        '-',
+        '-',
+        '-',
+        '-',
+        '-'
+      ])
+      continue
+    }
+    let acted = 0
+    let none = 0
+    let lost = 0
+    for (const e of s.excluded) {
+      excluded.set(`${e.role}|${e.name}`, e)
+    }
+    for (const c of s.controls) {
+      if (c.lost) {
+        lost++
+        lostRows.push([s.name, c.name, c.role])
+        results.push({ screen: s.name, ...c, verdict: 'lost' })
+        continue
+      }
+      const j = judge(c.seen, noisy)
+      results.push({ screen: s.name, ...c, verdict: j.action ? 'action' : 'dead' })
+      if (j.action) {
+        acted++
+      } else {
+        none++
+        dead.push([s.name, c.name, c.role, c.kind, j.keys.join(' ') || '-', c.hint])
+      }
+    }
+    deadCount += none
+    lostCount += lost
+    const k = s.skipped
+    perScreen.push([
+      s.name + (s.audit ? ' (audit-only)' : ''),
+      s.controls.length,
+      acted,
+      none,
+      lost,
+      k.hidden,
+      k.disabled,
+      k.occluded,
+      k.current
+    ])
+  }
+  out.push('')
+  out.push('Controls with no action')
+  out.push(dead.length > 1 ? table(dead) : '(none)')
+  if (lostRows.length > 1) {
+    out.push('')
+    out.push('Controls not found again after restoring the screen (unchecked, they fail the check)')
+    out.push(table(lostRows))
+  }
+  out.push('')
+  out.push('Per screen (hidden, disabled, occluded and current-item controls are not clicked)')
+  out.push(table(perScreen))
+  out.push('')
+  out.push(
+    `Excluded, never clicked (close the window or quit): ${[...excluded.values()].map((e) => `${e.role} "${e.name}"`).join(', ') || 'none on these screens'}`
+  )
+
+  const sanity = [['feature map (还没接上的)', 'screen', 'found', 'caught as no action']]
+  let sane = true
+  for (const f of FEATURE_MAP_DEAD) {
+    const mine = results.filter(
+      (r) =>
+        r.screen === f.screen &&
+        (!f.role || r.role === f.role) &&
+        (!f.name || f.name.test(r.name)) &&
+        (!f.hint || f.hint.test(r.hint))
+    )
+    const caught = mine.filter((r) => r.verdict === 'dead').length
+    const ok = mine.length ? caught === mine.length : !!f.optional
+    sane &&= ok
+    sanity.push([
+      f.label,
+      f.screen,
+      mine.length || (f.optional ? '0 (no control)' : '0 NOT FOUND'),
+      `${caught}${ok ? '' : '  WRONG'}`
+    ])
+  }
+  out.push('')
+  out.push('Sanity: the feature map says these do nothing; the check must catch every one')
+  out.push(table(sanity))
+  const missing = audit.screens.filter((s) => s.missing || s.crashed).length
+  const pass = deadCount + lostCount <= DEAD_CONTROLS_MAX && missing === 0 && sane
+  out.push(
+    `CHECK 3 controls-without-action: ${pass ? 'PASS' : 'FAIL'} (${deadCount} no action, ${lostCount} lost, ` +
+      `target ${DEAD_CONTROLS_MAX}; ${missing} screens missing in app or crashed; sanity ${sane ? 'ok' : 'FAILED: the check is wrong'})`
+  )
+  return { text: out.join('\n'), pass }
+}
