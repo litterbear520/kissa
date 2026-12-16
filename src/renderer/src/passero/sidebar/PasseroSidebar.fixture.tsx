@@ -263,7 +263,7 @@ function linkItems(tabOfItem: Record<string, string>): void {
   }))
 }
 
-function seed({ tree = false, collapsed = [] as string[], dashboard = false } = {}): void {
+function seed({ tree = false, collapsed = new Array<string>(), dashboard = false } = {}): void {
   stubBots(BOTS)
   // The first-run move to More would replace these settings with the web store's.
   localStorage.setItem('passero.sidebar.entriesMovedToMore', '1')
