@@ -17,7 +17,7 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-tab-types'
 import type { Worktree } from '../../../../shared/worktree/types'
-import { loadPrototypeSeed } from '@/passero/projects/prototype-seed'
+import { loadPrototypeSeed } from '@/passero/projects/fixtures/prototype-seed'
 import { useHomeStore } from '@/passero/projects/store'
 import { setProjectTree } from './sidebar-prefs'
 
