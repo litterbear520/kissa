@@ -76,7 +76,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
 
 const MOVED_TO_MORE_KEY = 'passero.sidebar.entriesMovedToMore'
 
-/** Tasks and Automations start in More. Runs once per install; Edit sidebar… brings them back. */
+/** Tasks, Automations and Orca Mobile start in More. Runs once per install; Edit sidebar… brings them back. */
 export function moveEntriesToMoreOnce(): void {
   try {
     if (localStorage.getItem(MOVED_TO_MORE_KEY) === '1') {
@@ -86,5 +86,9 @@ export function moveEntriesToMoreOnce(): void {
   } catch {
     return
   }
-  void appStoreActions.updateSettings({ showTasksButton: false, showAutomationsButton: false })
+  void appStoreActions.updateSettings({
+    showTasksButton: false,
+    showAutomationsButton: false,
+    showMobileButton: false
+  })
 }

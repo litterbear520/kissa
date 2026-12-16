@@ -109,6 +109,17 @@ async function sizeWindow(app: ElectronApplication): Promise<void> {
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.waitForTimeout(900)
+  // Prompts the app raises on its own (theme matching, setup scripts) are not part of any screen.
+  await page
+    .getByRole('button', { name: /^(不用了|No thanks)$/ })
+    .click({ timeout: 300 })
+    .catch(() => undefined)
+  await page.evaluate(() => {
+    const s = window.__store!.getState()
+    for (const repo of s.repos ?? []) {
+      s.dismissSetupScriptPrompt?.(repo.id)
+    }
+  })
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, { path: path.join(SHOT_DIR, `${PREFIX}-${name}.png`) }, { keepTimes: true })
 }
@@ -321,7 +332,12 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
     const worktreeId = worktrees[w.id]!
     workers[w.id] = { tab: await openStub(page, worktreeId, workerStub(w.id, w.title, w.lines)), worktreeId }
   }
-  await page.waitForTimeout(2500)
+  // Visit each Worker's workspace once so its terminal starts and prints before any shot.
+  for (const w of Object.values(workers)) {
+    await page.evaluate((id) => window.__store!.getState().setActiveWorktree(id), w.worktreeId)
+    await page.waitForTimeout(700)
+  }
+  await page.waitForTimeout(1500)
   await page.evaluate((list) => {
     const store = window.__store!
     for (const w of list) {
