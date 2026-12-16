@@ -1,5 +1,16 @@
 import type React from 'react'
-import { CircleAlert, Check, ChevronRight, LoaderCircle, MessageSquare, Mic } from 'lucide-react'
+import { useRef } from 'react'
+import {
+  ArrowUp,
+  CircleAlert,
+  Check,
+  ChevronRight,
+  LoaderCircle,
+  MessageSquare,
+  Mic,
+  Square
+} from 'lucide-react'
+import { useNativeChatDictation } from '@/components/native-chat/composer/editor/use-native-chat-dictation'
 import { useTranslate } from '@/i18n/use-translate'
 import { ItemStatusIcon } from '../glyphs'
 import type { AskOption, WorkItem } from '../model'
@@ -112,9 +123,15 @@ export function DecisionCard({
 
 function SourceLine({ item, compact }: { item: WorkItem; compact: boolean }): React.JSX.Element {
   const here = useHomeStore((s) => ownerOfRoute(s.route))
+  const shown = useHomeStore((s) => s.activeTab[item.owner] === item.id)
   const owner = useOwnerLabel(item)
   return (
-    <button type="button" data-hp="from" onClick={() => openWorkerTab(item.id)}>
+    <button
+      type="button"
+      data-hp="from"
+      aria-current={here === item.owner && shown ? 'page' : undefined}
+      onClick={() => openWorkerTab(item.id)}
+    >
       <ItemStatusIcon status={item.status} size={12} />
       <AgentMark item={item} />
       <span>{item.title}</span>
@@ -176,6 +193,7 @@ function OwnAnswerRow({
   letter: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const input = useRef<HTMLInputElement>(null)
   const draft = useHomeStore((s) => s.drafts[draftKey] ?? '')
   const setDraft = (text: string): void => feedbackActions.setDraft(draftKey, text)
   // The draft stays until the backend confirms the answer, so a failed send keeps the words.
@@ -189,6 +207,7 @@ function OwnAnswerRow({
     <div data-hp="own">
       <span data-hp="kk">{letter}</span>
       <input
+        ref={input}
         value={draft}
         placeholder={t('passero.homePanel.card.ownPlaceholder', 'Answer or ask in your own words')}
         onChange={(e) => setDraft(e.target.value)}
@@ -199,20 +218,56 @@ function OwnAnswerRow({
           }
         }}
       />
-      <button
-        type="button"
-        data-hp="ibtn lg"
-        aria-label={t('passero.homePanel.card.voice', 'Voice')}
-      >
-        <Mic size={14} />
-      </button>
-      <button
-        type="button"
-        data-hp="btn"
-        onClick={() => homeActions.pick(itemId, 'own', undefined, askId)}
-      >
-        {t('passero.homePanel.card.skip', 'Skip')}
-      </button>
+      <VoiceButton input={input} />
+      {draft.trim() ? (
+        <button
+          type="button"
+          data-hp="send"
+          aria-label={t('passero.homePanel.card.send', 'Send')}
+          onClick={submit}
+        >
+          <ArrowUp size={13} />
+        </button>
+      ) : (
+        <button
+          type="button"
+          data-hp="btn"
+          onClick={() => homeActions.pick(itemId, 'own', undefined, askId)}
+        >
+          {t('passero.homePanel.card.skip', 'Skip')}
+        </button>
+      )}
     </div>
+  )
+}
+
+/** Upstream's dictation into the answer field: off (disabled) until voice is turned on in Settings. */
+function VoiceButton({
+  input
+}: {
+  input: React.RefObject<HTMLInputElement | null>
+}): React.JSX.Element {
+  const t = useTranslate()
+  const dictation = useNativeChatDictation(input, false)
+  const holds = dictation.isDictationHoldMode && !dictation.dictationDisabled
+  return (
+    <button
+      type="button"
+      data-hp="ibtn lg"
+      aria-label={t('passero.homePanel.card.voice', 'Voice')}
+      aria-pressed={dictation.isDictating}
+      disabled={dictation.dictationDisabled}
+      onClick={holds ? undefined : dictation.toggleDictation}
+      onPointerDown={(e) => {
+        if (holds) {
+          e.preventDefault()
+          dictation.startHoldDictation()
+        }
+      }}
+      onPointerUp={holds ? dictation.stopHoldDictation : undefined}
+      onPointerCancel={holds ? dictation.stopHoldDictation : undefined}
+    >
+      {dictation.isDictating ? <Square size={12} className="fill-current" /> : <Mic size={14} />}
+    </button>
   )
 }

@@ -687,6 +687,17 @@
 [data-hp~='own'] input::placeholder {
   color: var(--hp-tx3);
 }
+[data-hp~='own'] [data-hp='send'] {
+  width: 24px;
+  height: 24px;
+  margin-left: 0;
+}
+[data-hp~='ibtn'][data-on='true'] {
+  color: var(--primary);
+}
+[data-hp~='ibtn']:disabled {
+  opacity: 0.5;
+}
 [data-hp~='card'] [data-hp~='unsent'] {
   display: flex;
   align-items: center;

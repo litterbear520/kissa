@@ -35752,7 +35752,8 @@
         "skipped": "Skipped, the Worker decides",
         "voice": "Voice",
         "sending": "Sending",
-        "notSent": "Not sent"
+        "notSent": "Not sent",
+        "send": "Send"
       },
       "clearSelection": "Clear selection",
       "connect": "Connect",
@@ -35837,7 +35838,9 @@
       "saveFailed": "Could not save {{name}}",
       "setUpRouter": "Set up the Router",
       "skillsNotLinked": ".claude/skills could not link to .agents/skills: {{reason}}",
-      "workspaceKept": "{{name}} was moved to .passero/deleted, but its sidebar workspace could not be deleted"
+      "workspaceKept": "{{name}} was moved to .passero/deleted, but its sidebar workspace could not be deleted",
+      "leadNotRunning": "The Lead is not running",
+      "sentToLead": "Sent to the Lead"
     }
   }
 }
