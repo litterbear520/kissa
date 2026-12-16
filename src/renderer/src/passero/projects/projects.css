@@ -17,7 +17,11 @@
   align-items: center;
   justify-content: center;
   color: var(--primary-foreground);
-  background: linear-gradient(140deg, var(--primary), color-mix(in srgb, var(--primary) 66%, black));
+  background: linear-gradient(
+    140deg,
+    var(--primary),
+    color-mix(in srgb, var(--primary) 66%, black)
+  );
 }
 .passero-si {
   display: inline-flex;

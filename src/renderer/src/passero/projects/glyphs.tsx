@@ -5,7 +5,10 @@ import { cn } from '@/lib/class-names'
 import type { GlyphIcon, ItemStatus, ProjectGlyph as Glyph } from './model'
 import './projects.css'
 
-const GLYPH_ICONS: Record<GlyphIcon, React.ComponentType<{ size?: number; strokeWidth?: number }>> = {
+const GLYPH_ICONS: Record<
+  GlyphIcon,
+  React.ComponentType<{ size?: number; strokeWidth?: number }>
+> = {
   wave: AudioWaveform,
   bird: Bird,
   rocket: Rocket,
