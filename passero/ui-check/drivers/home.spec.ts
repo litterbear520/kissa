@@ -139,11 +139,12 @@ async function addRepos(page: Page): Promise<Seeded> {
 }
 
 /** A terminal tab in a workspace that runs a stub; returns its tab id once its pane is up. */
+let stubCount = 0
 async function openStub(page: Page, worktreeId: string, command: string): Promise<string> {
+  const id = `home-tab-${++stubCount}`
   return page.evaluate(
-    async ({ worktreeId, command }) => {
+    async ({ worktreeId, command, id }) => {
       const store = window.__store!
-      const id = `home-${Math.random().toString(36).slice(2, 10)}`
       store.getState().setActiveWorktree(worktreeId)
       store.getState().createTab(worktreeId, undefined, undefined, {
         id,
@@ -151,7 +152,7 @@ async function openStub(page: Page, worktreeId: string, command: string): Promis
       })
       return id
     },
-    { worktreeId, command }
+    { worktreeId, command, id }
   )
 }
 
