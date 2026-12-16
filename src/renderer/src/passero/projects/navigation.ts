@@ -32,23 +32,28 @@ export function tabOfSession(
     : null
 }
 
+// The page stands for the sidebar's Router or Project row, so revealing its session leaves the
+// repos in the sidebar folded as the user left them.
 function revealOpenTab(ref: SessionRef, tab: Tab): boolean {
   if (tab.contentType === 'terminal') {
-    return revealTerminalPane({
-      worktreeId: ref.worktreeId,
-      tabId: tab.entityId,
-      leafId: (ref.paneKey && parsePaneKey(ref.paneKey)?.leafId) ?? null,
-      executionHostId: ref.hostId
-    })
+    return revealTerminalPane(
+      {
+        worktreeId: ref.worktreeId,
+        tabId: tab.entityId,
+        leafId: (ref.paneKey && parsePaneKey(ref.paneKey)?.leafId) ?? null,
+        executionHostId: ref.hostId
+      },
+      { revealInSidebar: false }
+    )
   }
   if (tab.contentType !== 'agent-session' && tab.contentType !== 'room') {
     return false
   }
   if (
-    activateAndRevealWorkspace(
-      ref.worktreeId,
-      ref.hostId ? { executionHostId: ref.hostId } : undefined
-    ) === false
+    activateAndRevealWorkspace(ref.worktreeId, {
+      revealInSidebar: false,
+      ...(ref.hostId ? { executionHostId: ref.hostId } : {})
+    }) === false
   ) {
     return false
   }
@@ -69,10 +74,10 @@ function reveal(ref: SessionRef | null): boolean {
   }
   // A sleeping workspace restores its tabs as it opens.
   if (
-    activateAndRevealWorkspace(
-      ref.worktreeId,
-      ref.hostId ? { executionHostId: ref.hostId } : undefined
-    ) === false
+    activateAndRevealWorkspace(ref.worktreeId, {
+      revealInSidebar: false,
+      ...(ref.hostId ? { executionHostId: ref.hostId } : {})
+    }) === false
   ) {
     return false
   }
