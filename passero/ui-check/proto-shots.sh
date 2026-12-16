@@ -9,7 +9,17 @@ PROBE=${0:A:h}/score/page-probe.js
 mkdir -p "$OUT"
 [[ -n "$SCAN" ]] && mkdir -p "$SCAN"
 URL="file://$HOME/workspace/super-agent/docs/html/passero-home-1216/index.html"
-ab() { agent-browser --session proto "$@"; }
+# The agent-browser daemon now and then drops a reply (EAGAIN); each step gets three tries.
+ab() {
+  local i
+  for i in 1 2 3; do
+    agent-browser --session proto "$@" && return 0
+    sleep 1
+  done
+  return 1
+}
+# A session left over from an earlier run can hang; start from a fresh browser.
+agent-browser --session proto close >/dev/null 2>&1 || true
 ab set viewport 1440 900 >/dev/null 2>&1 || true
 shot() { # name, js
   ab open "$URL" >/dev/null
