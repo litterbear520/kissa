@@ -31,6 +31,8 @@ type HomeState = {
   closedGroups: ItemStatus[]
   selected: string[]
   showArchived: boolean
+  // The "等你决定" strips above an input that are folded, by page (OwnerKey) or `worker:<id>`.
+  closedDocks: string[]
 }
 
 export const useHomeStore = create<HomeState>()(() => ({
@@ -45,7 +47,8 @@ export const useHomeStore = create<HomeState>()(() => ({
   rightTab: 'items',
   closedGroups: ['done'],
   selected: [],
-  showArchived: false
+  showArchived: false,
+  closedDocks: ['router']
 }))
 
 export function ownerOfRoute(route: HomeRoute | null): OwnerKey | null {
