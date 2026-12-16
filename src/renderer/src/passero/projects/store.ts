@@ -22,11 +22,11 @@ type HomeState = {
   router: RouterConfig | null
   projects: Project[]
   items: Record<string, WorkItem>
-  workers: Record<OwnerKey, string[]>
-  conversations: Record<OwnerKey, ConversationEntry[]>
+  workers: Partial<Record<OwnerKey, string[]>>
+  conversations: Partial<Record<OwnerKey, ConversationEntry[]>>
   // Per page: the worker tabs it has open, and which tab shows ('conv' is the Router's or Lead's own).
-  tabs: Record<OwnerKey, PageTab[]>
-  activeTab: Record<OwnerKey, string>
+  tabs: Partial<Record<OwnerKey, PageTab[]>>
+  activeTab: Partial<Record<OwnerKey, string>>
   rightTab: RightTab
   closedGroups: ItemStatus[]
   selected: string[]
@@ -59,7 +59,10 @@ export function liveProjects(state: Pick<HomeState, 'projects'>): Project[] {
   return state.projects.filter((p) => !p.archived)
 }
 
-export function workersOf(state: Pick<HomeState, 'items' | 'workers'>, owner: OwnerKey): WorkItem[] {
+export function workersOf(
+  state: Pick<HomeState, 'items' | 'workers'>,
+  owner: OwnerKey
+): WorkItem[] {
   return (state.workers[owner] ?? []).map((id) => state.items[id]).filter(Boolean)
 }
 
