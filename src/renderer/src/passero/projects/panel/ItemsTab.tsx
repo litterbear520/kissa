@@ -1,6 +1,12 @@
 import type React from 'react'
 import { useState } from 'react'
 import { Check, ChevronDown, Layers, Funnel, Search, X } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { ItemStatusIcon } from '../glyphs'
 import {
@@ -36,11 +42,12 @@ function groupName(t: ReturnType<typeof useTranslate>, group: ItemStatus): strin
 export function ItemsTab({ owner }: { owner: OwnerKey }): React.JSX.Element {
   const t = useTranslate()
   const [query, setQuery] = useState('')
+  const [hidden, setHidden] = useState<ItemStatus[]>([])
   const all = usePageItems(owner)
   const closedGroups = useHomeStore((s) => s.closedGroups)
   const selected = useHomeStore((s) => s.selected)
   const openTab = useHomeStore((s) => s.activeTab[owner])
-  const shown = query ? all.filter((i) => i.title.includes(query)) : all
+  const shown = all.filter((i) => !hidden.includes(i.status) && (!query || i.title.includes(query)))
   const groups = groupItems(shown)
   return (
     <>
@@ -52,9 +59,32 @@ export function ItemsTab({ owner }: { owner: OwnerKey }): React.JSX.Element {
             placeholder={t('passero.homePanel.searchWorkers', 'Search Workers')}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <button type="button" data-hp="ibtn" aria-label={t('passero.homePanel.filter', 'Filter')}>
-            <Funnel size={13} />
-          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                data-hp="ibtn"
+                data-on={hidden.length > 0}
+                aria-label={t('passero.homePanel.filter', 'Filter')}
+              >
+                <Funnel size={13} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-[160px]">
+              {ITEM_GROUPS.map((g) => (
+                <DropdownMenuCheckboxItem
+                  key={g}
+                  checked={!hidden.includes(g)}
+                  onSelect={(e) => e.preventDefault()}
+                  onCheckedChange={(on) =>
+                    setHidden((h) => (on ? h.filter((x) => x !== g) : [...h, g]))
+                  }
+                >
+                  {groupName(t, g)}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         {ITEM_GROUPS.map((g) => {
           const list = groups[g]
@@ -145,6 +175,7 @@ function ItemRow({
       data-on={open}
       role="button"
       tabIndex={0}
+      aria-current={open ? 'page' : undefined}
       onClick={() => openWorkerTab(item.id)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
@@ -172,7 +203,7 @@ function ItemRow({
           <AgentMark item={item} />
           <span data-hp="nm">{item.title}</span>
         </div>
-        {done ? null : <div data-hp="l2">{item.summary}</div>}
+        {done || !item.summary ? null : <div data-hp="l2">{item.summary}</div>}
         {showOwner && !done ? (
           <div data-hp="ptag">
             <OwnerLine item={item} />
