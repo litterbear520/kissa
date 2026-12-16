@@ -17,6 +17,7 @@ import type {
 import type { FileExplorerTreeOwner } from '../tree/file-explorer-worktree-snapshots'
 import type { InlineInput } from '../mutations/file-explorer-inline-input-row'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useExplorerPanelOpen } from '@/passero/bot-page/bot-page-state'
 import type { FileExplorerCoverageDebtLedger } from './file-explorer-coverage-debt'
 import { bindFileExplorerWatch } from './bind-file-explorer-watch'
@@ -105,7 +106,10 @@ export function useFileExplorerWatch({
     getFileExplorerWatchConnectionId(s, activeWorktreeId, operationOwner)
   )
   const rightSidebarOpen = useExplorerPanelOpen()
-  const followSymlinks = useAppStore((s) => s.settings?.followSymlinkedDirectories ?? false)
+  const followSymlinks = useAppStoreKey(
+    'settings',
+    (settings) => settings?.followSymlinkedDirectories ?? false
+  )
 
   // Keep handler values in refs to avoid listener resubscription on every render.
   const purgedCacheKeysRef = useRef(new Set<string>())

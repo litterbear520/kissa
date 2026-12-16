@@ -91,7 +91,7 @@ it('keeps the launch picker identical to main when variant is omitted', async ()
     expect(tab.className).toContain('rounded-[8px]')
     expect(tab.className).toContain('mx-auto')
   }
-  expect(selected.classList).toContain('bg-foreground/8')
+  expect(selected.classList).toContain('bg-foreground/14')
   expect(other.className).toContain('text-muted-foreground')
   const rail = selected.closest('[role="tablist"]')?.parentElement
   const pane = rail?.nextElementSibling
