@@ -13,6 +13,7 @@ import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { newAgentPromptOutcome } from '@/lib/agent-session/launch/prompt/new-agent-prompt-outcome'
 import { activeAgentNotesSendFailureMessage } from '@/lib/agent-session/messaging/terminal/active-agent-note-send-result'
 import type { StructuredPromptDeliveryResult } from '@/lib/agent-session/launch/structured-agent-session-launch-callers'
+import type { StructuredAgentLaunchSettlement } from '@/lib/agent-session/launch/continuation/structured-agent-launch-settlement'
 import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
 import { showClientCreationActionError } from '@/lib/workspace/creation/surface-policy/client-creation-action-error'
 import {
@@ -94,7 +95,12 @@ function toStart(launch: NewChatLaunch): NewChatStart {
       }
 }
 
-export type Started = { launched: boolean; tabId?: string }
+/** `settlement`: a chat launch's outcome once its host admits, declines or drops the chat. */
+export type Started = {
+  launched: boolean
+  tabId?: string
+  settlement?: Promise<StructuredAgentLaunchSettlement>
+}
 
 async function startTerminal(
   worktreeId: string,
@@ -186,15 +192,16 @@ async function startInWorkspace(
   if (!result || 'refused' in result) {
     return { launched: false }
   }
+  const settlement = result.structuredSettlement ? { settlement: result.structuredSettlement } : {}
   if (result.surface.kind !== 'host-published') {
-    return { launched: true, tabId: result.surface.tabId }
+    return { launched: true, tabId: result.surface.tabId, ...settlement }
   }
   const completion = 'terminalCompletion' in result ? await result.terminalCompletion : undefined
   const launched =
     start.prompt && result.promptDeliveryResult
       ? await tookPrompt(start.agent, result.promptDeliveryResult)
       : !completion || completion.outcome.status === 'created'
-  return { launched, ...(completion?.tabId ? { tabId: completion.tabId } : {}) }
+  return { launched, ...(completion?.tabId ? { tabId: completion.tabId } : {}), ...settlement }
 }
 
 function pageShown(): string {
@@ -233,7 +240,7 @@ async function startHere(
     return { launched: false }
   }
   const pageAtSend = pageShown()
-  const { launched, tabId } = await startInWorkspace(
+  const { launched, tabId, settlement } = await startInWorkspace(
     worktreeId,
     start,
     activate,
@@ -252,7 +259,7 @@ async function startHere(
       state.activateTab(tabId, { worktreeId })
     }
   }
-  return { launched, ...(tabId ? { tabId } : {}) }
+  return { launched, ...(tabId ? { tabId } : {}), ...(settlement ? { settlement } : {}) }
 }
 
 async function startInOwnerWindow(

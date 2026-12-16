@@ -39,6 +39,11 @@ export type SessionRef = {
   chatSessionId?: string | null
 }
 
+/** The session runs somewhere a page can open: a tab, a pane or a chat. */
+export function sessionRuns(ref: SessionRef | null | undefined): boolean {
+  return Boolean(ref && (ref.tabId || ref.paneKey || ref.chatSessionId))
+}
+
 export type Project = {
   id: string
   name: string

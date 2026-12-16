@@ -1,4 +1,4 @@
-import { parseOrcaSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address'
+import { parsePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import type { SessionRef } from '../model'
 import { useHomeStore } from '../store'
 import { joinPath, makeDir, writeText } from './home-fs'
@@ -63,13 +63,17 @@ export function updateRecord(change: (r: HomeRecord) => HomeRecord): Promise<voi
   return write
 }
 
+/** Where the page opens the Lead: its terminal pane or its chat; only its workspace while it does not run. */
 export function sessionOf(lead: LeadRecord | null): SessionRef | null {
-  return lead?.workspaceId
-    ? {
-        worktreeId: lead.workspaceId,
-        tabId: lead.tabId,
-        hostId: null,
-        chatSessionId: lead.launch.surface === 'chat' ? parseOrcaSessionAddress(lead.address) : null
-      }
-    : null
+  if (!lead?.workspaceId) {
+    return null
+  }
+  const at = lead.at
+  return {
+    worktreeId: lead.workspaceId,
+    tabId: (at?.kind === 'terminal' && at.pane && parsePaneKey(at.pane)?.tabId) || null,
+    hostId: null,
+    paneKey: at?.kind === 'terminal' ? at.pane : null,
+    chatSessionId: at?.kind === 'chat' ? at.session : null
+  }
 }

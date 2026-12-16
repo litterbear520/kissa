@@ -59,6 +59,8 @@ type HomeState = {
   answerStates: Record<string, AnswerState>
   /** Why the last write of a Project field failed, by `saveKey`; the backend sets and clears it. */
   saveErrors: Record<string, string>
+  /** Projects the user asked to delete; the backend removes each once its folder is moved away. */
+  deleting: string[]
 }
 
 export const useHomeStore = create<HomeState>()(() => ({
@@ -79,7 +81,8 @@ export const useHomeStore = create<HomeState>()(() => ({
   closedDocks: ['router'],
   drafts: {},
   answerStates: {},
-  saveErrors: {}
+  saveErrors: {},
+  deleting: []
 }))
 
 export function ownerOfRoute(route: HomeRoute | null): OwnerKey | null {
@@ -216,10 +219,11 @@ export const homeActions = {
       return { items: { ...s.items, [id]: { ...item, status, updatedAt: Date.now() } } }
     })
   },
-  pick(id: string, option: number | 'own', ownAnswer?: string): void {
+  /** `askId`: the question the card showed, so a pick never lands on a newer question. */
+  pick(id: string, option: number | 'own', ownAnswer?: string, askId?: string): void {
     useHomeStore.setState((s) => {
       const item = s.items[id]
-      if (!item?.ask || item.ask.picked !== null) {
+      if (!item?.ask || item.ask.picked !== null || (askId && item.ask.id !== askId)) {
         return {}
       }
       return {
@@ -269,6 +273,11 @@ export const homeActions = {
       route: { kind: 'project', id: project.id },
       rightTab: 'items'
     }))
+  },
+  requestDelete(projectId: string): void {
+    useHomeStore.setState((s) =>
+      s.deleting.includes(projectId) ? {} : { deleting: [...s.deleting, projectId] }
+    )
   },
   removeProject(projectId: string): void {
     useHomeStore.setState((s) => {

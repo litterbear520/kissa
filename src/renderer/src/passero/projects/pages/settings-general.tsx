@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Archive, Trash2 } from 'lucide-react'
+import { Archive, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { ProjectGlyph } from '../glyphs'
 import { projectKey, type Project, type RouterConfig } from '../model'
 import { homeActions } from '../store'
 import { closeHomeDialog } from '../dialog-requests'
+import { organizeSharedSkills } from '../backend/home-setup'
 import {
   LaunchRow,
   SaveError,
@@ -126,7 +127,7 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
               setConfirmDelete(true)
               return
             }
-            homeActions.removeProject(project.id)
+            homeActions.requestDelete(project.id)
             closeHomeDialog()
           }}
         >
@@ -181,6 +182,22 @@ export function RouterGeneral({ router }: { router: RouterConfig }): React.JSX.E
         onLaunch={(lead) => homeActions.updateRouter({ lead })}
       />
       <SaveError owner="router" field="lead" />
+      <SettingRow label={t('passero.projectPages.organizeSkills', 'Organize shared skills')}>
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          onClick={() => {
+            closeHomeDialog()
+            void organizeSharedSkills().catch((error: unknown) =>
+              console.warn('[passero] shared skills session not started:', error)
+            )
+          }}
+        >
+          <Sparkles />
+          {t('passero.projectPages.start', 'Start')}
+        </Button>
+      </SettingRow>
     </>
   )
 }

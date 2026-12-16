@@ -12,7 +12,9 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useShallow } from '@/store/shallow'
-import type { OwnerKey, Project } from '../model'
+import { projectIdOf, type OwnerKey, type Project } from '../model'
+import { restartRouter } from '../backend/home-setup'
+import { pauseLead, startLead } from '../backend/project-leads'
 import { homeActions, useHomeStore } from '../store'
 import { AgentMark, agentName } from './agents'
 import { SettingBlock, SettingRow, SwitchRow } from './settings-controls'
@@ -204,12 +206,21 @@ export function UsageSection({ owner }: { owner: OwnerKey }): React.JSX.Element 
 export function AdvancedSection({ owner }: { owner: OwnerKey }): React.JSX.Element {
   const t = useTranslate()
   const isRouter = owner === 'router'
+  const project = projectIdOf(owner)
+  const restart = (): void => {
+    void (project === null ? restartRouter() : startLead(project, undefined, true)).catch(() => {})
+  }
   return (
     <>
       <h4>{t('passero.projectPages.advanced', 'Advanced')}</h4>
       {!isRouter && (
         <SettingRow label={t('passero.projectPages.pauseProject', 'Pause Project')}>
-          <Button type="button" variant="outline" size="xs">
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => void pauseLead(project).catch(() => {})}
+          >
             <Pause />
             {t('passero.projectPages.pause', 'Pause')}
           </Button>
@@ -222,7 +233,7 @@ export function AdvancedSection({ owner }: { owner: OwnerKey }): React.JSX.Eleme
             : t('passero.projectPages.restartLead', 'Restart the Lead')
         }
       >
-        <Button type="button" variant="outline" size="xs">
+        <Button type="button" variant="outline" size="xs" onClick={restart}>
           <RefreshCw />
           {t('passero.projectPages.restart', 'Restart')}
         </Button>

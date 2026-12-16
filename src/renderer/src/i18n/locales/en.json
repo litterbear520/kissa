@@ -35730,7 +35730,9 @@
       "whereToWork": "Environment",
       "who": "Name",
       "workerDefault": "Worker default",
-      "noActive": "No active Projects"
+      "noActive": "No active Projects",
+      "organizeSkills": "Organize shared skills",
+      "start": "Start"
     },
     "homeStrip": {
       "settings": "Settings"
@@ -35816,6 +35818,8 @@
     },
     "homeBackend": {
       "badName": "“{{name}}” cannot be a folder name",
+      "claudeFile": "CLAUDE.md: {{path}}",
+      "claudeOld": "Claude Code {{version}}: upgrade to {{min}}",
       "createFailedWith": "Could not create this Project: {{message}}",
       "deleteFailed": "Could not delete {{name}}",
       "leadFailed": "The Lead of {{name}} did not start",
@@ -35824,15 +35828,16 @@
       "noQuestion": "This question is no longer open",
       "reason": {
         "approval": "Waiting for your approval",
-        "guidance": "Needs your guidance",
         "input": "Asked you a question",
         "interruption": "Was interrupted",
-        "unverifiable": "Cannot tell whether it still runs",
-        "withDetail": "{{reason}}: {{detail}}"
+        "unverifiable": "Cannot tell whether it still runs"
       },
       "retry": "Retry",
+      "routerFailed": "The Router did not start",
       "saveFailed": "Could not save {{name}}",
-      "setUpRouter": "Set up the Router"
+      "setUpRouter": "Set up the Router",
+      "skillsNotLinked": ".claude/skills → .agents/skills: {{reason}}",
+      "workspaceKept": "{{name}} was moved to .passero/deleted; its workspace is still in the sidebar"
     }
   }
 }

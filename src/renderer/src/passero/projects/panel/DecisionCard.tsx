@@ -91,10 +91,15 @@ export function DecisionCard({
           option={option}
           letter={LETTERS[i]}
           recommended={ask.recommended === i}
-          onPick={() => homeActions.pick(item.id, i)}
+          onPick={() => homeActions.pick(item.id, i, undefined, ask.id)}
         />
       ))}
-      <OwnAnswerRow itemId={item.id} draftKey={key} letter={LETTERS[ask.options.length]} />
+      <OwnAnswerRow
+        itemId={item.id}
+        askId={ask.id}
+        draftKey={key}
+        letter={LETTERS[ask.options.length]}
+      />
       {sendState === 'failed' ? (
         <div data-hp="unsent" role="alert">
           <CircleAlert size={13} />
@@ -161,10 +166,12 @@ function OptionRow({
 
 function OwnAnswerRow({
   itemId,
+  askId,
   draftKey,
   letter
 }: {
   itemId: string
+  askId: string | undefined
   draftKey: string
   letter: string
 }): React.JSX.Element {
@@ -175,7 +182,7 @@ function OwnAnswerRow({
   const submit = (): void => {
     const text = draft.trim()
     if (text) {
-      homeActions.pick(itemId, 'own', text)
+      homeActions.pick(itemId, 'own', text, askId)
     }
   }
   return (
@@ -199,7 +206,11 @@ function OwnAnswerRow({
       >
         <Mic size={14} />
       </button>
-      <button type="button" data-hp="btn" onClick={() => homeActions.pick(itemId, 'own')}>
+      <button
+        type="button"
+        data-hp="btn"
+        onClick={() => homeActions.pick(itemId, 'own', undefined, askId)}
+      >
         {t('passero.homePanel.card.skip', 'Skip')}
       </button>
     </div>

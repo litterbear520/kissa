@@ -3,10 +3,11 @@ import { ProjectsPage } from './pages/ProjectsPage'
 import { RouterEmptyState } from './pages/RouterEmptyState'
 import { HomeDialogs } from './pages/HomeDialogs'
 import { useHomeStore } from './store'
+import { sessionRuns } from './model'
 
 export function HomePageHost(): React.JSX.Element {
   const route = useHomeStore((s) => s.route)
-  const hasRouter = useHomeStore((s) => s.router?.session != null)
+  const hasRouter = useHomeStore((s) => sessionRuns(s.router?.session))
   const page =
     route?.kind === 'projects' ? (
       <ProjectsPage />

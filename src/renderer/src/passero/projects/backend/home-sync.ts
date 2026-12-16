@@ -3,15 +3,16 @@ import { translate } from '@/i18n/i18n'
 import { projectIdOf, projectKey, type LaunchConfig, type OwnerKey } from '../model'
 import { useHomeStore } from '../store'
 import { feedbackActions, type SavedField } from '../home-feedback'
-import { joinPath, readText, writeOrEdit } from './home-fs'
+import { joinPath, writeOrEdit } from './home-fs'
 import { currentHomePath, currentRecord, updateRecord } from './home-state'
 import {
   MEMORY_START,
   REPOS,
   editMemory,
   editProjectAgents,
-  readSection,
-  repoSection
+  readField,
+  repoSection,
+  type ProjectEdit
 } from './home-texts'
 import { pointersFor } from './home-projects'
 import { deleteProject, displayName, inTurn, messageOf, setLeadRunning } from './project-leads'
@@ -26,7 +27,8 @@ function minus(list: string[], other: string[]): string[] {
   return list.filter((x) => !other.includes(x))
 }
 
-/** Writes edits made in the window back to the files they were read from. */
+/** Writes the settings changed in the window back to the files they were read from: only those
+ *  fields, into the file as it is on disk at the write, so text written elsewhere stays. */
 async function saveProjectFiles(id: string, pending: Pending): Promise<void> {
   const home = currentHomePath()
   const project = useHomeStore.getState().projects.find((p) => p.id === id)
@@ -34,18 +36,30 @@ async function saveProjectFiles(id: string, pending: Pending): Promise<void> {
     return
   }
   const folder = joinPath(home, 'projects', id)
-  if (IN_AGENTS.some((f) => pending.fields.has(f))) {
-    const agentsPath = joinPath(folder, 'AGENTS.md')
-    const current = (await readText(agentsPath)) ?? ''
-    const sections = {
-      name: project.name.trim() || id,
-      goal: project.goal,
-      instructions: project.instructions,
-      repos: repoSection(project.repos, readSection(current, REPOS), pointersFor(project.repos))
-    }
-    await writeOrEdit(agentsPath, editProjectAgents('', sections, project.worker), (t) =>
-      editProjectAgents(t, sections, project.worker)
-    )
+  const name = project.name.trim() || id
+  const has = (f: Field) => pending.fields.has(f)
+  const pointers = has('repos') ? await pointersFor(project.repos) : []
+  const edits = (text: string): ProjectEdit[] => [
+    ...(has('name') ? [{ field: 'name' as const, name }] : []),
+    ...(has('goal') ? [{ field: 'goal' as const, text: project.goal }] : []),
+    ...(has('instructions')
+      ? [{ field: 'instructions' as const, text: project.instructions }]
+      : []),
+    ...(has('repos')
+      ? [
+          {
+            field: 'repos' as const,
+            text: repoSection(project.repos, readField(text, REPOS), pointers)
+          }
+        ]
+      : []),
+    ...(has('name') || has('worker')
+      ? [{ field: 'role' as const, name, worker: project.worker }]
+      : [])
+  ]
+  if (IN_AGENTS.some(has)) {
+    const edit = (text: string) => edits(text).reduce(editProjectAgents, text)
+    await writeOrEdit(joinPath(folder, 'AGENTS.md'), edit(`# ${name}\n`), edit)
   }
   if (pending.fields.has('memory')) {
     await writeOrEdit(
@@ -150,13 +164,18 @@ export function installHomeSync(): () => void {
     if (s.router !== prev.router && s.router && router && s.router.lead !== router.launch) {
       saveRouterLead(s.router.lead)
     }
+    for (const id of s.deleting) {
+      const project = s.projects.find((p) => p.id === id)
+      if (!prev.deleting.includes(id) && project) {
+        void inTurn(id, async () => {
+          await deleteProject(project)
+        }).finally(() =>
+          useHomeStore.setState((now) => ({ deleting: now.deleting.filter((x) => x !== id) }))
+        )
+      }
+    }
     if (s.projects === prev.projects) {
       return
-    }
-    for (const old of prev.projects) {
-      if (!s.projects.some((p) => p.id === old.id) && currentRecord().projects[old.id]) {
-        void inTurn(old.id, () => deleteProject(old))
-      }
     }
     for (const p of s.projects) {
       const rec = currentRecord().projects[p.id]

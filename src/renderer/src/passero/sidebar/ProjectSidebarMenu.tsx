@@ -41,7 +41,7 @@ export function ProjectSidebarMenu({
       confirmVariant: 'destructive'
     })
     if (confirmed) {
-      homeActions.removeProject(project.id)
+      homeActions.requestDelete(project.id)
     }
   }
   const actions: MenuAction[] = [

@@ -26,31 +26,25 @@ export const feedbackActions = {
       drafts: text ? { ...s.drafts, [key]: text } : without(s.drafts, key)
     }))
   },
-  /** The backend calls these three around sending a picked answer. */
-  answerSending(id: string): void {
-    useHomeStore.setState((s) => {
-      const item = s.items[id]
-      return item ? { answerStates: { ...s.answerStates, [askKey(item)]: 'sending' } } : {}
-    })
+  /** The backend calls these three around sending one question's answer, by that question's key,
+   *  so a late result never touches a newer question on the same card. */
+  answerSending(key: string): void {
+    useHomeStore.setState((s) => ({ answerStates: { ...s.answerStates, [key]: 'sending' } }))
   },
-  answerSent(id: string): void {
-    useHomeStore.setState((s) => {
-      const item = s.items[id]
-      if (!item) {
-        return {}
-      }
-      const key = askKey(item)
-      return { answerStates: without(s.answerStates, key), drafts: without(s.drafts, key) }
-    })
+  answerSent(key: string): void {
+    useHomeStore.setState((s) => ({
+      answerStates: without(s.answerStates, key),
+      drafts: without(s.drafts, key)
+    }))
   },
   /** Puts the question back open with what the user wrote, so nothing typed is lost. */
-  answerFailed(id: string): void {
+  answerFailed(id: string, askId: string): void {
     useHomeStore.setState((s) => {
       const item = s.items[id]
-      if (!item?.ask) {
-        return {}
+      const key = askKey({ id, ask: item?.ask ?? null })
+      if (!item?.ask || item.ask.id !== askId) {
+        return { answerStates: without(s.answerStates, `${id}\n${askId}`) }
       }
-      const key = askKey(item)
       const typed = item.ask.picked === 'own' ? item.ask.ownAnswer : undefined
       return {
         items: {

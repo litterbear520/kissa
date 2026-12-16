@@ -1,19 +1,24 @@
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { waitForWorkspaceSessionReady } from '@/lib/workspace/activation/worktree-agent-activation-gate'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { editAgentPickerDraft } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import {
+  formatOrcaSessionAddress,
+  isOrcaSessionId
+} from '../../../../../shared/agent-session/identity/orca-session-address'
+import type { OrchestrationPartyLocationResult } from '../../../../../shared/orchestration/orchestration-caller-status'
+import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
-import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import { startAgentTab, type AgentPick } from '../../home/new-chat-launch'
 import type { LaunchConfig } from '../model'
-import { withLeadAt, type LeadRecord } from './home-record'
+import type { LeadAt, LeadRecord } from './home-record'
 
 const LOCAL = { kind: 'local' } as const
 const HOST: ExecutionHostId = LOCAL_EXECUTION_HOST_ID
@@ -65,21 +70,35 @@ function pickOf(agent: TuiAgent, launch: LaunchConfig): AgentPick {
   return { agent, draft }
 }
 
-const tabOf = (worktreeId: string, tabId: string | null): Tab | null =>
-  (tabId &&
-    useAppStore
-      .getState()
-      .unifiedTabsByWorktree[worktreeId]?.find(
-        (t) =>
-          (t.id === tabId || t.entityId === tabId) &&
-          (t.contentType === 'terminal' || t.contentType === 'agent-session')
-      )) ||
-  null
+/** One terminal as the host lists it. */
+export type TerminalRow = {
+  handle: string
+  worktreeId: string
+  tabId: string
+  leafId: string
+  agentIdentity?: string
+  exitCause?: unknown
+}
 
-async function until<T>(read: () => Promise<T | null> | T | null, ms = 20_000): Promise<T | null> {
+export function paneOf(row: Pick<TerminalRow, 'tabId' | 'leafId'>): string | null {
+  try {
+    return makePaneKey(row.tabId, row.leafId)
+  } catch {
+    return null
+  }
+}
+
+export async function listTerminals(): Promise<TerminalRow[]> {
+  const listed = await rpc<{ terminals: TerminalRow[] }>('terminal.list', {
+    includePreview: false
+  })
+  return listed.terminals
+}
+
+async function until<T>(read: () => Promise<T | null>, ms = 20_000): Promise<T | null> {
   const end = Date.now() + ms
   for (;;) {
-    const value = await read()
+    const value = await read().catch(() => null)
     if (value !== null || Date.now() > end) {
       return value
     }
@@ -87,50 +106,79 @@ async function until<T>(read: () => Promise<T | null> | T | null, ms = 20_000): 
   }
 }
 
-type TerminalRow = { handle: string; worktreeId: string; tabId: string; leafId: string }
+export type LeadStart = { at: LeadAt; address: string }
 
-async function terminalOf(worktreeId: string, tab: Tab): Promise<TerminalRow | null> {
-  const listed = await rpc<{ terminals: TerminalRow[] }>('terminal.list', {
-    includePreview: false
-  }).catch(() => null)
-  return (
-    listed?.terminals.find(
-      (t) => t.worktreeId === worktreeId && (t.tabId === tab.id || t.tabId === tab.entityId)
-    ) ?? null
-  )
+/** The first Claude Code that reads every AGENTS.md up to the repo root without a CLAUDE.md. */
+export const CLAUDE_READS_AGENTS_MD = '2.1.277'
+
+export function olderThan(version: string, than: string): boolean {
+  const a = version.split('.').map(Number)
+  const b = than.split('.').map(Number)
+  for (let i = 0; i < b.length; i++) {
+    if ((a[i] ?? 0) !== b[i]) {
+      return (a[i] ?? 0) < (b[i] ?? 0)
+    }
+  }
+  return false
 }
 
-export async function addressOf(
-  worktreeId: string,
-  tab: Tab
-): Promise<Pick<LeadRecord, 'address' | 'terminal'>> {
-  if (tab.contentType === 'agent-session') {
-    const result = await rpc<{ orcaSessionId: string | null }>('orchestration.sessionAddress', {
-      sessionId: tab.entityId
-    }).catch(() => null)
-    return { address: result?.orcaSessionId ?? null, terminal: null }
-  }
-  const row = await until(() => terminalOf(worktreeId, tab))
-  if (!row) {
-    return { address: null, terminal: null }
-  }
-  const agentId = await rpc<{ orcaSessionId: string | null }>('terminal.agentId', {
-    paneKey: makePaneKey(row.tabId, row.leafId),
-    worktreeId
-  }).catch(() => null)
-  return { address: agentId?.orcaSessionId ?? row.handle, terminal: row.handle }
+let claudeChecked: Promise<void> | null = null
+
+/** Says once a session when the installed Claude Code is too old to read the Home's AGENTS.md. */
+function checkClaudeVersion(): void {
+  claudeChecked ??= (async () => {
+    const version = await window.api.passeroHome?.agentVersion('claude').catch(() => null)
+    if (version && olderThan(version, CLAUDE_READS_AGENTS_MD)) {
+      toast.warning(
+        translate('passero.homeBackend.claudeOld', 'Claude Code {{version}}: upgrade to {{min}}', {
+          version,
+          min: CLAUDE_READS_AGENTS_MD
+        }),
+        { id: 'passero-claude-old', duration: Number.POSITIVE_INFINITY, closeButton: true }
+      )
+    }
+  })()
 }
 
-/** Starts the Lead and returns the tab that launch opened: the Lead is that tab, never one the user opens beside it. */
+/** A terminal Lead is mailed at the session its agent published, else at its terminal. */
+async function terminalStart(worktreeId: string, row: TerminalRow): Promise<LeadStart> {
+  const pane = paneOf(row)
+  const agentId = pane
+    ? await rpc<{ orcaSessionId: string | null }>('terminal.agentId', {
+        paneKey: pane,
+        worktreeId
+      }).catch(() => null)
+    : null
+  return {
+    at: { kind: 'terminal', handle: row.handle, pane },
+    address: agentId?.orcaSessionId ?? row.handle
+  }
+}
+
+function chatStart(session: string): LeadStart {
+  if (!isOrcaSessionId(session)) {
+    throw new Error(`${session} is not an Orca session`)
+  }
+  return { at: { kind: 'chat', session }, address: formatOrcaSessionAddress(session) }
+}
+
+/** Starts a Lead and returns where the host runs it: the terminal its launch opened, or the chat the
+ *  host admitted. A chat the host declined runs in the terminal it opened instead. */
 export async function launchLead(
   worktreeId: string,
   launch: LaunchConfig,
   prompt: string
-): Promise<Pick<LeadRecord, 'address' | 'terminal' | 'tabId'>> {
+): Promise<LeadStart> {
   const agent = launch.agent
   if (!isTuiAgent(agent)) {
     throw new Error(`${agent} is not an agent Orca can start`)
   }
+  if (agent === 'claude') {
+    checkClaudeVersion()
+  }
+  const inWorkspace = async () =>
+    (await listTerminals()).filter((row) => row.worktreeId === worktreeId)
+  const before = new Set((await inWorkspace().catch(() => [])).map((row) => row.handle))
   const started = await startAgentTab(
     { worktreeId, hostId: HOST },
     {
@@ -142,35 +190,95 @@ export async function launchLead(
       pick: pickOf(agent, launch)
     }
   )
-  const tab = started.tabId ? await until(() => tabOf(worktreeId, started.tabId ?? null)) : null
-  if (!started.launched || !tab) {
-    throw new Error(`${launch.agent} did not start`)
+  const failed = new Error(`${launch.agent} did not start`)
+  if (!started.launched) {
+    throw failed
   }
-  return { tabId: tab.id, ...(await addressOf(worktreeId, tab)) }
+  const settled = started.settlement ? await started.settlement : null
+  if (settled?.kind === 'structured' || settled?.kind === 'visibility-unknown') {
+    return chatStart(settled.sessionId)
+  }
+  if (settled && settled.kind !== 'terminal') {
+    throw failed
+  }
+  // The launch's own tab; a declined chat names its chat tab, so then the one terminal it added.
+  const tabId = settled ? undefined : started.tabId
+  const tab = tabId
+    ? useAppStore
+        .getState()
+        .unifiedTabsByWorktree[worktreeId]?.find((t) => t.id === tabId || t.entityId === tabId)
+    : undefined
+  const row = await until(async () => {
+    const rows = await inWorkspace()
+    const opened = tabId
+      ? rows.filter((r) => r.tabId === tabId || (tab && r.tabId === tab.entityId))
+      : rows.filter((r) => !before.has(r.handle))
+    return opened.length === 1 ? opened[0] : null
+  })
+  if (!row) {
+    throw failed
+  }
+  return terminalStart(worktreeId, row)
 }
 
-/** Re-reads the address of the Lead's own tab; with that tab gone the Lead is not running. */
-export async function refreshAddress<T extends LeadRecord>(record: T): Promise<T> {
-  // Before the saved tabs are restored, a missing tab says nothing.
-  if (!(await waitForWorkspaceSessionReady())) {
-    return record
+/** Where the Lead runs now, by its terminal handle or, once Orca issued the handle again, by its pane
+ *  while the same agent runs there; a chat by its session's live successor. Undefined when the host
+ *  cannot tell, null when it does not run. */
+export async function locateLead(
+  lead: Pick<LeadRecord, 'workspaceId' | 'launch' | 'at' | 'address'>,
+  rows: readonly TerminalRow[]
+): Promise<LeadStart | null | undefined> {
+  const at = lead.at
+  if (!at) {
+    return null
   }
-  const tab = tabOf(record.workspaceId, record.tabId)
-  if (!tab) {
-    return record.tabId || record.address || record.terminal
-      ? withLeadAt(record, { address: null, terminal: null, tabId: null })
-      : record
+  if (at.kind === 'chat') {
+    if (!isOrcaSessionId(at.session)) {
+      return null
+    }
+    const found = await rpc<OrchestrationPartyLocationResult>('orchestration.partyLocation', {
+      address: formatOrcaSessionAddress(at.session)
+    }).catch(() => null)
+    const location = found?.location
+    if (location?.kind === 'chat') {
+      return chatStart(location.sessionId)
+    }
+    return found?.lost ? null : undefined
   }
-  const found = await addressOf(record.workspaceId, tab)
-  return found.address ? withLeadAt(record, { tabId: tab.id, ...found }) : record
+  const row =
+    rows.find((r) => r.handle === at.handle && !r.exitCause) ??
+    rows.find(
+      (r) =>
+        at.pane !== null &&
+        r.worktreeId === lead.workspaceId &&
+        paneOf(r) === at.pane &&
+        r.agentIdentity === lead.launch.agent &&
+        !r.exitCause
+    )
+  if (!row) {
+    return null
+  }
+  return row.handle === at.handle && paneOf(row) === at.pane && lead.address
+    ? { at, address: lead.address }
+    : terminalStart(lead.workspaceId, row)
 }
 
-export const leadRunning = (record: LeadRecord): boolean =>
-  tabOf(record.workspaceId, record.tabId) !== null
-
-export function stopLead(record: LeadRecord): void {
-  const tab = tabOf(record.workspaceId, record.tabId)
-  if (tab) {
-    useAppStore.getState().closeUnifiedTab(tab.id, { preserveWorktreeSelection: true })
+/** Stops the Lead where the host runs it: its own terminal pane, or its chat's tab. */
+export async function stopLead(lead: Pick<LeadRecord, 'workspaceId' | 'at'>): Promise<void> {
+  const at = lead.at
+  if (at?.kind === 'terminal') {
+    await rpc('terminal.close', { terminal: at.handle }).catch((error: unknown) =>
+      console.warn('[passero] Lead terminal not closed:', error)
+    )
+    return
+  }
+  if (at?.kind === 'chat') {
+    const store = useAppStore.getState()
+    const tab = store.unifiedTabsByWorktree[lead.workspaceId]?.find(
+      (t) => t.contentType === 'agent-session' && t.entityId === at.session
+    )
+    if (tab) {
+      store.closeUnifiedTab(tab.id, { preserveWorktreeSelection: true })
+    }
   }
 }

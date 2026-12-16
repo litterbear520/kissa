@@ -1,3 +1,6 @@
+import { getDiskBaselineSignature } from '../../../../../shared/file-write/disk-baseline-signature'
+import { parseFileWriteResult } from '../../../../../shared/file-write/file-write-disk-precondition'
+
 export function joinPath(base: string, ...parts: string[]): string {
   const sep = base.includes('\\') && !base.includes('/') ? '\\' : '/'
   return [base.replace(/[\\/]+$/, ''), ...parts].join(sep)
@@ -26,6 +29,10 @@ export async function movePath(from: string, to: string): Promise<void> {
   }
 }
 
+export async function removeFile(path: string): Promise<void> {
+  await window.api.fs.deletePath({ targetPath: path })
+}
+
 export async function writeIfMissing(path: string, content: string): Promise<void> {
   if (!(await exists(path))) {
     await writeText(path, content)
@@ -45,14 +52,36 @@ export async function listDir(path: string): Promise<{ name: string; isDirectory
   return window.api.fs.readDir({ dirPath: path })
 }
 
+const EDIT_TRIES = 3
+
+/** Edits the file as it is on disk now; a write that finds it changed since this read reads it again,
+ *  so another writer's text is never lost. A missing file gets `fresh`. */
 export async function writeOrEdit(
   path: string,
   fresh: string,
   edit: (text: string) => string
 ): Promise<void> {
-  const before = await readText(path)
-  const after = before === null ? fresh : edit(before)
-  if (after !== before) {
-    await writeText(path, after)
+  for (let tries = 1; ; tries++) {
+    const before = await readText(path)
+    const after = before === null ? fresh : edit(before)
+    if (after === before) {
+      return
+    }
+    const result = parseFileWriteResult(
+      await window.api.fs.writeFile({
+        filePath: path,
+        content: after,
+        diskPrecondition: {
+          expectedSignature: getDiskBaselineSignature(before ?? ''),
+          ...(before === null ? { allowMissing: true } : {})
+        }
+      })
+    )
+    if (result.ok) {
+      return
+    }
+    if (tries >= EDIT_TRIES) {
+      throw new Error(`${path} kept changing while Passero wrote it`)
+    }
   }
 }

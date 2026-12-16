@@ -1,12 +1,12 @@
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
+import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { LaunchConfig, Project, ProjectGlyph } from '../model'
 import { homeActions, useHomeStore } from '../store'
 import { joinPath, listDir, makeDir, readText, writeIfMissing, writeOrEdit } from './home-fs'
 import { DEFAULT_LAUNCH, type ProjectRecord } from './home-record'
 import { currentHomePath, currentRecord, sessionOf, updateRecord } from './home-state'
 import {
-  CLAUDE_POINTER,
   GOAL,
   INSTRUCTIONS,
   MEMORY_START,
@@ -15,9 +15,11 @@ import {
   leadFirstPrompt,
   memoryItems,
   projectAgentsFile,
-  readSection,
+  readField,
   readTitle,
+  firstSentence,
   repoNamesIn,
+  type Field,
   type RepoPointer
 } from './home-texts'
 import { folderWorkspace, homeGroupId } from './lead-launch'
@@ -36,10 +38,8 @@ export type CreateProjectInput = {
 export const blankProject = (): ProjectRecord => ({
   workspaceId: '',
   launch: DEFAULT_LAUNCH,
+  at: null,
   address: null,
-  terminal: null,
-  tabId: null,
-  former: [],
   runs: [],
   glyph: { icon: 'box', color: '#3fb6a8' },
   worker: DEFAULT_LAUNCH,
@@ -53,16 +53,40 @@ export function projectFolderName(name: string): string | null {
   return folder && !/[/\\]/.test(folder) && !folder.startsWith('.') ? folder : null
 }
 
-export function pointersFor(keys: string[]): RepoPointer[] {
-  const repos = useAppStore.getState().repos
-  return keys.flatMap((key) => {
-    const repo = repos.find((r) => r.id === key || r.displayName === key || r.path === key)
-    return repo ? [{ name: repo.displayName, path: repo.path, repoId: repo.id }] : []
-  })
+/** Where AGENTS.md says the repo is, what its README says it is, and from its origin remote where
+ *  to clone it. */
+export async function pointerOf(
+  repo: Pick<Repo, 'path' | 'displayName' | 'connectionId' | 'gitRemoteIdentity'>
+): Promise<RepoPointer> {
+  const local = !repo.connectionId
+  const [probed, readme] = await Promise.all([
+    local ? window.api.projects?.probeMemberPath({ path: repo.path }).catch(() => null) : null,
+    local ? readText(joinPath(repo.path, 'README.md')).catch(() => null) : null
+  ])
+  return {
+    name: repo.displayName,
+    what: readme ? firstSentence(readme) : null,
+    path: repo.path,
+    remote: probed?.gitRemoteIdentity?.remoteUrl ?? repo.gitRemoteIdentity?.remoteUrl ?? null
+  }
 }
 
-const sectionOf = (agents: string, heading: string): string => {
-  const text = readSection(agents, heading) ?? ''
+export function pointersFor(keys: string[]): Promise<RepoPointer[]> {
+  const repos = useAppStore.getState().repos
+  return Promise.all(
+    keys.flatMap((key) => {
+      const repo = repos.find((r) => r.id === key || r.displayName === key || r.path === key)
+      return repo ? [pointerOf(repo)] : []
+    })
+  )
+}
+
+/** The repos here as AGENTS.md names them, to read a 仓库 section back by path. */
+export const knownRepos = (): Pick<RepoPointer, 'name' | 'path'>[] =>
+  useAppStore.getState().repos.map((r) => ({ name: r.displayName, path: r.path }))
+
+const sectionOf = (agents: string, field: Field): string => {
+  const text = readField(agents, field) ?? ''
   return PLACEHOLDERS.has(text) ? '' : text
 }
 
@@ -78,7 +102,7 @@ function projectOf(
     glyph: rec.glyph,
     goal: sectionOf(agents, GOAL),
     instructions: sectionOf(agents, INSTRUCTIONS),
-    repos: repoNamesIn(readSection(agents, REPOS)),
+    repos: repoNamesIn(readField(agents, REPOS), knownRepos()),
     hosts: [],
     lead: rec.launch,
     leadSession: sessionOf(rec),
@@ -150,13 +174,12 @@ export async function createProject(input: CreateProjectInput): Promise<string> 
       name,
       goal: input.goal,
       instructions: input.instructions ?? '',
-      repos: pointersFor(input.repos)
+      repos: await pointersFor(input.repos)
     }
     await makeDir(joinPath(folder, 'memory'))
     await makeDir(joinPath(folder, 'files'))
     const agentsPath = joinPath(folder, 'AGENTS.md')
     await writeOrEdit(agentsPath, projectAgentsFile(text, input.worker), (t) => t)
-    await writeIfMissing(joinPath(folder, 'CLAUDE.md'), CLAUDE_POINTER)
     await writeIfMissing(joinPath(folder, 'memory', 'MEMORY.md'), MEMORY_START)
     const workspaceId = await folderWorkspace(await homeGroupId(home), folder, name)
     const rec: ProjectRecord = {
