@@ -1,7 +1,9 @@
 import { useAppStore } from '@/store'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { editAgentPickerDraft } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
+import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
@@ -13,7 +15,7 @@ import type { LaunchConfig } from '../model'
 import type { LeadRecord } from './home-record'
 
 const LOCAL = { kind: 'local' } as const
-const HOST = LOCAL_EXECUTION_HOST_ID as ExecutionHostId
+const HOST: ExecutionHostId = LOCAL_EXECUTION_HOST_ID
 
 export const rpc = <T>(method: string, params?: unknown): Promise<T> =>
   callRuntimeRpc<T>(LOCAL, method, params)
@@ -35,7 +37,9 @@ export async function folderWorkspace(
   name: string
 ): Promise<string> {
   const store = useAppStore.getState()
-  const existing = store.folderWorkspaces.find((w) => w.folderPath === folderPath && !w.isArchived)
+  const existing = selectFolderWorkspaces(store).find(
+    (w) => w.folderPath === folderPath && !w.isArchived
+  )
   if (existing) {
     return `folder:${existing.id}`
   }
@@ -49,8 +53,7 @@ export async function folderWorkspace(
   return `folder:${created.folderWorkspace.id}`
 }
 
-function pickOf(launch: LaunchConfig): AgentPick {
-  const agent = launch.agent as TuiAgent
+function pickOf(agent: TuiAgent, launch: LaunchConfig): AgentPick {
   const draft = editAgentPickerDraft(
     { agent, surface: launch.surface, choices: {}, arguments: undefined },
     {
@@ -118,14 +121,18 @@ export async function launchLead(
   launch: LaunchConfig,
   prompt: string
 ): Promise<Omit<LeadRecord, 'workspaceId' | 'launch'>> {
+  const agent = launch.agent
+  if (!isTuiAgent(agent)) {
+    throw new Error(`${agent} is not an agent Orca can start`)
+  }
   const before = new Set(agentTabs(worktreeId).map((t) => t.id))
   const launched = await launchInWorkspace({ worktreeId, hostId: HOST }, '', {
     kind: 'agent',
-    agent: launch.agent as TuiAgent,
+    agent,
     surface: launch.surface,
     prompt,
     executionHostId: undefined,
-    pick: pickOf(launch)
+    pick: pickOf(agent, launch)
   })
   if (!launched) {
     throw new Error(`${launch.agent} did not start`)

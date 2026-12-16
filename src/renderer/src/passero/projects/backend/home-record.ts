@@ -37,8 +37,11 @@ const ICONS: readonly GlyphIcon[] = [
   'box'
 ]
 
-const obj = (v: unknown): Record<string, unknown> | null =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
+export function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+const obj = (v: unknown): Record<string, unknown> | null => (isRecord(v) ? v : null)
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
 
 function launchOf(v: unknown, fallback: LaunchConfig): LaunchConfig {

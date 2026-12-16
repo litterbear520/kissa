@@ -115,30 +115,29 @@ type Probe = {
   }
 }
 
-async function backend<T>(page: Page, fn: string, ...args: unknown[]): Promise<T> {
-  return page.evaluate(
-    async ({ fn, args }) => {
-      const b = await (window as unknown as { __passeroHome: Probe }).__passeroHome.backend()
-      return b[fn](...args) as T
-    },
-    { fn, args }
-  )
+// installHome puts this object on window in e2e builds.
+const probeOf = (page: Page) => page.evaluateHandle((): Probe => Reflect.get(window, '__passeroHome'))
+
+async function backend(page: Page, fn: string, ...args: unknown[]): Promise<unknown> {
+  const probe = await probeOf(page)
+  return probe.evaluate(async (p, { fn, args }) => (await p.backend())[fn](...args), { fn, args })
 }
 
-const act = (page: Page, action: 'resolve' | 'reopen' | 'pick', id: string) =>
-  page.evaluate(
-    ({ action, id }) => {
-      const actions = (window as unknown as { __passeroHome: Probe }).__passeroHome.actions
+async function act(page: Page, action: 'resolve' | 'reopen' | 'pick', id: string): Promise<void> {
+  const probe = await probeOf(page)
+  await probe.evaluate(
+    (p, { action, id }) => {
       if (action === 'pick') {
-        actions.pick(id, 1)
+        p.actions.pick(id, 1)
       } else if (action === 'resolve') {
-        actions.resolve([id])
+        p.actions.resolve([id])
       } else {
-        actions.reopen(id)
+        p.actions.reopen(id)
       }
     },
     { action, id }
   )
+}
 
 async function until<T>(read: () => Promise<T | null | undefined>, ms: number): Promise<T | null> {
   const end = Date.now() + ms
@@ -174,7 +173,7 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
       uiLanguage: 'zh',
       theme: 'dark',
       agentDefaultSurface: 'terminal'
-    } as never)
+    })
   })
   const app = gitRepo(path.join(work, 'repos', 'cst-ros'))
   const home = gitRepo(path.join(work, 'repos', 'home'), {
@@ -239,11 +238,7 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
   // 3. The stub Lead's worker-start makes a Worker; its ask becomes a decision card on the Project.
   const items = async (): Promise<Item[]> => {
     await backend(page, 'refreshItems')
-    return page.evaluate(() =>
-      Object.values(
-        (window as unknown as { __passeroHome: Probe }).__passeroHome.store.getState().items
-      )
-    )
+    return (await probeOf(page)).evaluate((p) => Object.values(p.store.getState().items))
   }
   const asked = await until(
     async () => (await items()).find((i) => i.status === 'decide' && i.ask),
@@ -271,14 +266,9 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
   expect(reviewed?.summary).toContain('AISHELL-3')
 
   // 5. The Lead's Run mailbox gets one line saying the user answered; the idle Lead is woken to read it.
-  const mail = await backend<{ messages: { subject: string }[] }>(
-    page,
-    'rpc',
-    'orchestration.inbox',
-    { limit: 30 }
-  )
+  const mail = await backend(page, 'rpc', 'orchestration.inbox', { limit: 30 })
   note('mail', mail)
-  expect(mail.messages.some((m) => m.subject.startsWith('用户替你回答了'))).toBe(true)
+  expect(JSON.stringify(mail)).toContain('"subject":"用户替你回答了 Worker「选评估用哪个数据集」：AISHELL-3"')
 
   // 6. Resolve and reopen move the item between done and review.
   await act(page, 'resolve', id)
@@ -295,7 +285,7 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
         (window.__store!.getState().unifiedTabsByWorktree[ws] ?? []).filter(
           (t) => t.contentType === 'terminal'
         ).length,
-      lead.workspaceId as string
+      String(lead.workspaceId)
     )
   await backend(page, 'archiveProject', '语音评估')
   await page.waitForTimeout(1500)
@@ -311,8 +301,8 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
 
   // 8. Reading the Home repo back fills the page store from the files and state.json alone.
   await backend(page, 'loadHome')
-  const loaded = await page.evaluate(() => {
-    const s = (window as unknown as { __passeroHome: Probe }).__passeroHome.store.getState()
+  const loaded = await (await probeOf(page)).evaluate((p) => {
+    const s = p.store.getState()
     return { router: s.router, projects: s.projects }
   })
   note('loadHome', loaded)

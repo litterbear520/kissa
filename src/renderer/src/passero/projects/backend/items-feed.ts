@@ -2,7 +2,7 @@ import { useAppStore } from '@/store'
 import { projectKey, type ItemStatus, type OwnerKey, type WorkItem } from '../model'
 import { useHomeStore } from '../store'
 import { answerText, parseAsk } from './ask-format'
-import type { LeadRecord } from './home-record'
+import { isRecord, type LeadRecord } from './home-record'
 import { currentHomePath, currentRecord } from './home-state'
 import { rpc } from './lead-launch'
 
@@ -49,6 +49,9 @@ type Terminal = { handle: string; tabId: string }
 type Coordinator = { owner: OwnerKey; lead: LeadRecord }
 
 type Link = { coordinator: string; party: string | null; question: string | null }
+
+const LIVE_MS = 3000
+const IDLE_MS = 30_000
 
 const links = new Map<string, Link>()
 const answered = new Set<string>()
@@ -105,7 +108,7 @@ function repoOf(worktreeId: string | null | undefined): string | null {
 function optionsOf(payload: string | null): string[] {
   try {
     const parsed: unknown = payload ? JSON.parse(payload) : null
-    const options = (parsed as { options?: unknown } | null)?.options
+    const options = isRecord(parsed) ? parsed.options : null
     return Array.isArray(options) ? options.filter((o): o is string => typeof o === 'string') : []
   } catch {
     return []
@@ -216,6 +219,12 @@ export async function refreshItems(): Promise<void> {
   }
 }
 
+function working(): boolean {
+  return Object.values(useHomeStore.getState().items).some(
+    (i) => links.has(i.id) && (i.status === 'run' || i.status === 'decide')
+  )
+}
+
 async function answer(id: string, item: WorkItem): Promise<void> {
   const link = links.get(id)
   const body = item.ask ? answerText(item.ask) : null
@@ -260,7 +269,7 @@ async function confirm(id: string, done: boolean): Promise<void> {
 }
 
 // The page acts through homeActions; this turns a pick into a reply and resolve or reopen into Orca's mark.
-export function installItemsFeed(intervalMs = 3000): () => void {
+export function installItemsFeed(): () => void {
   const unsubscribe = useHomeStore.subscribe((s, prev) => {
     if (applying || s.items === prev.items) {
       return
@@ -282,11 +291,26 @@ export function installItemsFeed(intervalMs = 3000): () => void {
       }
     }
   })
-  const timer = setInterval(() => {
-    void refreshItems().catch((error: unknown) => console.warn('[passero] items not read:', error))
-  }, intervalMs)
+  // Terminal coordinators send no change notice, so the feed reads again: often while a Worker runs, seldom otherwise.
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const readSoon = (ms: number): void => {
+    if (timer) {
+      clearTimeout(timer)
+    }
+    timer = setTimeout(() => {
+      timer = null
+      void refreshItems()
+        .catch((error: unknown) => console.warn('[passero] items not read:', error))
+        .finally(() => readSoon(working() ? LIVE_MS : IDLE_MS))
+    }, ms)
+  }
+  readSoon(0)
+  const stopNotices = window.api.runtime.onOrchestrationSessionWorkersChanged?.(() => readSoon(0))
   return () => {
-    clearInterval(timer)
+    if (timer) {
+      clearTimeout(timer)
+    }
+    stopNotices?.()
     unsubscribe()
   }
 }
