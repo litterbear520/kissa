@@ -26,7 +26,7 @@ for unit in "$@"; do
   tests=()
   while IFS= read -r test; do
     tests+=("$test")
-  done < <(npx playwright test --config "$here/playwright.config.ts" --list "${specs[@]}" 2>/dev/null |
+  done < <(npx playwright test --config "$here/playwright.config.ts" --list "${specs[@]}" 2>>"$dir/run-$name.log" |
     sed -n 's/^.* › \([^ ]*\.spec\.ts:[0-9]*\):[0-9]* › .*$/\1/p')
   status=0
   [ "${#tests[@]}" -gt 0 ] || status=1

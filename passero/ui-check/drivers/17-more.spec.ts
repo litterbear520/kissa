@@ -30,8 +30,7 @@ import {
   shotWithToast,
   sizeWindows,
   toasts,
-  typeInGreeting,
-  workspaceRows
+  typeInGreeting
 } from './greeting-client'
 import type { RpcRequestProbe } from './capture'
 
@@ -270,11 +269,7 @@ test('item6 home new chat refused', async ({ orcaPage: desktop, electronApp }) =
     try {
       const before = await hostTabs(desktop, wt)
       await send(mode, name === 'terminal' ? 'echo home refused' : `hello home ${name}`)
-      await shotWithToast(
-        web,
-        `item6-refused-${name.replace(/\W+/g, '-').toLowerCase()}`,
-        workspaceRows(web)
-      )
+      await shotWithToast(web, `item6-refused-${name.replace(/\W+/g, '-').toLowerCase()}`)
       await web.waitForTimeout(8000)
       say(
         `${label}: on ${await active()}; greeting ${await greetingText(web)}; ${await boxNotice(web)}; toasts ${JSON.stringify(await toasts(web))}; host tabs [${before}] -> [${await hostTabs(desktop, wt)}]`

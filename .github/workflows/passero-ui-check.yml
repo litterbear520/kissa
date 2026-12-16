@@ -106,14 +106,20 @@ jobs:
       TZ: ${{ needs.plan.outputs.tz }}
       KEYS: ${{ matrix.keys }}
     steps:
-      # The drivers come from this workflow's commit: main in the daily run, so ref's own drivers.
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           filter: blob:none
 
-      - name: Keep the drivers for both passes
+      # Both passes use ref's drivers; a ref from before passero/ui-check existed uses this workflow's commit's.
+      - name: Keep ref's drivers for both passes
+        env:
+          REF: ${{ needs.plan.outputs.ref }}
         run: &keep |
+          git fetch -q --depth=1 origin "$REF"
+          if git cat-file -e FETCH_HEAD:passero/ui-check/shoot.sh 2>/dev/null; then
+            git checkout FETCH_HEAD -- passero/ui-check
+          fi
           mkdir -p "$RUNNER_TEMP/ui-check"
           cp -R passero/ui-check "$RUNNER_TEMP/ui-check/"
           cp .github/scripts/e2e-with-window-manager.sh "$RUNNER_TEMP/ui-check/"
@@ -185,7 +191,9 @@ jobs:
           fetch-depth: 0
           filter: blob:none
 
-      - name: Keep the build script
+      - name: Keep ref's build script
+        env:
+          REF: ${{ needs.plan.outputs.ref }}
         run: *keep
 
       - name: Check out ref
@@ -236,6 +244,11 @@ jobs:
       statuses: write
     steps:
       - uses: actions/checkout@v6
+
+      - name: Use ref's compare script and state names
+        env:
+          REF: ${{ needs.plan.outputs.ref }}
+        run: *keep
 
       - uses: ./.github/actions/install-node-dependencies
 

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import type { ElectronApplication, Locator, Page } from '@stablyai/playwright-test'
+import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { dismissSetupScriptPrompts } from '../../../tests/e2e/workspaces/sidebar/sidebar-setup-prompt'
 import { capture, type RpcRequestProbe } from './capture'
 import { steadyPage } from './fixture'
@@ -20,28 +20,23 @@ export async function sizeWindows(app: ElectronApplication, w = 1440, h = 900): 
   )
 }
 
-export async function shot(page: Page, name: string, mask: Locator[] = []): Promise<void> {
+export async function shot(page: Page, name: string): Promise<void> {
   await page.mouse.move(1300, 860)
   await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
-  await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`), mask })
+  await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`) })
 }
 
 // Shoots while the refusal's toast is up (toasts leave after a few seconds).
-export async function shotWithToast(page: Page, name: string, mask: Locator[] = []): Promise<void> {
+export async function shotWithToast(page: Page, name: string): Promise<void> {
   await page
     .locator('[data-sonner-toast]')
     .first()
     .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => undefined)
   await page.waitForTimeout(800)
-  await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`), mask })
+  await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`) })
 }
-
-/** Workspace rows a driver's earlier tests left in the shared e2e repo: their branch names and order vary. */
-export const workspaceRows = (page: Page): Locator[] => [
-  page.locator('[role="option"][data-worktree-id]')
-]
 
 export async function settings(page: Page, extra: Record<string, unknown> = {}): Promise<void> {
   await page.evaluate(async (more) => {

@@ -25,6 +25,14 @@ function createPiStubBin(): { binDir: string; wrapperPath: string } {
   const cmd = `"${process.execPath}" "${STUB}" "${path.join(dir, 'pi.jsonl')}" "${path.join(dir, 'sessions')}"`
   fs.writeFileSync(wrapperPath, `#!/bin/sh\nexec ${cmd} "$@"\n`)
   fs.chmodSync(wrapperPath, 0o755)
+  // The picker lists an agent's tab only when its CLI is on PATH; CI has none of these.
+  for (const name of ['claude', 'codex', 'agy']) {
+    fs.writeFileSync(
+      path.join(binDir, name),
+      '#!/bin/sh\n[ "$1" = --version ] && echo 1.0.0 && exit 0\nsleep 600\n',
+      { mode: 0o755 }
+    )
+  }
   return { binDir, wrapperPath }
 }
 
