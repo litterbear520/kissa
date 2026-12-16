@@ -29,7 +29,11 @@ export type HomeRecord = {
 export const EMPTY_RECORD: HomeRecord = { version: 1, router: null, projects: {}, resolved: [] }
 
 /** Marks one Worker resolved or not; marking it the same way twice leaves the record as it was. */
-export function withResolved(record: HomeRecord, dispatchId: string, resolved: boolean): HomeRecord {
+export function withResolved(
+  record: HomeRecord,
+  dispatchId: string,
+  resolved: boolean
+): HomeRecord {
   const has = record.resolved.includes(dispatchId)
   if (has === resolved) {
     return record

@@ -6,7 +6,10 @@ describe('state.json resolved list', () => {
     expect(parseHomeRecord(null).resolved).toEqual([])
     expect(parseHomeRecord('{ not json').resolved).toEqual([])
     expect(parseHomeRecord('{"resolved": "w1"}').resolved).toEqual([])
-    expect(parseHomeRecord('{"resolved": ["w1", 7, "", "w1", "w2"]}').resolved).toEqual(['w1', 'w2'])
+    expect(parseHomeRecord('{"resolved": ["w1", 7, "", "w1", "w2"]}').resolved).toEqual([
+      'w1',
+      'w2'
+    ])
   })
 
   it('marks resolved once however often it is clicked, and reopening removes it', () => {

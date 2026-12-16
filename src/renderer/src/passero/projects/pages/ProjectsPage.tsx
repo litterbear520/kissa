@@ -55,14 +55,14 @@ function Guide(): React.JSX.Element {
     ],
     [
       Server,
-      t('passero.projectPages.guidePoint3', 'Close your computer and Workers keep running on the remote host')
+      t(
+        'passero.projectPages.guidePoint3',
+        'Close your computer and Workers keep running on the remote host'
+      )
     ],
     [
       Laptop,
-      t(
-        'passero.projectPages.guidePoint4',
-        'Workers can also run on your computer when needed'
-      )
+      t('passero.projectPages.guidePoint4', 'Workers can also run on your computer when needed')
     ],
     [
       Layers,
