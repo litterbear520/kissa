@@ -2,7 +2,6 @@
 // home drivers: five repos, the Router's and two Leads' terminals, the Workers' workspaces and the page store.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { WORKERS } from './home-workers'
 import { LEAD1, LEAD2, ROUTER, stubDir, work, workerStub } from './home-stubs'

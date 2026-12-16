@@ -60,7 +60,11 @@ test('home tour', async ({ orcaPage: page, electronApp }) => {
   await click(page, '连接器')
   await click(page, '文件')
   await click(page, '开发日报')
-  await click(page, '事项')
+  const items = page.getByRole('tab', { name: /^事项/ }).first()
+  await items.hover()
+  await pause(page, 500)
+  await items.click()
+  await pause(page)
 
   await click(page, 'cst-ros 语音评估')
   await click(page, '选评估用哪个数据集', panel)
