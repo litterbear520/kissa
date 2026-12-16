@@ -7,7 +7,8 @@ out=$(mkdir -p "$1" && cd "$1" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$here/../.."
 start=$(date +%s)
-export TMPDIR=${TMPDIR:-/tmp/hrp-checks-tmp/}
+# A private temp root: the e2e harness pins folder names under os.tmpdir(), so a shared one collides with other runs.
+export TMPDIR=${SCORE_TMPDIR:-/tmp/hrp-checks-tmp/}
 mkdir -p "$TMPDIR"
 if [ "${SKIP_BUILD:-}" != 1 ]; then
   bash "$here/build-app.sh" > "$out/build.log" 2>&1 || { echo "build failed, see $out/build.log"; exit 2; }
