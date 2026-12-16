@@ -132,3 +132,10 @@ export const HIST: Hist[] = [
     model: 'gpt-6.3-codex'
   }
 ]
+
+let uuids = 0
+/** Ids in the seeded history count up, so session ids and log lines are the same in every run. */
+export function fixedUuid(): string {
+  uuids += 1
+  return `00000000-0000-4000-8000-${uuids.toString(16).padStart(12, '0')}`
+}

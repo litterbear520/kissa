@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { steadyApp, test } from './fixture'
 import { createRestartSession } from '../../../tests/e2e/desktop/electron-fixtures/orca-restart'
 import {
   ensureTerminalVisible,
@@ -355,6 +355,7 @@ test('item3 plus menu in the owner window', async (// oxlint-disable-next-line n
   const repoPath = createSeededTestRepo({ publishPath: false })
   const session = createRestartSession(testInfo, {})
   const { app, page: main } = await session.launch()
+  await steadyApp(app)
   try {
     await waitForSessionReady(main)
     await dismissSetupScriptPrompts(main)

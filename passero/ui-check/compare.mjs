@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Compares the baseline and ref shots of one UI check run and writes the run's results:
 //   <out>/summary/summary.json, <out>/sheets/sheet-<n>.png (baseline | ref | difference, 3 rows each),
-//   <out>/report/index.html with every changed, small, new and gone shot.
+//   <out>/report/index.html with every changed, new and gone shot.
 // Usage: node passero/ui-check/compare.mjs --baseline <dir> --ref <dir> --out <dir> [--goldens <playwright json>]
 //   [--ref-sha <sha>] [--baseline-sha <sha>] [--baseline-tag <tag>] [--run <url>]
 // <dir>/<key>/ holds a driver's PNGs plus driver.json and results.json from shoot.sh.
@@ -13,9 +13,10 @@ import { PNG } from 'pngjs'
 // YIQ color difference per pixel, the measure pixelmatch uses; 0.1 is pixelmatch's default threshold.
 const THRESHOLD = 0.1
 const MAX_DELTA = 35215 * THRESHOLD * THRESHOLD
-// Share of differing pixels: below SAME is noise, below SMALL a small change, the rest changed.
-export const SAME = 0.0003
-export const SMALL = 0.01
+// Two runs of one commit on one runner give identical pixels once the drivers pin what varies, so a shot with
+// more differing pixels than SAME (about 26 at 1440x900, room for a glyph's antialiasing) is changed. A one-word
+// label change covers about 0.05% of the window, below the 1% that earlier by-hand comparisons called changed.
+export const SAME = 0.00002
 const SHEET_ROWS = 3
 const SHEET_WIDTH = 560
 const GAP = 8
@@ -65,7 +66,7 @@ export function diffImages(a, b) {
 }
 
 export function statusOf(ratio) {
-  return ratio < SAME ? 'same' : ratio < SMALL ? 'small' : 'changed'
+  return ratio < SAME ? 'same' : 'changed'
 }
 
 const readPng = (file) => PNG.sync.read(fs.readFileSync(file))
@@ -215,7 +216,7 @@ function writeReport(dir, rows) {
     .join('\n')
   const html = `<!doctype html><meta charset="utf-8"><title>Passero UI check</title>
 <style>body{font:14px system-ui;margin:16px}table{border-collapse:collapse;width:100%}th{text-align:left;padding:12px 4px 4px}td{width:33%;padding:2px;vertical-align:top}img{width:100%;border:1px solid #ccc}</style>
-<p>Columns: baseline, ref, difference (red). Rows: changed, small, new, gone.</p>
+<p>Columns: baseline, ref, difference (red). Rows: changed, new, gone.</p>
 <table>${body}</table>\n`
   fs.writeFileSync(path.join(dir, 'index.html'), html)
 }
@@ -302,7 +303,7 @@ function main() {
       group.map((r) => r.images)
     )
   }
-  const order = ['changed', 'small', 'new', 'gone']
+  const order = ['changed', 'new', 'gone']
   writeReport(
     path.join(out, 'report'),
     rows
@@ -314,10 +315,7 @@ function main() {
   )
 
   const counts = Object.fromEntries(
-    ['same', 'small', 'changed', 'new', 'gone'].map((s) => [
-      s,
-      rows.filter((r) => r.status === s).length
-    ])
+    ['same', 'changed', 'new', 'gone'].map((s) => [s, rows.filter((r) => r.status === s).length])
   )
   const pick = (r, ...fields) =>
     Object.fromEntries(fields.filter((f) => r[f] !== undefined).map((f) => [f, r[f]]))

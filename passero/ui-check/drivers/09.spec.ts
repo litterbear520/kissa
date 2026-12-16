@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree,
@@ -21,7 +21,18 @@ import { findPageByWindowKey } from '../../../tests/e2e/golden-journeys/multi-wi
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'ui-shots-09')
 const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
 
+// Usage chips show only for agents found on PATH; these stand in for claude and codex, which CI does not have.
+const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shots-09-bin-'))
+for (const name of ['claude', 'codex']) {
+  fs.writeFileSync(
+    path.join(stubDir, name),
+    '#!/bin/sh\n[ "$1" = --version ] && echo 1.0.0 && exit 0\nsleep 600\n',
+    { mode: 0o755 }
+  )
+}
+
 test.use({
+  launchEnv: { PATH: [stubDir, process.env.PATH ?? ''].join(path.delimiter) },
   orcaAppExtraArgs: ['--force-color-profile=srgb'],
   screenshot: 'off',
   trace: 'off'

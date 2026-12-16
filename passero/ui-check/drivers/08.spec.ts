@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree,

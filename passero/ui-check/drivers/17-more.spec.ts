@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { steadyApp, test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -361,6 +361,7 @@ test('item6 paired desktop client', async ({ orcaPage: desktop, electronApp }, t
   })
   const offer = await createRuntimeDesktopPairingOffer(desktop)
   const client = await launchPairedElectronClient(offer, testInfo, 'Test host')
+  await steadyApp(client.app)
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui17-item6d-'))
   const ran = (f: string): number =>
     fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).length : 0

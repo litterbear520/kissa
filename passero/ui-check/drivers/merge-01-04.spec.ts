@@ -2,12 +2,11 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { randomUUID } from 'node:crypto'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { test } from './fixture'
 import { waitForActiveWorktree } from '../../../tests/e2e/desktop/renderer-probes/store'
-import { HIST, type Hist } from './history-fixture'
+import { fixedUuid, HIST, type Hist } from './history-fixture'
 import { capture } from './capture'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shotsmerge')
@@ -32,7 +31,7 @@ const jsonl = (records: unknown[]): string =>
   `${records.map((r) => JSON.stringify(r)).join('\n')}\n`
 
 function writeClaude(home: string, h: Hist, cwd: string, at: number): void {
-  const id = randomUUID()
+  const id = fixedUuid()
   const dir = path.join(home, '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'))
   fs.mkdirSync(dir, { recursive: true })
   const records: unknown[] = []
@@ -43,7 +42,7 @@ function writeClaude(home: string, h: Hist, cwd: string, at: number): void {
     records.push({
       type: 'user',
       sessionId: id,
-      uuid: randomUUID(),
+      uuid: fixedUuid(),
       timestamp: ts,
       cwd,
       gitBranch: 'main',
@@ -52,7 +51,7 @@ function writeClaude(home: string, h: Hist, cwd: string, at: number): void {
     records.push({
       type: 'assistant',
       sessionId: id,
-      uuid: randomUUID(),
+      uuid: fixedUuid(),
       timestamp: ts,
       cwd,
       message: {
@@ -90,7 +89,7 @@ function writeClaude(home: string, h: Hist, cwd: string, at: number): void {
 
 function writeCodex(home: string, h: Hist, cwd: string, at: number): void {
   const d = new Date(at)
-  const id = randomUUID()
+  const id = fixedUuid()
   const dir = path.join(
     home,
     '.codex',

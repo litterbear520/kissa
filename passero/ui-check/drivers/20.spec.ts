@@ -18,6 +18,7 @@ import { installClaudeStubForGolden } from '../../../tests/e2e/golden-journeys/m
 import { claimNewWindow } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-steps'
 import { findPageByWindowKey } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-assertions'
 import { capture } from './capture'
+import { steadyApp } from './fixture'
 import type { ActiveRightSidebarTab } from '../../../src/shared/ui-chrome/ui-chrome-types'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'ui-shots-20')
@@ -166,6 +167,7 @@ test('ui 20 reset puts plugin tabs back under the more menu, also after a restar
   let app: Awaited<ReturnType<typeof session.launch>>['app'] | undefined
   try {
     const first = await session.launch()
+    await steadyApp(first.app)
     app = first.app
     const p = first.page
     await sizeWindow(app)
@@ -358,6 +360,7 @@ test('ui 20 reset puts plugin tabs back under the more menu, also after a restar
     app = undefined
 
     const second = await session.launch()
+    await steadyApp(second.app)
     app = second.app
     const q = second.page
     await sizeWindow(app)

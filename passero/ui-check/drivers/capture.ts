@@ -27,6 +27,7 @@ declare global {
   var __uiCheckRefuse: boolean | undefined
   var __uiCheckRefused: number | undefined
   var __uiCheckPatched: boolean | undefined
+  var __uiCheckRenamed: [Text, string][] | undefined
 }
 
 /** The optional fields the drivers read from an outgoing runtime request. */
@@ -52,12 +53,37 @@ export async function capture(page: Page, options: ScreenshotOptions): Promise<B
       }
     }, STAR_PROMPT.source)
     .catch(() => {})
+  await page.evaluate(steadyText).catch(() => {})
   // The prompt cache countdown ticks every second; its digits are fixed-width, so the mask box stays put.
-  const countdown = page.locator('.tabular-nums:has(> svg.lucide-timer) > span')
-  return page.screenshot({
-    animations: 'disabled',
-    caret: 'hide',
-    ...options,
-    mask: [...(options.mask ?? []), countdown]
-  })
+  const mask = [
+    ...(options.mask ?? []),
+    page.locator('.tabular-nums:has(> svg.lucide-timer) > span')
+  ]
+  try {
+    return await page.screenshot({ animations: 'disabled', caret: 'hide', ...options, mask })
+  } finally {
+    await page
+      .evaluate(() => {
+        for (const [node, text] of globalThis.__uiCheckRenamed ?? []) {
+          node.nodeValue = text
+        }
+        globalThis.__uiCheckRenamed = undefined
+      })
+      .catch(() => {})
+  }
+}
+
+// For the shot only, the page's text shows clock times (message times, HH:MM) as 12:00.
+function steadyText(): void {
+  const renamed: [Text, string][] = []
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.nodeValue ?? ''
+    const next = text.replace(/(?<![\d:])\d{1,2}:\d{2}(?::\d{2})?(?![\d:])/g, '12:00')
+    if (next !== text && node instanceof Text) {
+      renamed.push([node, text])
+      node.nodeValue = next
+    }
+  }
+  globalThis.__uiCheckRenamed = renamed
 }

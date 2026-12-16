@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, type ElectronApplication, type Page } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { steadyApp, test } from './fixture'
 import { createRestartSession } from '../../../tests/e2e/desktop/electron-fixtures/orca-restart'
 import { waitForSessionReady } from '../../../tests/e2e/desktop/renderer-probes/store'
 import { createSeededTestRepo } from '../../../tests/e2e/workspaces/repository-fixtures/seeded-test-repo'
@@ -94,6 +94,7 @@ test('ui13 verify and shots', async (// oxlint-disable-next-line no-empty-patter
     PATH: [stubDir, process.env.PATH ?? ''].join(path.delimiter)
   })
   const { app, page: main } = await session.launch()
+  await steadyApp(app)
   try {
     await waitForSessionReady(main)
     await dismissSetupScriptPrompts(main)

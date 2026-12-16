@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -165,6 +165,8 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
       name,
       path.join(parent, name)
     ])
+    // Creation times a second apart keep the sidebar's order of the three the same in every run.
+    await desktop.waitForTimeout(1100)
   }
   await desktop.evaluate(async () => window.__store!.getState().fetchAllWorktrees())
   await desktop.waitForTimeout(1500)

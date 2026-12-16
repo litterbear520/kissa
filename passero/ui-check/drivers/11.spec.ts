@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -145,6 +145,12 @@ test('ui shots 11', async ({ orcaPage: page, electronApp }) => {
     } catch (error) {
       note(`home chat no reply: ${bot.home} ${String(error).slice(0, 120)}`)
     }
+  }
+  // A reply can land after the loop moved on and leave that bot unread; one more visit each settles it.
+  await page.waitForTimeout(3000)
+  for (const bot of bots.toReversed()) {
+    await page.evaluate((key) => window.__store!.getState().setActiveWorktree(key), bot.home)
+    await page.waitForTimeout(1500)
   }
   const later = page.getByRole('button', { name: /^(稍后|Later)$/ })
   if (await later.count()) {

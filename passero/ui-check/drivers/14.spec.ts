@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test as plainTest } from '@stablyai/playwright-test'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { steadyApp, test } from './fixture'
 import { createRestartSession } from '../../../tests/e2e/desktop/electron-fixtures/orca-restart'
 import {
   waitForActiveWorktree,
@@ -329,6 +329,7 @@ plainTest('ui14 order survives restart', async ({}, testInfo) => {
   let app: ElectronApplication | undefined
   try {
     const first = await session.launch()
+    await steadyApp(first.app)
     app = first.app
     await waitForSessionReady(first.page)
     await first.page.evaluate(async () =>
@@ -348,6 +349,7 @@ plainTest('ui14 order survives restart', async ({}, testInfo) => {
     app = undefined
 
     const second = await session.launch()
+    await steadyApp(second.app)
     app = second.app
     await waitForSessionReady(second.page)
     await openBotPage(second.page, bot.home)
@@ -364,6 +366,7 @@ plainTest('ui14 order survives restart', async ({}, testInfo) => {
     app = undefined
 
     const third = await session.launch()
+    await steadyApp(third.app)
     app = third.app
     await waitForSessionReady(third.page)
     await openBotPage(third.page, bot.home)

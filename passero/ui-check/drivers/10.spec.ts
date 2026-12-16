@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { steadyApp, test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree,
@@ -438,6 +438,7 @@ test('ui shots 10 restart', async ({}, testInfo) => {
   const repoPath = fs.readFileSync(TEST_REPO_PATH_FILE, 'utf-8').trim()
   const session = createRestartSession(testInfo)
   let first = await session.launch()
+  await steadyApp(first.app)
   try {
     await sizeWindow(first.app)
     await attachRepoAndOpenTerminal(first.page, repoPath)
@@ -459,6 +460,7 @@ test('ui shots 10 restart', async ({}, testInfo) => {
     note(`restart, before close: ${await state(first.page)}`)
     await session.close(first.app)
     first = await session.launch()
+    await steadyApp(first.app)
     await sizeWindow(first.app)
     await waitForSessionReady(first.page)
     await first.page.waitForTimeout(4000)
@@ -478,6 +480,7 @@ test('ui shots 10 restart', async ({}, testInfo) => {
     note(`restart 2, before close: ${await state(first.page)}`)
     await session.close(first.app)
     first = await session.launch()
+    await steadyApp(first.app)
     await sizeWindow(first.app)
     await waitForSessionReady(first.page)
     await first.page.waitForTimeout(4000)

@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { steadyApp, test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -408,6 +408,7 @@ test('ui shots 16', async ({ orcaPage: desktop, electronApp }, testInfo) => {
   // E. A second desktop paired to this one as its server.
   const offer = await createRuntimeDesktopPairingOffer(desktop)
   const client = await launchPairedElectronClient(offer, testInfo, 'Test host')
+  await steadyApp(client.app)
   try {
     const cp = client.page
     await client.app.evaluate(({ BrowserWindow }) => {

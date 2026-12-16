@@ -2,12 +2,11 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { randomUUID } from 'node:crypto'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { test } from './fixture'
 import { waitForActiveWorktree } from '../../../tests/e2e/desktop/renderer-probes/store'
-import { HIST, type Hist } from './history-fixture'
+import { fixedUuid, HIST, type Hist } from './history-fixture'
 import { capture } from './capture'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots03')
@@ -35,7 +34,7 @@ const jsonl = (records: unknown[]): string =>
   `${records.map((r) => JSON.stringify(r)).join('\n')}\n`
 
 function writeClaude(home: string, h: Hist, cwd: string, at: number): void {
-  const id = randomUUID()
+  const id = fixedUuid()
   const dir = path.join(home, '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'))
   fs.mkdirSync(dir, { recursive: true })
   const records: unknown[] = []
@@ -46,7 +45,7 @@ function writeClaude(home: string, h: Hist, cwd: string, at: number): void {
     records.push({
       type: 'user',
       sessionId: id,
-      uuid: randomUUID(),
+      uuid: fixedUuid(),
       timestamp: ts,
       cwd,
       gitBranch: 'main',
@@ -55,7 +54,7 @@ function writeClaude(home: string, h: Hist, cwd: string, at: number): void {
     records.push({
       type: 'assistant',
       sessionId: id,
-      uuid: randomUUID(),
+      uuid: fixedUuid(),
       timestamp: ts,
       cwd,
       message: {
@@ -93,7 +92,7 @@ function writeClaude(home: string, h: Hist, cwd: string, at: number): void {
 
 function writeCodex(home: string, h: Hist, cwd: string, at: number): void {
   const d = new Date(at)
-  const id = randomUUID()
+  const id = fixedUuid()
   const dir = path.join(
     home,
     '.codex',
@@ -381,7 +380,12 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   await expect
     .poll(() => page.evaluate(() => window.__store!.getState().activeView), { timeout: 15_000 })
     .toBe('terminal')
-  await shot(page, 'open-log')
+  // The log's lines carry the seeding time; the shot is about where the log opens, so they are masked.
+  await page.waitForTimeout(800)
+  await capture(page, {
+    path: path.join(SHOT_DIR, `${PREFIX}-open-log.png`),
+    mask: [page.locator('.monaco-editor .view-lines')]
+  })
 
   // A sub-agent's View Log inside the details shows the workspace with the log.
   await sidebar.getByRole('button', { name: /^(查看全部|View all)$/ }).click()

@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { test } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { steadyApp, test } from './fixture'
 import { expect } from '@stablyai/playwright-test'
 import {
   ensureTerminalVisible,
@@ -285,6 +285,7 @@ test('ui 07 restart keeps pins and the open state', async (// oxlint-disable-nex
     p.evaluate(() => window.__store!.getState().rightSidebarOpen)
   const boot = async (): Promise<Page> => {
     const l = await session.launch()
+    await steadyApp(l.app)
     app = l.app
     await waitForSessionReady(l.page)
     await waitForActiveWorktree(l.page).catch(() => {})
@@ -297,6 +298,7 @@ test('ui 07 restart keeps pins and the open state', async (// oxlint-disable-nex
   }
   try {
     const first = await session.launch()
+    await steadyApp(first.app)
     app = first.app
     let p = first.page
     await waitForSessionReady(p)
