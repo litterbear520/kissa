@@ -15,8 +15,8 @@ export function useLinkedWorkItem(tabId: string, paneKey: string): LinkedWorkIte
       if (session.paneKey === paneKey) {
         return s.items[id]
       }
-      if (!session.paneKey) {
-        inTab ??= s.items[id]
+      if (!session.paneKey && !inTab) {
+        inTab = s.items[id]
       }
     }
     return inTab
