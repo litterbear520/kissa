@@ -54,6 +54,8 @@ type HomeState = {
   closedGroups: ItemStatus[]
   selected: string[]
   showArchived: boolean
+  // The Home repo's folder on its host; its Router and Lead workspaces are drawn as the Router and Projects rows.
+  homePath: string | null
   dialog: HomeDialog | null
   // The "等你决定" strips above an input that are folded, by page (OwnerKey) or `worker:<id>`.
   closedDocks: string[]
@@ -72,6 +74,7 @@ export const useHomeStore = create<HomeState>()(() => ({
   closedGroups: ['done'],
   selected: [],
   showArchived: false,
+  homePath: null,
   dialog: null,
   closedDocks: ['router']
 }))

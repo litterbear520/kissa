@@ -1,5 +1,6 @@
 // One record and one write queue, so concurrent saves of state.json land in call order.
 import type { SessionRef } from '../model'
+import { useHomeStore } from '../store'
 import { joinPath, makeDir, writeText } from './home-fs'
 import { EMPTY_RECORD, serializeHomeRecord, type HomeRecord, type LeadRecord } from './home-record'
 
@@ -15,6 +16,7 @@ export const currentRecord = (): HomeRecord => record
 export function openHomeRecord(path: string, read: HomeRecord): void {
   homePath = path
   record = read
+  useHomeStore.setState({ homePath: path })
 }
 
 export function savedHomePath(): string | null {

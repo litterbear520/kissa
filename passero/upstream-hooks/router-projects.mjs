@@ -42,5 +42,17 @@ export const HOOKS = [
     why: "On a Router or Project page an open Worker's bar (status, title, host, open externally) sits above its pane, and the questions waiting on the user sit under the conversation, the way the prototype docks them above the input. The pane's body shrinks between them, so no line of the terminal or chat is covered.",
     onConflict:
       "Keep upstream's version, then render the top one right after <BotPageTabs .../> (before TabGroupBodyDroppable) and the bottom one right after the group body's closing </div>, as the root's last child."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/worktree-list/listing/use-window-list-model.ts',
+    contains: [
+      "import { useWithoutHomeFolders } from '@/passero/projects/home-folders'",
+      'const homeless = useWithoutHomeFolders(folderWorkspaces, args.projectGroups)',
+      'folderWorkspaces: homeless.folderWorkspaces,',
+      'projectGroups: homeless.projectGroups'
+    ],
+    why: "The Home repo's group holds the Router's and each Lead's folder workspace, which the sidebar already shows as the Router and Projects rows; the 仓库 list leaves that group out. The Home repo itself stays listed as a repo.",
+    onConflict:
+      "Keep upstream's version, then pass the folder workspaces and project groups through useWithoutHomeFolders(folderWorkspaces, args.projectGroups) before scopeFolderWorkspacesForProjectWindow, and use the result's two lists there."
   }
 ]

@@ -15,6 +15,7 @@ import { useSidebarHostVisibleScope } from './use-host-visible-scope'
 import { useSidebarSectionRows } from './use-section-rows'
 import { useSidebarWorktreeSortOrder } from './use-sort-order'
 import { useOrderHeldWhileEngaged } from './use-order-hold'
+import { useWithoutHomeFolders } from '@/passero/projects/home-folders'
 import { useVisibleSidebarWorktrees } from './use-visible-worktrees'
 
 export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarListModel {
@@ -96,14 +97,15 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     () => (projectWindowScope ? filterReposForProjectWindow(repos, projectWindowScope) : repos),
     [projectWindowScope, repos]
   )
+  const homeless = useWithoutHomeFolders(folderWorkspaces, args.projectGroups)
   const { scopedFolderWorkspaces, scopedProjectGroups } = useMemo(
     () =>
       scopeFolderWorkspacesForProjectWindow({
         scope: projectWindowScope,
-        folderWorkspaces,
-        projectGroups: args.projectGroups
+        folderWorkspaces: homeless.folderWorkspaces,
+        projectGroups: homeless.projectGroups
       }),
-    [folderWorkspaces, args.projectGroups, projectWindowScope]
+    [homeless, projectWindowScope]
   )
   const visibleScope = useSidebarHostVisibleScope({
     filterState: effectiveFilterState,
