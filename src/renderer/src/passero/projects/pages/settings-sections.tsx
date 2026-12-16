@@ -100,8 +100,8 @@ export function RouterMemory({ router }: { router: RouterConfig }): React.JSX.El
       {facts && (
         <SettingRow label={t('passero.projectPages.memoryFile', 'MEMORY.md')}>
           <span data-hp-dim="">
-            {t('passero.projectPages.memoryFiles', '{{count}} files', { count: facts.memoryFiles })} ·{' '}
-            {formatKb(facts.memoryBytes)}
+            {t('passero.projectPages.memoryFiles', '{{count}} files', { count: facts.memoryFiles })}{' '}
+            · {formatKb(facts.memoryBytes)}
           </span>
           <Button type="button" variant="outline" size="xs">
             <ExternalLink />
@@ -121,7 +121,9 @@ export function RouterMemory({ router }: { router: RouterConfig }): React.JSX.El
         <SettingRow label={t('passero.projectPages.lastTidy', 'Last tidy')}>
           <span data-hp-dim="">
             {tidyTime(facts.lastTidy.at, t, locale)} ·{' '}
-            {t('passero.projectPages.netSaved', '{{size}} smaller', { size: formatKb(facts.lastTidy.savedBytes) })}
+            {t('passero.projectPages.netSaved', '{{size}} smaller', {
+              size: formatKb(facts.lastTidy.savedBytes)
+            })}
           </span>
           <Button type="button" variant="outline" size="xs">
             <Undo2 />

@@ -18,7 +18,7 @@ import { AgentMark, agentName } from './agents'
 import { SettingBlock, SettingRow, SwitchRow } from './settings-controls'
 import { useSettingsStore, type WorkPlace } from './settings-state'
 
-function PlaceIcon({ host }: { place: WorkPlace }): React.JSX.Element {
+function PlaceIcon({ place }: { place: WorkPlace }): React.JSX.Element {
   return place.laptop ? <Laptop size={14} /> : <Server size={14} />
 }
 
@@ -230,7 +230,10 @@ export function AdvancedSection({ owner }: { owner: OwnerKey }): React.JSX.Eleme
       <SwitchRow
         owner={owner}
         name="explainOptions"
-        label={t('passero.projectPages.explainOptions', 'Explain each option when you need to decide')}
+        label={t(
+          'passero.projectPages.explainOptions',
+          'Explain each option when you need to decide'
+        )}
       />
     </>
   )

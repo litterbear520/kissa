@@ -35647,7 +35647,7 @@
       "guideTitle": "A Project is one thing to go deep on",
       "initialGoal": "Initial goal",
       "instructions": "Instructions",
-      "instructionsCount": "AGENTS.md · {{count}} / {{max}}",
+      "instructionsCount": "AGENTS.md · {{used}} / {{max}}",
       "lastTidy": "Last tidy",
       "lead": "Lead",
       "memory": "Memory",

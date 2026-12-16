@@ -33,8 +33,8 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
         label={t('passero.projectPages.instructions', 'Instructions')}
         aside={
           <span data-hp="cnt">
-            {t('passero.projectPages.instructionsCount', 'AGENTS.md · {{count}} / {{max}}', {
-              count: count.format(project.instructions.length),
+            {t('passero.projectPages.instructionsCount', 'AGENTS.md · {{used}} / {{max}}', {
+              used: count.format(project.instructions.length),
               max: count.format(INSTRUCTIONS_MAX)
             })}
           </span>
@@ -59,7 +59,10 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
       <SwitchRow
         owner={`project:${project.id}`}
         name="resumeAfterLimit"
-        label={t('passero.projectPages.resumeAfterLimit', 'Continue automatically after the usage limit resets')}
+        label={t(
+          'passero.projectPages.resumeAfterLimit',
+          'Continue automatically after the usage limit resets'
+        )}
       />
       <SettingRow label={t('passero.projectPages.archiveProject', 'Archive Project')}>
         <Button
@@ -96,7 +99,9 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
           }}
         >
           <Trash2 />
-          {confirmDelete ? t('passero.projectPages.confirmDelete', 'Delete for good') : t('passero.projectPages.delete', 'Delete')}
+          {confirmDelete
+            ? t('passero.projectPages.confirmDelete', 'Delete for good')
+            : t('passero.projectPages.delete', 'Delete')}
         </Button>
       </SettingRow>
     </>

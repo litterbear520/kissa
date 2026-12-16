@@ -87,7 +87,9 @@ export function HomeSettingsDialog({
   const title =
     projectId === null
       ? t('passero.projectPages.routerSettings', 'Router settings')
-      : t('passero.projectPages.projectSettings', '{{name}} · Settings', { name: projectName ?? '' })
+      : t('passero.projectPages.projectSettings', '{{name}} · Settings', {
+          name: projectName ?? ''
+        })
   return (
     <HomeDialogShell title={title} wide>
       <div data-hp="set">

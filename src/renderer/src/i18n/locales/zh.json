@@ -35636,7 +35636,7 @@
       "guideTitle": "Project 是一件要深入做的事",
       "initialGoal": "初始目标",
       "instructions": "说明",
-      "instructionsCount": "AGENTS.md · {{count}} / {{max}}",
+      "instructionsCount": "AGENTS.md · {{used}} / {{max}}",
       "lastTidy": "上次整理",
       "lead": "Lead",
       "memory": "记忆",
