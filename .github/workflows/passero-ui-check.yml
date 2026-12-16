@@ -97,14 +97,14 @@ jobs:
       TZ: ${{ needs.plan.outputs.tz }}
       KEYS: ${{ matrix.keys }}
     steps:
+      # The drivers come from this workflow's commit: main in the daily run, so ref's own drivers.
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.plan.outputs.ref }}
           fetch-depth: 0
           filter: blob:none
 
-      - name: Keep ref's drivers for both passes
-        run: |
+      - name: Keep the drivers for both passes
+        run: &keep |
           mkdir -p "$RUNNER_TEMP/ui-check"
           cp -R passero/ui-check "$RUNNER_TEMP/ui-check/"
           cp .github/scripts/e2e-with-window-manager.sh "$RUNNER_TEMP/ui-check/"
@@ -173,7 +173,16 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.plan.outputs.ref }}
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Keep the build script
+        run: *keep
+
+      - name: Check out ref
+        env:
+          SHA: ${{ needs.plan.outputs.ref }}
+        run: *switch
 
       - name: Install headless UI tools
         run: |
@@ -193,7 +202,7 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: e2e-results/goldens.json
         run: |
-          xvfb-run --auto-servernum bash .github/scripts/e2e-with-window-manager.sh env SKIP_BUILD=1 \
+          xvfb-run --auto-servernum bash "$RUNNER_TEMP/ui-check/e2e-with-window-manager.sh" env SKIP_BUILD=1 \
             ORCA_E2E_FORWARD_APP_LOGS=1 ORCA_E2E_WEB_CLIENT=1 npx playwright test tests/e2e/golden-journeys/ \
             --config tests/playwright.config.ts --project=electron-headless --workers=1 --reporter=list,json
 
@@ -218,8 +227,6 @@ jobs:
       statuses: write
     steps:
       - uses: actions/checkout@v6
-        with:
-          ref: ${{ needs.plan.outputs.ref }}
 
       - uses: ./.github/actions/install-node-dependencies
 
