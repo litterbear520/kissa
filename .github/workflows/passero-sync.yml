@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '23 23 * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Merge and test the ref this run starts from, even when upstream is already merged, but push and start nothing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,10 +36,10 @@ jobs:
           fi
 
       # GITHUB_TOKEN cannot push a merge that changes files under .github/workflows; the token can.
-      - name: Check out main
+      - name: Check out main, or the dry run's commit
         uses: actions/checkout@v6
         with:
-          ref: main
+          ref: ${{ inputs.dry_run && github.sha || 'main' }}
           fetch-depth: 0
           filter: blob:none
           token: ${{ secrets.KISSA_SYNC_TOKEN }}
@@ -54,20 +59,29 @@ jobs:
           node passero/scripts/merge-point.mjs
 
       - name: Check that Passero's hook points survived the merge
-        if: steps.merge.outputs.state == 'merged'
+        if: steps.merge.outputs.state == 'merged' || inputs.dry_run
         run: node passero/rebrand/rebrand.mjs check
 
+      - uses: ./.github/actions/install-node-dependencies
+        if: steps.merge.outputs.state == 'merged' || inputs.dry_run
+        with:
+          native-runtime: node
+
       - name: Run Passero's own tests
-        if: steps.merge.outputs.state == 'merged'
-        run: node --test 'passero/**/*.test.mjs'
+        id: tests
+        if: steps.merge.outputs.state == 'merged' || inputs.dry_run
+        env:
+          ORCA_BACKGROUND_LAUNCH: '1'
+          VERSION: ${{ steps.merge.outputs.version }}
+        run: node passero/scripts/passero-tests.mjs --failure-title "PASSERO-SYNC-TESTS-FAILED v$VERSION"
 
       - name: Push main
         id: push
-        if: steps.merge.outputs.state == 'merged'
+        if: steps.merge.outputs.state == 'merged' && !inputs.dry_run
         run: git push origin HEAD:refs/heads/main
 
       - name: Start the Passero build
-        if: steps.merge.outputs.state == 'merged'
+        if: steps.merge.outputs.state == 'merged' && !inputs.dry_run
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLISH: ${{ vars.KISSA_SYNC_PUBLISHES == 'true' }}
@@ -78,9 +92,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           STATE: ${{ steps.merge.outputs.state }}
           SHA: ${{ steps.merge.outputs.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           bash passero/scripts/workflow-guard.sh disable
-          if [ "$STATE" = merged ]; then
+          if [ "$STATE" = merged ] && [ "$DRY_RUN" != true ]; then
             bash passero/scripts/workflow-guard.sh cancel-runs "$SHA"
           fi
 
@@ -102,8 +117,12 @@ jobs:
           VERSION: ${{ steps.merge.outputs.version }}
           MERGE_POINT: ${{ steps.merge.outputs.mergePoint }}
           SHA: ${{ steps.merge.outputs.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          TESTS: ${{ steps.tests.outcome }}
         run: |
-          if [ "$STATE" = merged ]; then
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: upstream Orca v$VERSION ($MERGE_POINT) is $STATE at $SHA, Passero's tests $TESTS. Nothing was pushed or started." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$STATE" = merged ]; then
             echo "Merged upstream Orca v$VERSION ($MERGE_POINT) as $SHA and started passero-release." >> "$GITHUB_STEP_SUMMARY"
           elif [ "$STATE" = up-to-date ]; then
             echo "Upstream Orca v$VERSION ($MERGE_POINT) is already merged. Nothing to do." >> "$GITHUB_STEP_SUMMARY"

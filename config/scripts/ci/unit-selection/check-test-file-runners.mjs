@@ -96,10 +96,13 @@ const NON_UNIT_TEST_RUNNERS = [
     mirrors: ['vitest run']
   })),
   {
-    name: 'Passero node tests (passero-sync)',
+    name: 'Passero tests (passero-sync)',
     include: ['passero/**/*.test.mjs'],
-    sources: ['.github/workflows/passero-sync.yml'],
-    mirrors: ["node --test 'passero/**/*.test.mjs'"]
+    sources: ['.github/workflows/passero-sync.yml', 'passero/scripts/passero-tests.mjs'],
+    mirrors: [
+      'node passero/scripts/passero-tests.mjs',
+      "const NODE_TESTS = 'passero/**/*.test.mjs'"
+    ]
   },
   {
     name: 'Passero tests (passero-release)',

@@ -2,14 +2,13 @@ export const HOOKS = [
   {
     file: 'config/scripts/ci/unit-selection/check-test-file-runners.mjs',
     contains: [
-      "name: 'Passero node tests (passero-sync)'",
-      "include: ['passero/**/*.test.mjs']",
-      "sources: ['.github/workflows/passero-sync.yml']",
-      `mirrors: ["node --test 'passero/**/*.test.mjs'"]`
+      "name: 'Passero tests (passero-sync)'",
+      "sources: ['.github/workflows/passero-sync.yml', 'passero/scripts/passero-tests.mjs']",
+      "'node passero/scripts/passero-tests.mjs',"
     ],
-    why: "Passero's own node tests run only in the daily upstream sync. Without this runner row, the test file runners check in pnpm check:changed fails on main for every passero/**/*.test.mjs.",
+    why: "The daily upstream sync runs Passero's tests through passero/scripts/passero-tests.mjs before it pushes main. This row makes the test file runners check in pnpm check:changed fail when the sync stops calling the script or the script stops collecting passero/**/*.test.mjs.",
     onConflict:
-      "Keep upstream's version, then add the 'Passero node tests (passero-sync)' row back as the last entry of NON_UNIT_TEST_RUNNERS. If passero-sync.yml changes its node --test command, change the mirrors text to match it."
+      "Keep upstream's version, then add the 'Passero tests (passero-sync)' row back as the first Passero entry of NON_UNIT_TEST_RUNNERS, before the 'Passero tests (passero-release)' row."
   },
   {
     file: 'tests/e2e/desktop/electron-fixtures/electron-launch-args.ts',

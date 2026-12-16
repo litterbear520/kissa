@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { join, matchesGlob } from 'node:path'
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, matchesGlob, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const NODE_TESTS = 'passero/**/*.test.mjs'
@@ -51,12 +52,49 @@ export function filesChangedSinceMergePoint(root) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean)
 }
 
-function run(root, args) {
-  console.log(`\n$ node ${args.join(' ')}`)
-  return spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' }).status === 0
+// node --test loads this module as a reporter: one line per failed test, naming its file.
+export default async function* failedTestFiles(source) {
+  for await (const { type, data } of source) {
+    if (type === 'test:fail' && data.file && !data.todo) {
+      yield `${data.file}\n`
+    }
+  }
 }
 
-async function main(root) {
+function readLines(path) {
+  return existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean) : []
+}
+
+function readVitestFailures(path) {
+  if (!existsSync(path)) {
+    return []
+  }
+  const { testResults = [] } = JSON.parse(readFileSync(path, 'utf8'))
+  return testResults.filter(({ status }) => status === 'failed').map(({ name }) => name)
+}
+
+// Returns the failed test files, or the command itself when it failed without naming a file.
+function run(root, args, readFailures) {
+  console.log(`\n$ node ${args.join(' ')}`)
+  if (spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' }).status === 0) {
+    return []
+  }
+  const files = [...new Set(readFailures().map((file) => relative(root, file)))].sort()
+  return files.length > 0 ? files : [`node ${args[0]}`]
+}
+
+function report(title, failures) {
+  const text = [title, '', ...failures.map((failure) => `- \`${failure}\``), ''].join('\n')
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, text)
+  }
+  console.log(`\n${text}`)
+  console.log(`::error::${title}: ${failures.join(', ')}`)
+}
+
+async function main(root, args) {
+  const titleAt = args.indexOf('--failure-title')
+  const title = titleAt === -1 ? 'Passero tests failed' : args[titleAt + 1]
   const { discoverUnitFiles } = await import(pathToFileURL(join(root, UNIT_FILES)).href)
   const unitFiles = new Set(discoverUnitFiles(root))
   const plan = planTests(filesChangedSinceMergePoint(root), (file) => unitFiles.has(file))
@@ -65,11 +103,50 @@ async function main(root) {
   for (const file of plan.unrun) {
     console.error(`::error file=${file}::No runner in passero-tests.mjs collects this test file`)
   }
-  const nodePassed = plan.node.length === 0 || run(root, ['--test', ...plan.node])
-  const vitestPassed = plan.vitest.length === 0 || run(root, [...VITEST, ...plan.vitest])
-  return nodePassed && vitestPassed && plan.unrun.length === 0 ? 0 : 1
+  const out = mkdtempSync(join(tmpdir(), 'passero-tests-'))
+  try {
+    const nodeFailed = join(out, 'node-failed.txt')
+    const vitestJson = join(out, 'vitest.json')
+    const failures = [
+      ...(plan.node.length === 0
+        ? []
+        : run(
+            root,
+            [
+              '--test',
+              '--test-reporter=spec',
+              '--test-reporter-destination=stdout',
+              `--test-reporter=${import.meta.url}`,
+              `--test-reporter-destination=${nodeFailed}`,
+              ...plan.node
+            ],
+            () => readLines(nodeFailed)
+          )),
+      ...(plan.vitest.length === 0
+        ? []
+        : run(
+            root,
+            [
+              ...VITEST,
+              '--reporter=default',
+              '--reporter=json',
+              `--outputFile.json=${vitestJson}`,
+              ...plan.vitest
+            ],
+            () => readVitestFailures(vitestJson)
+          )),
+      ...plan.unrun.map((file) => `${file} (no runner collects it)`)
+    ]
+    if (failures.length === 0) {
+      return 0
+    }
+    report(title, failures)
+    return 1
+  } finally {
+    rmSync(out, { recursive: true, force: true })
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exit(await main(process.cwd()))
+  process.exit(await main(process.cwd(), process.argv.slice(2)))
 }
