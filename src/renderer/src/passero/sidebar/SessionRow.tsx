@@ -27,6 +27,8 @@ import { cn } from '@/lib/class-names'
 import { formatAgentTypeLabel } from '../../../../shared/agent-status/presentation/agent-type-label'
 import { agentRowDisplayDotState } from '../../../../shared/agent-row-dot-state'
 import { getAgentRowPrimaryText } from '../../../../shared/agent-status/presentation/agent-row-primary-text'
+import { ItemStatusIcon, ProjectGlyph } from '@/passero/projects/glyphs'
+import { useLinkedWorkItem } from './linked-work-item'
 import './passero-sidebar.css'
 
 type Props = React.ComponentProps<typeof CompactAgentRow>
@@ -55,6 +57,7 @@ export const SessionRow = React.memo(function SessionRow({
   const secondary = getCompactAgentSecondary(agent, now, undefined, presentation, t)
   const model = showModel ? (agent.entry.model?.trim() ?? '') : ''
   const cacheTimer = usePromptCacheCountdownForPane(agent.paneKey, cacheTimerActive)
+  const linked = useLinkedWorkItem(agent.tab.id)
 
   const handleActivate = useCallback(
     (event?: React.MouseEvent) => {
@@ -115,7 +118,16 @@ export const SessionRow = React.memo(function SessionRow({
         </span>
       ) : null}
       {cacheTimer ? <CacheTimer startedAt={cacheTimer.startedAt} ttlMs={cacheTimer.ttlMs} /> : null}
-      <SessionState state={state} progress={presentation.progress} unread={isUnvisited} />
+      {linked?.project ? (
+        <span className="inline-flex shrink-0" title={linked.project.name}>
+          <ProjectGlyph glyph={linked.project.glyph} />
+        </span>
+      ) : null}
+      {linked ? (
+        <ItemStatusIcon status={linked.status} />
+      ) : (
+        <SessionState state={state} progress={presentation.progress} unread={isUnvisited} />
+      )}
     </div>
   )
 })

@@ -7,6 +7,8 @@ export type WorktreeCardDisplaySettings = {
   worktreeCardProjectName?: boolean
   /** Minimal (v2) worktree card layout (when experimentalNewWorktreeCardStyle is on). */
   experimentalWorktreeCardV2?: boolean
+  /** Passero: one-line workspace rows (the default); false once another Card style is picked. */
+  passeroWorktreeCardLine?: boolean
   /** Main-owned cohort flag: existing profiles keep the Card style switcher; new profiles stay on Minimal (v2). */
   worktreeCardStyleInSettings?: boolean
 }

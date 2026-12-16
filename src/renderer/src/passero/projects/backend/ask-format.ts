@@ -61,10 +61,12 @@ export function parseAsk(text: string, plainOptions: readonly string[]): Ask {
   return cardOf(question, prose.slice(1), [...plainOptions])
 }
 
-/** What goes back to the Worker: the picked option's name, or the user's own words. */
+export const SKIPPED_ANSWER = '用户跳过了这个问题：按你自己的判断继续，或换个问法再问。'
+
+/** What goes back to the Worker: the picked option's name, the user's own words, or that the user skipped it. */
 export function answerText(ask: Ask): string | null {
   if (ask.picked === 'own') {
-    return ask.ownAnswer?.trim() || null
+    return ask.ownAnswer?.trim() || SKIPPED_ANSWER
   }
   return ask.picked === null ? null : (ask.options[ask.picked]?.label ?? null)
 }

@@ -1,14 +1,13 @@
+import { useTranslate } from '@/i18n/use-translate'
 import React, { useMemo } from 'react'
 import { SquareTerminal, X } from 'lucide-react'
-import { useShallow } from 'zustand/react/shallow'
-import { useAppStore } from '@/store'
+import { useShallow } from '@/store/shallow'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
-import { cn } from '@/lib/class-names'
 import { projectKey, type OwnerKey, type SessionRef, type Surface } from './model'
 import { ItemStatusIcon, ProjectGlyph, RouterGlyph } from './glyphs'
 import { closePageTab, showPageTab } from './navigation'
 import { ownerOfRoute, useHomeStore } from './store'
-import type { AgentType } from '../../../../shared/agent-status/contracts/agent-status-types'
 
 type StripTab = {
   id: string
@@ -16,7 +15,7 @@ type StripTab = {
 }
 
 /** The tabs a Router or Project page draws on its workspaces' top strip: its own conversation, then each open Worker. */
-function usePageTabs(): { owner: OwnerKey | null; tabs: StripTab[] } {
+export function usePageTabs(): { owner: OwnerKey | null; tabs: StripTab[] } {
   const route = useHomeStore((s) => s.route)
   const router = useHomeStore((s) => s.router)
   const projects = useHomeStore((s) => s.projects)
@@ -94,6 +93,54 @@ function SurfaceIcon({
   )
 }
 
+/** The visible id (terminal and browser: entity id; others: tab id) of the tab this group shows, while its
+ *  workspace is the active one. */
+export function useActiveVisibleTab(worktreeId: string, groupId: string): string | null {
+  return useAppStoreFields(
+    ['activeWorktreeId', 'groupsByWorktree', 'unifiedTabsByWorktree'],
+    (s) => {
+      if (s.activeWorktreeId !== worktreeId) {
+        return null
+      }
+      const group = s.groupsByWorktree[worktreeId]?.find((g) => g.id === groupId)
+      const tab = group?.activeTabId
+        ? s.unifiedTabsByWorktree[worktreeId]?.find((t) => t.id === group.activeTabId)
+        : null
+      if (!tab) {
+        return null
+      }
+      return tab.contentType === 'terminal' || tab.contentType === 'browser' ? tab.entityId : tab.id
+    }
+  )
+}
+
+/** Which page tab this group is showing right now: the page's own conversation or one of its open Workers. */
+export function useShownPageTab(
+  worktreeId: string,
+  groupId: string
+): { owner: OwnerKey; tabId: string } | null {
+  const { owner, tabs } = usePageTabs()
+  const active = useActiveVisibleTab(worktreeId, groupId)
+  const preferred = useHomeStore((s) => (owner ? (s.activeTab[owner] ?? 'conv') : 'conv'))
+  if (!owner || active === null) {
+    return null
+  }
+  const matches = tabs.filter((t) => t.ref?.worktreeId === worktreeId && t.ref.tabId === active)
+  const hit = matches.find((t) => t.id === preferred) ?? matches[0]
+  return hit ? { owner, tabId: hit.id } : null
+}
+
+/** The page that draws on this group's strip: the Router or a Project, when this is the first group of a
+ *  workspace the page owns. */
+export function usePageOwnerHere(worktreeId: string, groupId: string): OwnerKey | null {
+  const { owner, tabs } = usePageTabs()
+  const firstGroup = useAppStoreKey(
+    'groupsByWorktree',
+    (groups) => groups[worktreeId]?.[0]?.id === groupId
+  )
+  return owner && firstGroup && tabs.some((t) => t.ref?.worktreeId === worktreeId) ? owner : null
+}
+
 /** Passero: the Router's or a Project's tabs, drawn first on the top strip of the workspaces the page owns. */
 export function HomeTabStrip({
   worktreeId,
@@ -102,21 +149,13 @@ export function HomeTabStrip({
   worktreeId: string
   groupId: string
 }): React.JSX.Element | null {
+  const tr = useTranslate()
   const { owner, tabs } = usePageTabs()
-  const firstGroup = useAppStore((s) => s.groupsByWorktree[worktreeId]?.[0]?.id === groupId)
-  const active = useAppStore((s) => {
-    if (s.activeWorktreeId !== worktreeId) {
-      return null
-    }
-    const group = s.groupsByWorktree[worktreeId]?.find((g) => g.id === groupId)
-    const tab = group?.activeTabId
-      ? s.unifiedTabsByWorktree[worktreeId]?.find((t) => t.id === group.activeTabId)
-      : null
-    if (!tab) {
-      return null
-    }
-    return tab.contentType === 'terminal' || tab.contentType === 'browser' ? tab.entityId : tab.id
-  })
+  const firstGroup = useAppStoreKey(
+    'groupsByWorktree',
+    (groups) => groups[worktreeId]?.[0]?.id === groupId
+  )
+  const active = useActiveVisibleTab(worktreeId, groupId)
   const head = useHomeStore(
     useShallow((s) => {
       if (!owner) {
@@ -148,7 +187,7 @@ export function HomeTabStrip({
             <button
               key="conv"
               type="button"
-              className={cn('passero-page-tab', on && 'is-on')}
+              data-hp-page-tab={on ? 'on' : ''}
               onClick={() => showPageTab(owner, 'conv')}
             >
               <SurfaceIcon surface={head.surface}>
@@ -168,7 +207,7 @@ export function HomeTabStrip({
             role="tab"
             tabIndex={0}
             aria-selected={on}
-            className={cn('passero-page-tab', on && 'is-on')}
+            data-hp-page-tab={on ? 'on' : ''}
             onClick={() => showPageTab(owner, t.id)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -180,15 +219,15 @@ export function HomeTabStrip({
               {item.kind === 'router-ask' ? (
                 <RouterGlyph size={13} />
               ) : (
-                <AgentTypeIcon agentType={item.agent as AgentType} size={13} />
+                <AgentTypeIcon agentType={item.agent} size={13} />
               )}
             </SurfaceIcon>
             <span className="truncate">{item.title}</span>
             <ItemStatusIcon status={item.status} size={12} />
             <button
               type="button"
-              className="passero-page-tab-x"
-              aria-label="Close"
+              data-hp-page-tab-x=""
+              aria-label={tr('passero.homePanel.closeTab', 'Close tab')}
               onClick={(e) => {
                 e.stopPropagation()
                 closePageTab(owner, t.id)

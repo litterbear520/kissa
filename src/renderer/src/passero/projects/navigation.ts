@@ -1,7 +1,6 @@
 import { useAppStore } from '@/store'
 import { revealTerminalPane } from '@/lib/workspace/activation/reveal-terminal-pane'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { projectKey, type OwnerKey, type SessionRef } from './model'
 import { homeActions, ownerOfRoute, useHomeStore, type HomeRoute } from './store'
 
@@ -13,7 +12,7 @@ let navigating = 0
 function reveal(ref: SessionRef): void {
   navigating++
   try {
-    const executionHostId = (ref.hostId ?? null) as ExecutionHostId | null
+    const executionHostId = ref.hostId
     if (ref.tabId) {
       revealTerminalPane({
         worktreeId: ref.worktreeId,
@@ -46,7 +45,15 @@ function revealTab(owner: OwnerKey, tabId: string): void {
 }
 
 export function goHome(route: HomeRoute): void {
+  const before = useHomeStore.getState().route
   homeActions.go(route)
+  // The page's panel is half of a Router or Project page; the Projects list is a page of its own.
+  const sidebar = useAppStore.getState()
+  if (route.kind === 'projects') {
+    sidebar.setRightSidebarOpen(false)
+  } else if (before === null || before.kind === 'projects') {
+    sidebar.setRightSidebarOpen(true)
+  }
   const owner = ownerOfRoute(route)
   if (owner) {
     revealTab(owner, useHomeStore.getState().activeTab[owner] ?? 'conv')

@@ -1,3 +1,5 @@
+import { useHomePanelShown } from '../projects/HomeRightSidebar'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useCallback } from 'react'
 import { create } from 'zustand'
 import { useAppStore } from '@/store'
@@ -153,15 +155,24 @@ export function useDetailsWorkspaceShown(): boolean {
   return workspace && bot === null && group === null
 }
 
-export function useDetailsShown(): boolean {
+/** The Details panel itself is open in the right sidebar. */
+export function useDetailsPanelOpen(): boolean {
   const workspaceShown = useDetailsWorkspaceShown()
   const sidebarOpen = useAppStore((s) => s.rightSidebarOpen)
   const open = useDetailsStore((s) => s.open)
   return workspaceShown && sidebarOpen && open
 }
 
+/** The right sidebar's Details slot is in use: by Details, or by a Router or Project page's own panel. */
+export function useDetailsShown(): boolean {
+  const details = useDetailsPanelOpen()
+  const sidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const home = useHomePanelShown()
+  return details || (sidebarOpen && home)
+}
+
 export function useRightSidebarToggleLeavingDetails(): () => void {
-  const shown = useDetailsShown()
+  const shown = useDetailsPanelOpen()
   return useCallback(() => {
     if (shown) {
       leaveDetails()

@@ -1,9 +1,10 @@
 // The data the Router/Projects prototype (super-agent docs/html/passero-home-1216) shows, so screenshots of the real
 // app and of the prototype show the same things. Only the UI check loads it.
-import type { ConversationEntry, Project, RouterConfig, WorkItem } from './model'
-import { useHomeStore } from './store'
+import type { ConversationEntry, Project, RouterConfig, WorkItem } from '../model'
+import { useHomeStore } from '../store'
 import { prototypeConversations } from './prototype-seed-conversations'
 import { prototypeItems } from './prototype-seed-items'
+import { loadPrototypeSettingsSeed } from './prototype-settings-seed'
 
 export function prototypeSeed(now = Date.now()): {
   router: RouterConfig
@@ -11,6 +12,7 @@ export function prototypeSeed(now = Date.now()): {
   items: WorkItem[]
   conversations: Record<string, ConversationEntry[]>
 } {
+  const ago = (minutes: number) => now - minutes * 60_000
   const p1: Project = {
     id: 'p1',
     name: 'cst-ros 语音评估',
@@ -23,16 +25,25 @@ export function prototypeSeed(now = Date.now()): {
     lead: { agent: 'claude', model: 'Opus 5.5', effort: 'medium', surface: 'chat' },
     leadSession: null,
     worker: { agent: 'claude', model: 'Opus 5.5', effort: 'high', surface: 'chat' },
-    automations: [{ icon: 'clock', name: '回归对照', schedule: '每周一 10:00', enabled: true }],
+    automations: [
+      {
+        icon: 'clock',
+        name: '回归对照',
+        schedule: '每周一 10:00',
+        enabled: true,
+        lastRun: ago(2 * 1440)
+      }
+    ],
     subscriptions: [
       { source: 'github', name: 'cst-ros 默认分支的 CI', enabled: true },
       { source: 'qq', name: '群里提到“语音”的消息', enabled: false }
     ],
     memory: ['板子一次只跑一件测试', 'AISHELL-3 要先转 16k', '首字延迟以第一个音频包为准'],
     files: [
-      { name: '评估报告-v1.md', kind: 'md' },
-      { name: '录音清单.csv', kind: 'csv' }
+      { name: '评估报告-v1.md', kind: 'md', updatedAt: ago(40) },
+      { name: '录音清单.csv', kind: 'csv', updatedAt: ago(180) }
     ],
+    mcpServers: ['context7'],
     pinned: true,
     archived: false,
     unread: false
@@ -49,7 +60,15 @@ export function prototypeSeed(now = Date.now()): {
     lead: { agent: 'claude', model: 'Opus 5.5', effort: 'medium', surface: 'terminal' },
     leadSession: null,
     worker: { agent: 'codex', model: 'gpt-6.3-astra', effort: 'high', surface: 'terminal' },
-    automations: [{ icon: 'refresh', name: '合并上游', schedule: '每天 08:00', enabled: true }],
+    automations: [
+      {
+        icon: 'refresh',
+        name: '合并上游',
+        schedule: '每天 08:00',
+        enabled: true,
+        lastRun: ago(2 * 1440)
+      }
+    ],
     subscriptions: [
       { source: 'github', name: 'passero 默认分支的 CI', enabled: true },
       { source: 'github', name: 'passero 的 PR 评论', enabled: true }
@@ -60,9 +79,10 @@ export function prototypeSeed(now = Date.now()): {
       'ci-passero 只跑 passero-tests.mjs'
     ],
     files: [
-      { name: '改版截图页.html', kind: 'html' },
-      { name: 'upstream.json', kind: 'json' }
+      { name: '改版截图页.html', kind: 'html', updatedAt: ago(600) },
+      { name: 'upstream.json', kind: 'json', updatedAt: ago(70) }
     ],
+    mcpServers: ['context7'],
     pinned: true,
     archived: false,
     unread: true
@@ -80,7 +100,31 @@ export function prototypeSeed(now = Date.now()): {
       { icon: 'chart', name: '开发日报', schedule: '每天 19:00', enabled: true },
       { icon: 'clock', name: '小熊API 每日小结', schedule: '每天 09:00', enabled: true }
     ],
-    views: ['report']
+    views: ['report'],
+    chats: [
+      { source: 'qq', name: 'QQ 私聊', updatedAt: ago(2) },
+      { source: 'qq', name: '小熊API 用户群', updatedAt: ago(60) },
+      { source: 'discord', name: 'Discord · #super-agent', updatedAt: ago(18) },
+      { source: 'timer', name: '开发日报 · 12-15', updatedAt: ago(24 * 60) },
+      { source: 'timer', name: '小熊API 每日小结 · 今天', updatedAt: ago(6 * 60) }
+    ],
+    connectors: [
+      { source: 'qq', name: 'QQ', detail: '私聊和 2 个群', connected: true },
+      { source: 'discord', name: 'Discord', detail: '3 个频道', connected: true },
+      { source: 'github', name: 'GitHub', detail: 'Blog、passero 的默认分支 CI', connected: true },
+      { source: 'telegram', name: 'Telegram', detail: null, connected: false },
+      { source: 'slack', name: 'Slack', detail: null, connected: false },
+      { source: 'linear', name: 'Linear', detail: null, connected: false },
+      { source: 'google', name: 'Google', detail: null, connected: false }
+    ],
+    instructionsFile: 'router/CLAUDE.md',
+    role: '巧克力 · role.md',
+    memoryFiles: 56,
+    files: [
+      { name: 'docs/', kind: 'dir' },
+      { name: 'html/', kind: 'dir' },
+      { name: 'session-id', kind: 'txt' }
+    ]
   }
 
   return { router, projects: [p1, p2], items, conversations: prototypeConversations() }
@@ -100,4 +144,5 @@ export function loadPrototypeSeed(now = Date.now()): void {
     conversations: seed.conversations,
     route: { kind: 'router' }
   })
+  loadPrototypeSettingsSeed(now)
 }

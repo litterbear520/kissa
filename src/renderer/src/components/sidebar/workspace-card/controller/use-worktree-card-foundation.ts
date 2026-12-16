@@ -11,7 +11,10 @@ import {
   type WorktreeCardProps
 } from './worktree-card-model'
 import { getDeleteStateForWorktreeHost } from '../../workspace-actions/deletion/worktree-delete-state-host-match'
-import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
+import {
+  isNewWorktreeCardStyle,
+  selectDrawnWorktreeCardStyle
+} from '@/store/appearance/worktree-card-style'
 import { useWorktreeCardHostStatus } from './use-worktree-card-host-status'
 
 // Non-hook helper so React Compiler does not treat `useAppStore.getState()` as a bare hook reference.
@@ -49,9 +52,11 @@ export function useWorktreeCardFoundation({
   // A one-line card is always the Compact card, which only the default style has.
   const worktreeCardsIntroChoice = useAppStoreKey('worktreeCardsIntroChoice')
   const drawnCardStyle = selectDrawnWorktreeCardStyle({ settings, worktreeCardsIntroChoice })
-  const newCardStyle = drawnCardStyle !== 'classic' && !compactLine
+  const newCardStyle = isNewWorktreeCardStyle(drawnCardStyle) && !compactLine
   const newCardStyleV2 = drawnCardStyle === 'v2' && !compactLine
-  const compactWorktreeCards = compactLine || settings?.compactWorktreeCards === true
+  // Passero's line rows are their own layout, so the Compact card setting does not apply to them.
+  const lineCard = drawnCardStyle === 'line' && !compactLine
+  const compactWorktreeCards = compactLine || (!lineCard && settings?.compactWorktreeCards === true)
   const cardDetails = useMemo(
     () => getWorktreeCardDetails(cardProps, { compactWorktreeCards, newCardStyle }),
     [cardProps, compactWorktreeCards, newCardStyle]
@@ -193,6 +198,7 @@ export function useWorktreeCardFoundation({
     hasProjectGroups,
     newCardStyle,
     newCardStyleV2,
+    lineCard,
     compactCards,
     cardDetails,
     handleEditIssue,

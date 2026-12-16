@@ -6,11 +6,11 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/class-names'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
-import { pressDetailsButton, useDetailsShown } from './details-state'
+import { pressDetailsButton, useDetailsPanelOpen } from './details-state'
 
 export function DetailsButton(): React.JSX.Element {
   const t = useTranslate()
-  const shown = useDetailsShown()
+  const shown = useDetailsPanelOpen()
   // The Checks tab's failure dot moved here with Checks, shown where the tab strip showed it.
   const checksFailing = useAppStore(
     (s) => s.rightSidebarOpen && !shown && getActiveChecksStatus(s) === 'failure'

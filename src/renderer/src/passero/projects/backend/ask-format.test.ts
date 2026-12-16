@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerText, parseAsk } from './ask-format'
+import { SKIPPED_ANSWER, answerText, parseAsk } from './ask-format'
 
 describe('parseAsk', () => {
   it('reads option lines as a card and answers with the picked name', () => {
@@ -48,5 +48,6 @@ describe('parseAsk', () => {
     expect(ask.recommended).toBe(1)
     expect(ask.context).toBeUndefined()
     expect(answerText({ ...ask, picked: 'own', ownAnswer: ' both ' })).toBe('both')
+    expect(answerText({ ...ask, picked: 'own' })).toBe(SKIPPED_ANSWER)
   })
 })

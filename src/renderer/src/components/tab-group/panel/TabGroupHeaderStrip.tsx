@@ -19,6 +19,7 @@ import { holdTabStripPointerGestureUntilRelease } from '../../tab-bar/strip/tab-
 import { TabStripSlotButtons } from '@/passero/details/right-sidebar-details-slot'
 import { useRightSidebarShown } from '@/passero/bot-page/right-sidebar-on-bot-page'
 import { HomeTabStrip, useWithoutPageTabs } from '@/passero/projects/HomeTabStrip'
+import { HomeStripActions } from '@/passero/projects/HomeStripActions'
 
 const EMPTY_GROUPS: readonly TabGroup[] = []
 const EMPTY_CLIENT_HOSTED_ROWS: readonly ClientHostedBrowserRow[] = []
@@ -227,6 +228,7 @@ export function TabGroupHeaderStrip({
           {reserveRightTitlebarSpace ? (
             <div className="workspace-tab-drag-handle w-10 min-w-0 @max-[203px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[243px]/tab-strip:hidden" />
           ) : null}
+          <HomeStripActions worktreeId={worktreeId} groupId={groupId} />
           <TabGroupStripActions
             worktreeId={worktreeId}
             groupId={groupId}

@@ -23,5 +23,8 @@ export function trackWorktreeCardStyleChanged(
   style: WorktreeCardStyle,
   source: WorktreeCardStyleChangeSource
 ): void {
+  if (style === 'line') {
+    return
+  }
   track('worktree_card_style_changed', { style, source })
 }

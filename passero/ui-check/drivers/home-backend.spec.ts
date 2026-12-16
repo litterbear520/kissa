@@ -190,8 +190,9 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
   // 1. setupHome: Home files, the user's own text kept, the Router in its folder workspace.
   const terminal = { model: null, effort: null, surface: 'terminal' }
   await backend(page, 'setupHome', {
-    home: { repoPath: home },
-    lead: { agent: 'claude', ...terminal },
+    repo: { kind: 'existing', repoId: '', path: home },
+    agent: 'claude',
+    surface: 'terminal',
     worker: { agent: 'codex', ...terminal }
   })
   const homeAgents = read(path.join(home, 'AGENTS.md'))

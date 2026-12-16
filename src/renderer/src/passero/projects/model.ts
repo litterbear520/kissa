@@ -1,3 +1,5 @@
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+
 // Router and Projects: the shapes every Router/Project view reads.
 // A Project is a long-lived Worker with its own Lead; the Router is the single entry that owns everything else.
 
@@ -14,14 +16,29 @@ export type GlyphIcon = 'wave' | 'bird' | 'rocket' | 'star' | 'layers' | 'feathe
 
 export type ProjectGlyph = { icon: GlyphIcon; color: string }
 
-export type Automation = { icon: string; name: string; schedule: string; enabled: boolean }
+export type Automation = {
+  icon: string
+  name: string
+  schedule: string
+  enabled: boolean
+  lastRun?: number
+}
 
 export type Subscription = { source: string; name: string; enabled: boolean }
 
-export type ProjectFile = { name: string; kind: string; title?: string }
+export type ProjectFile = { name: string; kind: string; title?: string; updatedAt?: number }
+
+// A conversation the Router holds outside its main one: a channel thread or an automation's run.
+export type ChatRef = { source: string; name: string; updatedAt: number }
+
+export type Connector = { source: string; name: string; detail: string | null; connected: boolean }
 
 // Where a conversation lives in Orca: its workspace and tab (terminal or chat), on the host that owns it.
-export type SessionRef = { worktreeId: string; tabId: string | null; hostId: string | null }
+export type SessionRef = {
+  worktreeId: string
+  tabId: string | null
+  hostId: ExecutionHostId | null
+}
 
 export type Project = {
   id: string
@@ -38,6 +55,8 @@ export type Project = {
   subscriptions: Subscription[]
   memory: string[]
   files: ProjectFile[]
+  mcpServers?: string[]
+  views?: string[]
   pinned: boolean
   archived: boolean
   unread: boolean
@@ -115,6 +134,12 @@ export type RouterConfig = {
   channels: string[]
   automations: Automation[]
   views: string[]
+  chats: ChatRef[]
+  connectors: Connector[]
+  instructionsFile: string
+  role: string
+  memoryFiles: number
+  files: ProjectFile[]
 }
 
 export function projectKey(id: string): OwnerKey {
