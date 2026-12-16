@@ -2,7 +2,8 @@
 // Builds the side-by-side page: each prototype screen next to the real app's shot of the same screen.
 // Usage: node passero/ui-check/home-compare.mjs <prototype shots dir> <app shots dir> <out dir> [title]
 // The feature maps (FEATURE-MAP.md under src/renderer/src/passero/sidebar and projects) follow the screens.
-// Shots pair by name: <name>.png in the prototype dir, passero-<name>.png in the app dir.
+// Shots pair by name: <name>.png in the prototype dir, passero-<name>.png in the app dir. Images go to
+// <out dir>/shots/ (kept out of git); a recording at <out dir>/shots/home-tour.mp4 shows above the screens.
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -45,8 +46,9 @@ const NOTES = {
   '25-ws-page': '原型这一屏是空白页，不对照'
 }
 
-fs.mkdirSync(path.join(outDir, 'proto'), { recursive: true })
-fs.mkdirSync(path.join(outDir, 'app'), { recursive: true })
+const shots = path.join(outDir, 'shots')
+fs.mkdirSync(path.join(shots, 'proto'), { recursive: true })
+fs.mkdirSync(path.join(shots, 'app'), { recursive: true })
 const rows = []
 for (const file of fs
   .readdirSync(protoDir)
@@ -54,10 +56,10 @@ for (const file of fs
   .sort()) {
   const name = file.replace(/\.png$/, '')
   const app = path.join(appDir, `passero-${name}.png`)
-  fs.copyFileSync(path.join(protoDir, file), path.join(outDir, 'proto', file))
+  fs.copyFileSync(path.join(protoDir, file), path.join(shots, 'proto', file))
   const hasApp = fs.existsSync(app)
   if (hasApp) {
-    fs.copyFileSync(app, path.join(outDir, 'app', file))
+    fs.copyFileSync(app, path.join(shots, 'app', file))
   }
   rows.push({ name, label: NAMES[name] ?? name, hasApp })
 }
@@ -143,11 +145,12 @@ img{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;displa
 @media (max-width:900px){.pair{grid-template-columns:1fr}}
 </style></head><body>
 <header><h1>${esc(title)}</h1><nav>${rows.map((r) => `<a href="#${r.name}">${esc(r.label)}</a>`).join('')}<a href="#maps">功能对照表</a></nav></header>
+${fs.existsSync(path.join(shots, 'home-tour.mp4')) ? '<section id="tour"><h2>操作录屏</h2><video controls preload="metadata" src="shots/home-tour.mp4" style="width:100%;max-width:1100px;border:1px solid var(--line);border-radius:6px"></video></section>' : ''}
 ${rows
   .map(
     (r) => `<section id="${r.name}"><h2>${esc(r.label)}</h2><div class="pair">
-<figure><figcaption>原型</figcaption><img loading="lazy" src="proto/${r.name}.png" alt=""></figure>
-<figure><figcaption>Passero</figcaption>${r.hasApp ? `<img loading="lazy" src="app/${r.name}.png" alt="">` : `<div class="none">${esc(NOTES[r.name] ?? '没有截图')}</div>`}</figure>
+<figure><figcaption>原型</figcaption><img loading="lazy" src="shots/proto/${r.name}.png" alt=""></figure>
+<figure><figcaption>Passero</figcaption>${r.hasApp ? `<img loading="lazy" src="shots/app/${r.name}.png" alt="">` : `<div class="none">${esc(NOTES[r.name] ?? '没有截图')}</div>`}</figure>
 </div></section>`
   )
   .join('\n')}
