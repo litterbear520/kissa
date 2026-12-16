@@ -107,7 +107,6 @@ export async function sizeWindow(app: ElectronApplication): Promise<void> {
   })
 }
 
-
 function makeRepo(name: string): string {
   const dir = path.join(work, 'repos', name)
   fs.mkdirSync(dir, { recursive: true })
@@ -323,52 +322,72 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
   const workers: Record<string, { tab: string; worktreeId: string; leaf: string | null }> = {}
   for (const w of WORKERS) {
     const worktreeId = worktrees[w.id]!
-    if (SHOWN.has(w.id)) {
-      workers[w.id] = {
-        tab: await openStub(page, worktreeId, workerStub(w.id, w.title, w.lines)),
-        worktreeId,
-        leaf: null
-      }
-    } else {
-      workers[w.id] = { tab: `home-row-${w.id}`, worktreeId, leaf: '00000000-0000-4000-8000-000000000001' }
-    }
+    workers[w.id] = SHOWN.has(w.id)
+      ? {
+          tab: await openStub(page, worktreeId, workerStub(w.id, w.title, w.lines)),
+          worktreeId,
+          leaf: null
+        }
+      : {
+              tab: `home-row-${w.id}`,
+              worktreeId,
+              leaf: '00000000-0000-4000-8000-000000000001'
+            }
   }
-  await page.evaluate((rows) => {
-    const store = window.__store!
-    const now = Date.now()
-    const tabsByWorktree = { ...store.getState().tabsByWorktree }
-    for (const r of rows) {
-      tabsByWorktree[r.worktreeId] = [
-        ...(tabsByWorktree[r.worktreeId] ?? []),
-        { id: r.tab, ptyId: null, worktreeId: r.worktreeId, title: r.title, customTitle: null, color: null, sortOrder: 100, createdAt: now }
-      ]
-    }
-    store.setState({ tabsByWorktree })
-  }, WORKERS.filter((w) => !SHOWN.has(w.id)).map((w) => ({ ...workers[w.id]!, title: w.title })))
+  await page.evaluate(
+    (rows) => {
+      const store = window.__store!
+      const now = Date.now()
+      const tabsByWorktree = { ...store.getState().tabsByWorktree }
+      for (const r of rows) {
+        tabsByWorktree[r.worktreeId] = [
+          ...(tabsByWorktree[r.worktreeId] ?? []),
+          {
+            id: r.tab,
+            ptyId: null,
+            worktreeId: r.worktreeId,
+            title: r.title,
+            customTitle: null,
+            color: null,
+            sortOrder: 100,
+            createdAt: now
+          }
+        ]
+      }
+      store.setState({ tabsByWorktree })
+    },
+    WORKERS.filter((w) => !SHOWN.has(w.id)).map((w) => ({ ...workers[w.id]!, title: w.title }))
+  )
   // Visit each live Worker's workspace once so its terminal starts and prints before any shot.
   for (const id of SHOWN) {
-    await page.evaluate((wt) => window.__store!.getState().setActiveWorktree(wt), workers[id]!.worktreeId)
+    await page.evaluate(
+      (wt) => window.__store!.getState().setActiveWorktree(wt),
+      workers[id]!.worktreeId
+    )
     await page.waitForTimeout(900)
   }
   await page.waitForTimeout(1500)
-  await page.evaluate((list) => {
-    const store = window.__store!
-    for (const w of list) {
-      const leaf = w.leaf ?? store.getState().terminalLayoutsByTabId[w.tab]?.activeLeafId
-      if (!leaf) {
-        continue
+  await page.evaluate(
+    (list) => {
+      const store = window.__store!
+      for (const w of list) {
+        const leaf = w.leaf ?? store.getState().terminalLayoutsByTabId[w.tab]?.activeLeafId
+        if (!leaf) {
+          continue
+        }
+        store
+          .getState()
+          .setAgentStatus(
+            `${w.tab}:${leaf}`,
+            { state: w.state, prompt: w.title, agentType: w.agent },
+            w.agent,
+            undefined,
+            { worktreeId: w.worktreeId }
+          )
       }
-      store
-        .getState()
-        .setAgentStatus(
-          `${w.tab}:${leaf}`,
-          { state: w.state, prompt: w.title, agentType: w.agent },
-          w.agent,
-          undefined,
-          { worktreeId: w.worktreeId }
-        )
-    }
-  }, WORKERS.map((w) => ({ ...w, ...workers[w.id]! })))
+    },
+    WORKERS.map((w) => ({ ...w, ...workers[w.id]! }))
+  )
 
   await page.evaluate(
     ({ router, lead1, lead2, workers, ws }) => {

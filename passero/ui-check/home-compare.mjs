@@ -65,7 +65,10 @@ for (const file of fs
 const esc = (s) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const repo = new URL('../../', import.meta.url).pathname
-const MAPS = ['src/renderer/src/passero/sidebar/FEATURE-MAP.md', 'src/renderer/src/passero/projects/FEATURE-MAP.md']
+const MAPS = [
+  'src/renderer/src/passero/sidebar/FEATURE-MAP.md',
+  'src/renderer/src/passero/projects/FEATURE-MAP.md'
+]
 
 // Headings, paragraphs and pipe tables: all the feature maps use.
 function markdown(text) {
@@ -79,30 +82,39 @@ function markdown(text) {
       .map((c) => inline(c.trim()))
   const flush = () => {
     if (table) {
-      out.push(`<table><thead><tr>${table[0].map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${table
-        .slice(1)
-        .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`)
-        .join('')}</tbody></table>`)
+      out.push(
+        `<table><thead><tr>${table[0].map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${table
+          .slice(1)
+          .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table>`
+      )
       table = null
     }
   }
   for (const line of text.split('\n')) {
     if (line.startsWith('|')) {
-      if (/^\|\s*-/.test(line)) continue
-      ;(table ??= []).push(cells(line))
+      if (!/^\|\s*-/.test(line)) {
+        table ??= []
+        table.push(cells(line))
+      }
       continue
     }
     flush()
     const h = line.match(/^(#{1,3}) (.*)$/)
-    if (h) out.push(`<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`)
-    else if (line.trim()) out.push(`<p>${inline(line)}</p>`)
+    if (h) {
+      out.push(`<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`)
+    } else if (line.trim()) {
+      out.push(`<p>${inline(line)}</p>`)
+    }
   }
   flush()
   return out.join('\n')
 }
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>')
 const maps = MAPS.filter((m) => fs.existsSync(path.join(repo, m)))
-  .map((m) => `<section class="map">${markdown(fs.readFileSync(path.join(repo, m), 'utf8'))}</section>`)
+  .map(
+    (m) => `<section class="map">${markdown(fs.readFileSync(path.join(repo, m), 'utf8'))}</section>`
+  )
   .join('\n')
 
 const html = `<!doctype html>

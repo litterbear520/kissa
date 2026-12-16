@@ -47,12 +47,12 @@ export const HOOKS = [
     file: 'src/renderer/src/components/sidebar/worktree-list/listing/use-window-list-model.ts',
     contains: [
       "import { useWithoutHomeFolders } from '@/passero/projects/home-folders'",
-      'const homeless = useWithoutHomeFolders(folderWorkspaces, args.projectGroups)',
-      'folderWorkspaces: homeless.folderWorkspaces,',
-      'projectGroups: homeless.projectGroups'
+      'useWithoutHomeFolders(folderWorkspaces, args.projectGroups)',
+      'folderWorkspaces: homeFreeFolders,',
+      'projectGroups: homeFreeGroups'
     ],
     why: "The Home repo's group holds the Router's and each Lead's folder workspace, which the sidebar already shows as the Router and Projects rows; the 仓库 list leaves that group out. The Home repo itself stays listed as a repo.",
     onConflict:
-      "Keep upstream's version, then pass the folder workspaces and project groups through useWithoutHomeFolders(folderWorkspaces, args.projectGroups) before scopeFolderWorkspacesForProjectWindow, and use the result's two lists there."
+      "Keep upstream's version, then pass the folder workspaces and project groups through useWithoutHomeFolders(folderWorkspaces, args.projectGroups) before scopeFolderWorkspacesForProjectWindow, and use the two lists it returns (folders, groups) there."
   }
 ]
