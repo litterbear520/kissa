@@ -109,7 +109,7 @@ export function LaunchRow({
         <Lock
           size={13}
           data-hp="faint"
-          aria-label={t('passero.projectPages.surfaceLocked', 'Set when created')}
+          aria-label={t('passero.projectPages.surfaceLocked', "Can't change after creation")}
         />
       )}
     </SettingRow>

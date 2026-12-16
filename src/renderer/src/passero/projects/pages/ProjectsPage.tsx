@@ -23,7 +23,7 @@ function ProjectCard({ project }: { project: Project }): React.JSX.Element {
       <span data-hp="card-tx">
         <b>{project.name}</b>
         <span>
-          {project.repos.join(' · ') || t('passero.projectPages.noRepos', 'No repositories')}
+          {project.repos.join(' · ') || t('passero.projectPages.noRepos', 'No repositories yet')}
         </span>
       </span>
       <span data-hp="tail">
@@ -55,13 +55,13 @@ function Guide(): React.JSX.Element {
     ],
     [
       Server,
-      t('passero.projectPages.guidePoint3', 'Close your computer and Workers keep running on KVM')
+      t('passero.projectPages.guidePoint3', 'Close your computer and Workers keep running on the remote host')
     ],
     [
       Laptop,
       t(
         'passero.projectPages.guidePoint4',
-        'Workers can also work on the Mac or Windows when needed'
+        'Workers can also run on your computer when needed'
       )
     ],
     [

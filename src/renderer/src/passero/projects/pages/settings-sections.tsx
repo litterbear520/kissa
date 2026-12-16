@@ -48,7 +48,7 @@ export function NotificationsSection({
       <SwitchRow
         owner={owner}
         name="notifyReview"
-        label={t('passero.projectPages.notifyReview', 'Done, waiting for your review')}
+        label={t('passero.projectPages.notifyReview', 'Waiting for your review')}
       />
       <SwitchRow
         owner={owner}

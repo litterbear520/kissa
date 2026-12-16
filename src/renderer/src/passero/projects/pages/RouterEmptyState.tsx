@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Folder, FolderPlus, Lock, Plus } from 'lucide-react'
+import { Folder, FolderPlus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
@@ -81,7 +81,7 @@ export function RouterEmptyState({
         <p>
           {t(
             'passero.projectPages.setupBody',
-            'The Router and every Project live in one git repo: the Router in router/, each Project under projects/.'
+            'Pick a git repo as the Home repo. The Router and every Project keep their instructions and memory in it.'
           )}
         </p>
         <div data-hp="fl">{t('passero.projectPages.homeRepo', 'Home repo')}</div>
@@ -142,11 +142,6 @@ export function RouterEmptyState({
           ))}
           <span data-hp="pg-grow" />
           <SurfaceToggle value={surface} onChange={setSurface} />
-          <Lock
-            size={13}
-            data-hp="faint"
-            aria-label={t('passero.projectPages.surfaceLocked', 'Set when created')}
-          />
         </div>
         {error && (
           <p data-hp-error="">

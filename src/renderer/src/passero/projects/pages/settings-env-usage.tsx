@@ -31,7 +31,7 @@ export function RouterEnvironment(): React.JSX.Element {
     <>
       <h4>{t('passero.projectPages.environment', 'Environment')}</h4>
       {home && (
-        <SettingRow label={t('passero.projectPages.routerRunsOn', 'The Router runs on')}>
+        <SettingRow label={t('passero.projectPages.routerRunsOn', 'Runs on')}>
           <span data-hp="hostchip">
             <Server size={12} />
             {home.name}
@@ -39,7 +39,7 @@ export function RouterEnvironment(): React.JSX.Element {
           </span>
         </SettingRow>
       )}
-      <SettingBlock label={t('passero.projectPages.whereToWork', 'Where to work')}>
+      <SettingBlock label={t('passero.projectPages.whereToWork', 'Environment')}>
         {places.map((h) => (
           <div key={h.id} data-hp="frow">
             <PlaceIcon place={h} />
@@ -110,7 +110,7 @@ export function ProjectEnvironment({ project }: { project: Project }): React.JSX
           <div data-hp="memit">{t('passero.projectPages.noReposYet', 'No repositories yet')}</div>
         )}
       </SettingBlock>
-      <SettingBlock label={t('passero.projectPages.whereToWork', 'Where to work')}>
+      <SettingBlock label={t('passero.projectPages.whereToWork', 'Environment')}>
         {places.map((h, i) => (
           <div key={h.id} data-hp="frow">
             <PlaceIcon place={h} />
@@ -178,8 +178,8 @@ export function UsageSection({ owner }: { owner: OwnerKey }): React.JSX.Element 
       <table data-hp="utab">
         <thead>
           <tr>
-            <th>{t('passero.projectPages.who', 'Who')}</th>
-            <th>{t('passero.projectPages.colAgent', 'agent')}</th>
+            <th>{t('passero.projectPages.who', 'Name')}</th>
+            <th>{t('passero.projectPages.colAgent', 'Agent')}</th>
             <th data-num="">{t('passero.projectPages.colTokens', 'Token')}</th>
             <th data-num="">{t('passero.projectPages.share', 'Share')}</th>
           </tr>
