@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { WORKERS } from './home-workers'
 import { LEAD1, LEAD2, ROUTER, stubDir, work, workerStub } from './home-stubs'
+import { openFixtureHome } from './home-fixture-home'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { waitForActiveWorktree } from '../../../tests/e2e/desktop/renderer-probes/store'
 import type {
@@ -229,6 +230,7 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
     { router, lead1, lead2, workers, ws }
   )
 
+  await openFixtureHome(page)
   await page.evaluate(() => {
     const s = window.__store!.getState()
     for (const repo of s.repos ?? []) {
