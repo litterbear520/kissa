@@ -218,7 +218,7 @@ function PreflightBanner({
 }
 
 export function LandingPreflight(): React.JSX.Element | null {
-  const repos = useAppStore((s) => s.repos)
+  const repos = useAppStoreKey('repos')
   const { preflightIssues } = useLandingPreflightRuntime()
   return preflightIssues.length > 0 ? (
     <PreflightBanner issues={preflightIssues} repos={repos} />
