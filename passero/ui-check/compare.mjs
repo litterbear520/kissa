@@ -134,11 +134,8 @@ function writeSheet(file, rows) {
   fs.writeFileSync(file, PNG.sync.write(sheet))
 }
 
-// Annotation type drivers/fixture.ts's skipShot() records.
 const SKIPPED_SHOT = 'ui-check skipped shot'
 
-/** One driver's state from its shoot.sh records: failed, skipped (every test skipped) or passed, with the
- *  shots it recorded as not taken. */
 function driverState(key, dir) {
   const files = fs.existsSync(dir) ? fs.readdirSync(dir) : []
   const read = (pattern) =>
@@ -215,7 +212,6 @@ function goldenTests(report) {
   return tests
 }
 
-// Goldens that fail now and then with upstream's own code too; a failure of one still fails the check, marked known.
 const KNOWN_FLAKY = JSON.parse(
   fs.readFileSync(new URL('./known-flaky-goldens.json', import.meta.url), 'utf8')
 )
@@ -236,14 +232,14 @@ function goldenCounts(file, rerunFile) {
   // Two describe blocks can hold same-titled tests on one line; Playwright's spec id tells them apart.
   const passedAgain = (t) => rerun.some((r) => r.id === t.id && r.status === 'passed')
   const broken = tests.filter((t) => t.status !== 'passed' && t.status !== 'skipped')
-  const pick = ({ title, file }) => {
+  const withKnownFlakyNote = ({ title, file }) => {
     const known = KNOWN_FLAKY.find((k) => k.title === title && file?.endsWith(k.file))
     return { title, file, ...(known ? { known: known.why, evidence: known.evidence } : {}) }
   }
   return {
     passed: tests.filter((t) => t.status === 'passed').length,
-    failed: broken.filter((t) => !passedAgain(t)).map(pick),
-    flaky: broken.filter(passedAgain).map(pick),
+    failed: broken.filter((t) => !passedAgain(t)).map(withKnownFlakyNote),
+    flaky: broken.filter(passedAgain).map(withKnownFlakyNote),
     skipped: tests.filter((t) => t.status === 'skipped').length
   }
 }

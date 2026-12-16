@@ -24,8 +24,7 @@ const STEADY_RANDOM = `(() => {
   }
 })()`
 
-// One-time hints come up after a timer, a count or a window focus, so two runs of one commit catch them or not by
-// chance. Each page marks them all seen before the app reads them.
+// Upstream shows one-time hints on timers, counts and focus, so two runs of one commit catch them by chance.
 const SEEN_LOCAL = {
   'orca.workspaceBoardMovedHintSeen.v1': 'true',
   'orca.mobile.sidebar-onboarding-dismissed': '1',
@@ -53,14 +52,12 @@ const SEEN_HINTS = `(() => {
     for (const [key, value] of Object.entries(${JSON.stringify(SEEN_LOCAL)})) localStorage.setItem(key, value)
     localStorage.setItem('orca.agentCliUpdateCard.v1', JSON.stringify({ closedAt: Date.now(), seen: [] }))
   } catch {}
-  // A paired web client has no desktop bridge.
   if (!globalThis.api) return
   void globalThis.api.ui.set(${JSON.stringify(SEEN_UI)}).catch(() => {})
   void globalThis.api.settings.set(${JSON.stringify(SEEN_SETTINGS)}).catch(() => {})
 })()`
 
-/** Pins Math.random and settles one-time hints in every page the app has and opens later; call it for apps a
- *  driver launches itself. */
+/** Pins Math.random and marks one-time hints seen in every page, now and later, of an app a driver launches. */
 export async function steadyApp(app: ElectronApplication): Promise<void> {
   await app.context().addInitScript(STEADY_RANDOM)
   await app.context().addInitScript(SEEN_HINTS)
@@ -76,27 +73,23 @@ export async function steadyPage(page: Page): Promise<void> {
   await page.evaluate(SEEN_HINTS)
 }
 
-// compare.mjs reads these annotation types from each test's results into summary.json.
-export const SKIPPED_SHOT = 'ui-check skipped shot'
-export const FAILED_CHECK = 'ui-check failed check'
+const SKIPPED_SHOT = 'ui-check skipped shot'
+const FAILED_CHECK = 'ui-check failed check'
 
 const firstLine = (error: unknown): string =>
   String(error)
     .split('\n')
     .find((line) => line.trim()) ?? ''
 
-/** Records a shot this runner cannot take and why. */
 export function skipShot(shot: string, why: string): void {
   test.info().annotations.push({ type: SKIPPED_SHOT, description: `${shot}: ${why}` })
 }
 
-/** Records a step that threw; the driver goes on shooting and the test fails at its end. */
-export function failCheck(label: string, error: unknown): void {
+export function failCheckAtEnd(label: string, error: unknown): void {
   test.info().annotations.push({ type: FAILED_CHECK, description: `${label}: ${firstLine(error)}` })
 }
 
 export const test = orcaTest.extend({
-  // Also fails the test at its end when a check threw, after the driver shot everything else.
   electronApp: async ({ electronApp }, provideFixture, testInfo) => {
     await steadyApp(electronApp)
     await provideFixture(electronApp)

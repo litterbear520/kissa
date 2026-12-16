@@ -1,6 +1,4 @@
-// A stand-in claude for the UI check: prints a version newer than any model needs and answers the model list
-// probe with a fixed list, so the model picker has a Claude tab with models on a runner without the real CLI.
-// Anything else exits.
+// Stand-in claude CLI for runners without one; its version clears every model's minimum CLI version.
 const args = process.argv.slice(2)
 
 if (args.includes('--version') || args.includes('-v')) {

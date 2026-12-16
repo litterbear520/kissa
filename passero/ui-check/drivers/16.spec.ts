@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { failCheck, steadyApp, steadyPage, test } from './fixture'
+import { failCheckAtEnd, steadyApp, steadyPage, test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -118,7 +118,7 @@ async function check(page: Page, label: string, fn: () => Promise<string>): Prom
   try {
     notes.push(`${label}: ${await fn()}`)
   } catch (error) {
-    failCheck(label, error)
+    failCheckAtEnd(label, error)
     notes.push(`${label}: ERROR ${String(error).split('\n').slice(0, 3).join(' / ')}`)
     await shot(page, `err-${label.replace(/\W+/g, '-')}`).catch(() => undefined)
   }

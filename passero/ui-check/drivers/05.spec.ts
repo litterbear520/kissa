@@ -23,7 +23,7 @@ const CLAUDE_STUB = path.join(
 )
 const notes: string[] = []
 
-function createPiStubBin(): { binDir: string; wrapperPath: string } {
+function createAgentStubBin(): { binDir: string; wrapperPath: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shots-pi-'))
   const binDir = path.join(dir, 'bin')
   fs.mkdirSync(path.join(dir, 'sessions'), { recursive: true })
@@ -32,7 +32,6 @@ function createPiStubBin(): { binDir: string; wrapperPath: string } {
   const cmd = `"${process.execPath}" "${STUB}" "${path.join(dir, 'pi.jsonl')}" "${path.join(dir, 'sessions')}"`
   fs.writeFileSync(wrapperPath, `#!/bin/sh\nexec ${cmd} "$@"\n`)
   fs.chmodSync(wrapperPath, 0o755)
-  // The same Claude models on every runner, whether or not a real claude is installed.
   fs.writeFileSync(
     path.join(binDir, 'claude'),
     `#!/bin/sh\nexec "${process.execPath}" "${CLAUDE_STUB}" "$@"\n`,
@@ -41,7 +40,7 @@ function createPiStubBin(): { binDir: string; wrapperPath: string } {
   return { binDir, wrapperPath }
 }
 
-const stub = createPiStubBin()
+const stub = createAgentStubBin()
 test.use({
   launchEnv: { PATH: [stub.binDir, process.env.PATH ?? ''].join(path.delimiter) },
   orcaAppExtraArgs: ['--force-color-profile=srgb', '--force-device-scale-factor=1'],
@@ -283,7 +282,6 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
   }
   await openPicker(page)
   notes.push(`before pending: ${await listBox()}`)
-  // The pending switch, Claude at Max in 1280 and Claude at High in light need the Claude tab.
   if (await browse(page, /^Claude$/)) {
     await picker(page).getByRole('option').first().click()
     await page.waitForTimeout(1200)
