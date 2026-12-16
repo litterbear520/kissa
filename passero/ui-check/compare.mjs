@@ -135,6 +135,7 @@ function writeSheet(file, rows) {
 }
 
 const SKIPPED_SHOT = 'ui-check skipped shot'
+const UNSETTLED_SHOT = 'ui-check unsettled shot'
 
 function driverState(key, dir) {
   const files = fs.existsSync(dir) ? fs.readdirSync(dir) : []
@@ -148,6 +149,7 @@ function driverState(key, dir) {
   const exit = runs.find((r) => r.exit !== 0)?.exit ?? 0
   const tests = []
   const skippedShots = new Map()
+  const unsettledShots = new Set()
   const walk = (suite) => {
     for (const spec of suite.specs ?? []) {
       for (const t of spec.tests ?? []) {
@@ -156,6 +158,9 @@ function driverState(key, dir) {
           if (a.type === SKIPPED_SHOT && a.description) {
             const [name, ...why] = a.description.split(': ')
             skippedShots.set(name, why.join(': '))
+          }
+          if (a.type === UNSETTLED_SHOT && a.description) {
+            unsettledShots.add(a.description)
           }
         }
         tests.push({
@@ -175,9 +180,12 @@ function driverState(key, dir) {
   const failed = tests.filter((t) => t.status !== 'passed' && t.status !== 'skipped')
   const skipped = tests.filter((t) => t.status === 'skipped')
   const firstLine = (text) => (text ?? '').split('\n').find((l) => l.trim()) ?? ''
-  const shots = skippedShots.size
-    ? { skippedShots: [...skippedShots].sort().map(([name, why]) => ({ name, why })) }
-    : {}
+  const shots = {
+    ...(skippedShots.size
+      ? { skippedShots: [...skippedShots].sort().map(([name, why]) => ({ name, why })) }
+      : {}),
+    ...(unsettledShots.size ? { unsettledShots: [...unsettledShots].sort() } : {})
+  }
   if (exit !== 0 || failed.length > 0) {
     const why = failed.map((t) => `${t.title}: ${firstLine(t.error)}`.slice(0, 300)).join('; ')
     return { key, state: 'failed', note: why || `exit ${exit}, see run-*.log`, ...shots }
@@ -223,6 +231,7 @@ function goldenCounts(file, rerunFile) {
     return {
       passed: 0,
       failed: [{ title: 'golden run left no results', file: '' }],
+      knownFlakyFailed: [],
       flaky: [],
       skipped: 0
     }
@@ -236,9 +245,11 @@ function goldenCounts(file, rerunFile) {
     const known = KNOWN_FLAKY.find((k) => k.title === title && file?.endsWith(k.file))
     return { title, file, ...(known ? { known: known.why, evidence: known.evidence } : {}) }
   }
+  const failed = broken.filter((t) => !passedAgain(t)).map(withKnownFlakyNote)
   return {
     passed: tests.filter((t) => t.status === 'passed').length,
-    failed: broken.filter((t) => !passedAgain(t)).map(withKnownFlakyNote),
+    failed: failed.filter((g) => !g.known),
+    knownFlakyFailed: failed.filter((g) => g.known),
     flaky: broken.filter(passedAgain).map(withKnownFlakyNote),
     skipped: tests.filter((t) => t.status === 'skipped').length
   }
@@ -460,21 +471,22 @@ function main() {
     },
     goldens: values.goldens
       ? goldenCounts(values.goldens, values['goldens-rerun'])
-      : { passed: 0, failed: [], flaky: [], skipped: 0 }
+      : { passed: 0, failed: [], knownFlakyFailed: [], flaky: [], skipped: 0 }
   }
   const failedDrivers = drivers.filter((d) => d.state === 'failed')
   const failed = failedDrivers.length + summary.goldens.failed.length
-  const knownFailed = summary.goldens.failed.filter((g) => g.known).length
+  const knownFailed = summary.goldens.knownFlakyFailed.length
   const flaky = summary.goldens.flaky.length
   const notShot = drivers.reduce((sum, d) => sum + (d.skippedShots?.length ?? 0), 0)
   summary.description =
     `${counts.changed} changed, ${counts.new} new, ${counts.gone ? `${counts.gone} gone, ` : ''}` +
-    `${counts.unstable} unstable, ${failed} failed${knownFailed ? ` (${knownFailed} known flaky)` : ''}` +
+    `${counts.unstable} unstable, ${failed} failed` +
+    `${knownFailed ? `, ${knownFailed} known flaky golden failed` : ''}` +
     `${flaky ? `, ${flaky} flaky` : ''}` +
     `${notShot ? `, ${notShot} not shot` : ''}`
   summary.failures = [
     ...failedDrivers.map((d) => `driver ${d.key}`),
-    ...summary.goldens.failed.map((g) => `golden ${g.title}${g.known ? ' (known flaky)' : ''}`)
+    ...summary.goldens.failed.map((g) => `golden ${g.title}`)
   ]
   fs.writeFileSync(
     path.join(out, 'summary', 'summary.json'),

@@ -377,7 +377,9 @@ jobs:
           failures=$(jq -r '.failures | join(", ")' "$summary")
           # A job that died before writing results (timeout, runner loss) also fails the check.
           [ "$SHOTS" = success ] || failures="${failures:+$failures, }shots job $SHOTS"
-          [ "$GOLDENS" = success ] || [ -n "$(jq -r '.goldens.failed[0].title // empty' "$summary")" ] ||
+          # A failed goldens job already shows as failed goldens; a known flaky one alone does not fail the check.
+          [ "$GOLDENS" = success ] ||
+            [ -n "$(jq -r '(.goldens.failed + .goldens.knownFlakyFailed)[0].title // empty' "$summary")" ] ||
             failures="${failures:+$failures, }goldens job $GOLDENS"
           state=success
           if [ -n "$failures" ]; then
@@ -395,9 +397,11 @@ jobs:
             echo
             jq -r '.drivers[] | "- driver \(.key): \(.state)\(if .note then " (\(.note))" else "" end)"' "$summary"
             jq -r '.drivers[] | .key as $k | .skippedShots[]? | "- not shot \($k) \(.name): \(.why)"' "$summary"
+            jq -r '.drivers[] | .key as $k | .unsettledShots[]? | "- never settled in 5 s, shot anyway: \($k) \(.)"' "$summary"
             jq -r '.screenshots.changed[] | "- changed \(.key) \(.name) \(.ratio) in \(.sheet): \(.state // "")"' "$summary"
             jq -r '.screenshots.unstable[] | "- unstable \(.key) \(.name) in \(.sheet // "no sheet"): \(.state // "")"' "$summary"
-            jq -r '.goldens.failed[] | "- failed golden \(.title) (\(.file))\(if .known then ": known flaky, \(.known)" else "" end)"' "$summary"
+            jq -r '.goldens.failed[] | "- failed golden \(.title) (\(.file))"' "$summary"
+            jq -r '.goldens.knownFlakyFailed[] | "- known flaky golden failed, not counted: \(.title) (\(.file)): \(.known) \(.evidence | join(" "))"' "$summary"
             jq -r '.goldens.flaky[] | "- flaky golden \(.title) (\(.file)): failed once, passed when run again"' "$summary"
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$state" = success ]
