@@ -1,20 +1,16 @@
 import type { ReactNode } from 'react'
-import { useAppStore } from '@/store/index'
 import { SidebarContentViewport as UpstreamSidebarContentViewport } from '@/components/sidebar/SidebarContentViewport'
-import {
-  isBotWindow,
-  isProjectWindow,
-  isSingleWorkspaceWindow
-} from '@/lib/workspace/ownership/window-ownership-client'
 import { RecentSessions } from './RecentSessions'
+import { useRecentInList, useShowsRecent } from './recent-placement'
 
 export function SidebarContentViewport({ children }: { children: ReactNode }): React.JSX.Element {
-  const agentsInbox = useAppStore((s) => s.sidebarBody === 'agents')
-  const setWindow = isProjectWindow() || isBotWindow() || isSingleWorkspaceWindow()
+  const shows = useShowsRecent()
+  const inList = useRecentInList()
+  const pinned = shows && !inList
   return (
     <UpstreamSidebarContentViewport>
       {children}
-      {agentsInbox || setWindow ? null : <RecentSessions />}
+      {pinned ? <RecentSessions /> : null}
     </UpstreamSidebarContentViewport>
   )
 }
