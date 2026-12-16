@@ -92,7 +92,10 @@ async function writeHomeFiles(home: string, worker: LaunchConfig, repos: RepoPoi
   await makeDir(joinPath(home, 'projects'))
 }
 
-async function showRouter(home: string, lead: LeadRecord & { worker: LaunchConfig }): Promise<void> {
+async function showRouter(
+  home: string,
+  lead: LeadRecord & { worker: LaunchConfig }
+): Promise<void> {
   const instructionsFile = joinPath(home, 'router', 'AGENTS.md')
   const role = readSection((await readText(instructionsFile)) ?? '', ROUTER_ROLE) ?? ''
   const memoryFiles = (await listDir(joinPath(home, 'router', 'memory'))).length

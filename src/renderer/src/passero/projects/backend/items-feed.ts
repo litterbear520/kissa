@@ -8,7 +8,11 @@ import type { LeadRecord } from './home-record'
 import { currentHomePath, currentRecord } from './home-state'
 import { rpc } from './lead-launch'
 
-type Run = { id: string; coordinator_handle: string | null; coordinator_orca_session_id?: string | null }
+type Run = {
+  id: string
+  coordinator_handle: string | null
+  coordinator_orca_session_id?: string | null
+}
 type WorkerRow = {
   dispatchId: string
   taskId: string
@@ -97,9 +101,7 @@ function statusOf(w: WorkerRow, asking: boolean): ItemStatus {
 }
 
 function repoOf(worktreeId: string | null | undefined): string | null {
-  const repo = useAppStore
-    .getState()
-    .repos.find((r) => worktreeId?.startsWith(`${r.id}::`))
+  const repo = useAppStore.getState().repos.find((r) => worktreeId?.startsWith(`${r.id}::`))
   return repo?.displayName ?? null
 }
 
@@ -158,7 +160,11 @@ function itemOf(
     ask: ask ?? (prior?.ask?.picked != null ? prior.ask : null),
     file: null,
     session: w.resource?.worktreeId
-      ? { worktreeId: w.resource.worktreeId, tabId: (handle && tabs.get(handle)) ?? null, hostId: null }
+      ? {
+          worktreeId: w.resource.worktreeId,
+          tabId: (handle && tabs.get(handle)) ?? null,
+          hostId: null
+        }
       : null
   }
 }
