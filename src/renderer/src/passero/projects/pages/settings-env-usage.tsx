@@ -118,7 +118,8 @@ export function ProjectEnvironment({ project }: { project: Project }): React.JSX
             <span>{h.name}</span>
             {i === 0 && <span data-hp-dim="">{t(`${P}.default`, 'Default')}</span>}
             <Switch
-              className="hp-switch ml-auto"
+              data-hp-switch=""
+              className="ml-auto"
               aria-label={h.name}
               checked={project.hosts.includes(h.id)}
               onCheckedChange={(on) => setHost(h.id, on)}

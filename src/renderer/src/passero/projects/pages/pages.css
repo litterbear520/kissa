@@ -209,9 +209,6 @@
   font-weight: 600;
   margin-bottom: 12px;
 }
-.hp-close {
-  margin-left: auto;
-}
 .hp-fl {
   font-size: 12.5px;
   margin: 10px 0 6px;
@@ -493,19 +490,19 @@
 .hp-dot[data-on] {
   background: var(--primary);
 }
-.hp-switch {
+[data-hp-switch] {
   height: 16px;
   width: 28px;
   padding: 1px;
 }
-.hp-switch[data-state='checked'] {
+[data-hp-switch][data-state='checked'] {
   background: var(--primary);
 }
-.hp-switch > span {
+[data-hp-switch] > span {
   width: 12px;
   height: 12px;
 }
-.hp-switch[data-state='checked'] > span {
+[data-hp-switch][data-state='checked'] > span {
   translate: 12px 0;
 }
 .hp-big {

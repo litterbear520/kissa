@@ -13,7 +13,7 @@ export function CloseButton(): React.JSX.Element {
       type="button"
       variant="ghost-muted"
       size="icon-toolbar"
-      className="hp-close"
+      className="ml-auto"
       aria-label={t('passero.projectPages.close', 'Close')}
       onClick={closeHomeDialog}
     >

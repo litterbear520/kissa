@@ -60,7 +60,7 @@ export function SettingSwitchControl({
   const on = useSettingsStore((s) => switchOn(s, owner, name))
   return (
     <Switch
-      className="hp-switch"
+      data-hp-switch=""
       aria-label={label}
       checked={on}
       onCheckedChange={(checked) => setSwitch(owner, name, checked)}
