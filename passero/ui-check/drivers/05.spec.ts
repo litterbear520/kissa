@@ -259,36 +259,42 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
   }
   await openPicker(page)
   notes.push(`before pending: ${await listBox()}`)
-  await browse(page, /^Claude$/)
-  await picker(page).getByRole('option').first().click()
-  await page.waitForTimeout(1200)
-  notes.push(
-    `pending notice: ${
-      (await picker(page)
-        .getByRole('button', { name: /^(Cancel|取消)$/ })
-        .count()) > 0
-    }`
-  )
-  notes.push(`after pending: ${await listBox()}`)
-  await shot(page, 'picker-pending')
-  await closePicker(page)
+  // The pending switch, Claude at Max in 1280 and Claude at High in light need the Claude tab, which needs a Claude
+  // CLI with its model list; Linux CI has none, so these three are skipped there on both versions.
+  if (await browse(page, /^Claude$/)) {
+    await picker(page).getByRole('option').first().click()
+    await page.waitForTimeout(1200)
+    notes.push(
+      `pending notice: ${
+        (await picker(page)
+          .getByRole('button', { name: /^(Cancel|取消)$/ })
+          .count()) > 0
+      }`
+    )
+    notes.push(`after pending: ${await listBox()}`)
+    await shot(page, 'picker-pending')
+    await closePicker(page)
 
-  await sizeWindow(electronApp, 1280, 800)
-  await page.waitForTimeout(800)
-  await openPicker(page)
-  await browse(page, /^Claude$/)
-  await effortTo(page, 'Max')
-  await shot(page, 'picker-1280')
-  await closePicker(page)
+    await sizeWindow(electronApp, 1280, 800)
+    await page.waitForTimeout(800)
+    await openPicker(page)
+    await browse(page, /^Claude$/)
+    await effortTo(page, 'Max')
+    await shot(page, 'picker-1280')
+    await closePicker(page)
 
-  await sizeWindow(electronApp)
-  await page.evaluate(async () => window.__store!.getState().updateSettings({ theme: 'light' }))
-  await page.waitForTimeout(1200)
-  await openPicker(page)
-  await browse(page, /^Claude$/)
-  await effortTo(page, 'High')
-  await shot(page, 'picker-light')
-  await closePicker(page)
+    await sizeWindow(electronApp)
+    await page.evaluate(async () => window.__store!.getState().updateSettings({ theme: 'light' }))
+    await page.waitForTimeout(1200)
+    await openPicker(page)
+    await browse(page, /^Claude$/)
+    await effortTo(page, 'High')
+    await shot(page, 'picker-light')
+    await closePicker(page)
+  } else {
+    notes.push('claude: no tab, skipped picker-pending, picker-1280 and picker-light')
+    await closePicker(page)
+  }
 
   await page.evaluate(async () => window.__store!.getState().updateSettings({ theme: 'dark' }))
   await page.evaluate(() => window.__store!.getState().setActiveWorktree(null))
