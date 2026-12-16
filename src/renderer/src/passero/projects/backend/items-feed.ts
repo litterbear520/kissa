@@ -305,7 +305,7 @@ export function installItemsFeed(): () => void {
     }, ms)
   }
   readSoon(0)
-  const stopNotices = window.api.runtime.onOrchestrationSessionWorkersChanged?.(() => readSoon(0))
+  const stopNotices = window.api?.runtime?.onOrchestrationSessionWorkersChanged?.(() => readSoon(0))
   return () => {
     if (timer) {
       clearTimeout(timer)

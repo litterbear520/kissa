@@ -116,7 +116,8 @@ type Probe = {
 }
 
 // installHome puts this object on window in e2e builds.
-const probeOf = (page: Page) => page.evaluateHandle((): Probe => Reflect.get(window, '__passeroHome'))
+const probeOf = (page: Page) =>
+  page.evaluateHandle((): Probe => Reflect.get(window, '__passeroHome'))
 
 async function backend(page: Page, fn: string, ...args: unknown[]): Promise<unknown> {
   const probe = await probeOf(page)
@@ -268,7 +269,9 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
   // 5. The Lead's Run mailbox gets one line saying the user answered; the idle Lead is woken to read it.
   const mail = await backend(page, 'rpc', 'orchestration.inbox', { limit: 30 })
   note('mail', mail)
-  expect(JSON.stringify(mail)).toContain('"subject":"用户替你回答了 Worker「选评估用哪个数据集」：AISHELL-3"')
+  expect(JSON.stringify(mail)).toContain(
+    '"subject":"用户替你回答了 Worker「选评估用哪个数据集」：AISHELL-3"'
+  )
 
   // 6. Resolve and reopen move the item between done and review.
   await act(page, 'resolve', id)
@@ -301,7 +304,9 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
 
   // 8. Reading the Home repo back fills the page store from the files and state.json alone.
   await backend(page, 'loadHome')
-  const loaded = await (await probeOf(page)).evaluate((p) => {
+  const loaded = await (
+    await probeOf(page)
+  ).evaluate((p) => {
     const s = p.store.getState()
     return { router: s.router, projects: s.projects }
   })
