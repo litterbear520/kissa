@@ -1,4 +1,3 @@
-// Files in the Home repo, read and written on this computer through Orca's file bridge.
 
 export function joinPath(base: string, ...parts: string[]): string {
   const sep = base.includes('\\') && !base.includes('/') ? '\\' : '/'
@@ -21,7 +20,6 @@ export async function writeText(path: string, content: string): Promise<void> {
   await window.api.fs.writeFile({ filePath: path, content })
 }
 
-/** Writes only when the file is missing, so a file the user already has is never replaced. */
 export async function writeIfMissing(path: string, content: string): Promise<void> {
   if (!(await exists(path))) {
     await writeText(path, content)
@@ -41,7 +39,6 @@ export async function listDir(path: string): Promise<{ name: string; isDirectory
   return window.api.fs.readDir({ dirPath: path })
 }
 
-/** Writes `fresh` into a missing file, or rewrites the user's existing file through `edit`. */
 export async function writeOrEdit(
   path: string,
   fresh: string,

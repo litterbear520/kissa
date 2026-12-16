@@ -1,4 +1,4 @@
-// The Home repo this computer uses and Passero's record in it, kept in one place so every write goes through one queue.
+// One record and one write queue, so concurrent saves of state.json land in call order.
 import type { SessionRef } from '../model'
 import { joinPath, makeDir, writeText } from './home-fs'
 import { EMPTY_RECORD, serializeHomeRecord, type HomeRecord, type LeadRecord } from './home-record'
@@ -35,7 +35,6 @@ export function rememberHomePath(path: string): void {
 
 export const statePath = (home: string): string => joinPath(home, '.passero', 'state.json')
 
-/** Applies a change to the record at once and writes it; writes run one at a time in call order. */
 export function updateRecord(change: (r: HomeRecord) => HomeRecord): Promise<void> {
   record = change(record)
   const home = homePath

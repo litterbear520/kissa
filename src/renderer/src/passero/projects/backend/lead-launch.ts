@@ -1,5 +1,3 @@
-// Starting the Router or a Lead: a folder workspace rooted at its folder in the Home repo, and an agent of the
-// user's choice in it (chat or terminal, picked once). Orca's own launch path runs it, so every vendor works.
 import { useAppStore } from '@/store'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { editAgentPickerDraft } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
@@ -20,7 +18,6 @@ const HOST = LOCAL_EXECUTION_HOST_ID as ExecutionHostId
 export const rpc = <T>(method: string, params?: unknown): Promise<T> =>
   callRuntimeRpc<T>(LOCAL, method, params)
 
-/** The project group every Home folder workspace sits in: rooted at the Home repo, made the first time. */
 export async function homeGroupId(homePath: string): Promise<string> {
   const store = useAppStore.getState()
   const existing = store.projectGroups.find((g) => g.parentPath === homePath)
@@ -32,7 +29,6 @@ export async function homeGroupId(homePath: string): Promise<string> {
   return group.id
 }
 
-/** Reuses the folder workspace already rooted at this folder, so running setup twice makes one. */
 export async function folderWorkspace(
   groupId: string,
   folderPath: string,
@@ -96,7 +92,6 @@ async function terminalOf(worktreeId: string, tab: Tab): Promise<TerminalRow | n
   )
 }
 
-/** How orchestration reaches the agent in this tab: its chat session's address, or its terminal handle. */
 export async function addressOf(
   worktreeId: string,
   tab: Tab
@@ -118,7 +113,6 @@ export async function addressOf(
   return { address: agentId?.orcaSessionId ?? row.handle, terminal: row.handle }
 }
 
-/** Starts the agent with its first prompt and reports where it runs; the newest agent tab in the workspace is it. */
 export async function launchLead(
   worktreeId: string,
   launch: LaunchConfig,
@@ -143,8 +137,7 @@ export async function launchLead(
   return { tabId: tab.id, ...(await addressOf(worktreeId, tab)) }
 }
 
-/** Re-reads where a running Router or Lead is reachable, after a restart or /clear moved it. A workspace whose
- *  tabs are not restored yet keeps what was recorded. */
+// A workspace whose tabs are not restored yet keeps the recorded address.
 export async function refreshAddress<T extends LeadRecord>(record: T): Promise<T> {
   const tabs = agentTabs(record.workspaceId)
   const tab = tabs.find((t) => t.id === record.tabId) ?? tabs.at(-1)
@@ -155,7 +148,6 @@ export async function refreshAddress<T extends LeadRecord>(record: T): Promise<T
   return found.address ? { ...record, tabId: tab.id, ...found } : record
 }
 
-/** Stops the agent by closing its tabs; the folder and its files stay. */
 export function stopLead(record: LeadRecord): void {
   const store = useAppStore.getState()
   for (const tab of agentTabs(record.workspaceId)) {

@@ -1,5 +1,3 @@
-// Making a repo the Home repo and starting the Router in its router/ folder, and reading the Home repo back into the
-// page store when Passero starts. The repo's files are the source of truth; state.json adds what they cannot show.
 import { useAppStore } from '@/store'
 import type { LaunchConfig, RouterConfig, Surface } from '../model'
 import { useHomeStore } from '../store'
@@ -44,8 +42,7 @@ function localRepos(home: string): RepoPointer[] {
     .map((r) => ({ name: r.displayName, path: r.path, repoId: r.id }))
 }
 
-/** The Home repo as Orca registered it: Orca reads and writes files only under a registered repo's own path,
- *  which is the canonical one (on macOS /var/… is registered as /private/var/…). */
+// Orca's file bridge allows only a registered repo's own (canonical) path: /var/… is refused once /private/var/… is registered.
 async function homeRepoPath(choice: HomeRepoChoice): Promise<string> {
   const store = useAppStore.getState()
   const known =
@@ -116,25 +113,20 @@ async function showRouter(
   useHomeStore.setState({ router })
 }
 
-/** An Orca repo to make the Home repo, or a new one by name (beside Orca's other new projects by default). */
 export type HomeRepoChoice =
   | { kind: 'existing'; repoId: string; path: string }
   | { kind: 'new'; name: string; parentPath?: string }
 
 export type SetupHomeInput = {
   repo: HomeRepoChoice
-  /** The Router's agent and surface, chosen once. */
   agent: string
   surface: Surface
   model?: string | null
   effort?: string | null
-  /** What the Router's own Workers run; defaults to the Router's agent. */
   worker?: LaunchConfig
-  /** Pointers for Home's AGENTS.md; defaults to every local repo Orca knows. */
   repos?: RepoPointer[]
 }
 
-/** Makes a repo the Home repo and starts the Router in its router/ folder. Running it again starts nothing twice. */
 export async function setupHome(input: SetupHomeInput): Promise<void> {
   const home = await homeRepoPath(input.repo)
   openHomeRecord(home, parseHomeRecord(await readText(statePath(home))))
@@ -162,7 +154,6 @@ export async function setupHome(input: SetupHomeInput): Promise<void> {
   await showRouter(home, lead)
 }
 
-/** Reads the Home repo this computer uses into the page store; false when none is set up yet. */
 export async function loadHome(): Promise<boolean> {
   const home = savedHomePath()
   if (!home || (await readText(joinPath(home, 'AGENTS.md'))) === null) {

@@ -1,5 +1,4 @@
-// A Worker's question as a decision card. Workers write each option on its own line of the question as
-// "name | detail | +pro | -con", marking the recommended one "(推荐)"; anything else shows as plain options.
+// Workers write each option of a question on its own line as "name | detail | +pro | -con", the recommended one marked "(推荐)".
 import type { Ask, AskOption } from '../model'
 
 const RECOMMENDED = /\s*[（(]\s*(推荐|recommended)\s*[)）]\s*/i
@@ -46,7 +45,6 @@ function cardOf(question: string, context: string[], lines: string[]): Ask {
   }
 }
 
-/** The card for a question and the plain options it was asked with. */
 export function parseAsk(text: string, plainOptions: readonly string[]): Ask {
   const lines = text
     .split('\n')
@@ -63,7 +61,6 @@ export function parseAsk(text: string, plainOptions: readonly string[]): Ask {
 
 export const SKIPPED_ANSWER = '用户跳过了这个问题：按你自己的判断继续，或换个问法再问。'
 
-/** What goes back to the Worker: the picked option's name, the user's own words, or that the user skipped it. */
 export function answerText(ask: Ask): string | null {
   if (ask.picked === 'own') {
     return ask.ownAnswer?.trim() || SKIPPED_ANSWER

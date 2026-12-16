@@ -1,6 +1,4 @@
-// The files Passero writes into the Home repo: shared rules, the Router's and each Lead's role, and the pointers
-// every agent follows to the other repos. Agents of any vendor read them (Codex and Antigravity read AGENTS.md
-// from the repo root down; Claude Code reads CLAUDE.md, which points at AGENTS.md).
+// Codex and Antigravity read AGENTS.md from the repo root down; Claude Code reads CLAUDE.md, which points at AGENTS.md.
 import type { LaunchConfig } from '../model'
 
 export type RepoPointer = { name: string; path: string; repoId: string | null }
@@ -25,7 +23,6 @@ function sectionAt(text: string, heading: string): { start: number; end: number 
   return { start, end: next === -1 ? lines.length : next }
 }
 
-/** The body of `## heading`, up to the next `#`/`##` heading; null when the file has no such section. */
 export function readSection(text: string, heading: string): string | null {
   const at = sectionAt(text, heading)
   return at
@@ -37,7 +34,7 @@ export function readSection(text: string, heading: string): string | null {
     : null
 }
 
-/** Puts `## heading` with this body in place of the old one, or at the end; every other line stays as it was. */
+/** Every line outside the section stays as the user wrote it. */
 export function upsertSection(text: string, heading: string, body: string): string {
   const block = [`## ${heading}`, '', body.trim(), '']
   const lines = text.split('\n')
@@ -49,7 +46,6 @@ export function upsertSection(text: string, heading: string, body: string): stri
   return `${head ? `${head}\n\n` : ''}${block.join('\n')}`
 }
 
-/** Adds the section only when the file has none, so the user's own wording is never replaced. */
 export function addSectionIfAbsent(text: string, heading: string, body: string): string {
   return sectionAt(text, heading) ? text : upsertSection(text, heading, body)
 }
@@ -148,7 +144,6 @@ export function projectAgentsFile(p: ProjectText, worker: LaunchConfig): string 
   return upsertSection(text, LEAD_ROLE, leadRole(p.name, worker))
 }
 
-/** Repo names from a `仓库` section: the text before the first `：` of each `- ` line. */
 export function repoNamesIn(section: string | null): string[] {
   return (section ?? '')
     .split('\n')

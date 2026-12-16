@@ -1,5 +1,3 @@
-// Projects in the Home repo: projects/<name>/ holds the Project's instructions (AGENTS.md), memory/ and files/,
-// and its Lead runs in a folder workspace rooted there.
 import { useAppStore } from '@/store'
 import type { LaunchConfig, Project, ProjectGlyph } from '../model'
 import { homeActions, useHomeStore } from '../store'
@@ -29,7 +27,6 @@ export type CreateProjectInput = {
   glyph: ProjectGlyph
   goal: string
   instructions?: string
-  /** Repo ids, names or paths, as Orca lists them. */
   repos: string[]
   lead: LaunchConfig
   worker: LaunchConfig
@@ -48,7 +45,6 @@ export const blankProject = (): ProjectRecord => ({
   createdAt: 0
 })
 
-/** The folder name a Project gets under projects/; null when the name cannot be a folder. */
 export function projectFolderName(name: string): string | null {
   const folder = name.trim()
   return folder && !/[/\\]/.test(folder) && !folder.startsWith('.') ? folder : null
@@ -107,7 +103,6 @@ export async function readProject(
   return projectOf(name, rec, agents, { memory, files })
 }
 
-/** Opens a Project: its folder under projects/, its own workspace, and its Lead, which speaks first. */
 export async function createProject(input: CreateProjectInput): Promise<string> {
   const home = currentHomePath()
   const name = projectFolderName(input.name)
@@ -179,7 +174,6 @@ function setLeadRunning(name: string, archived: boolean): Promise<void> {
   return next
 }
 
-/** Archiving stops the Lead and keeps every file; reopening starts it again in the same folder. */
 export function archiveProject(name: string): Promise<void> {
   homeActions.setArchived(name, true)
   return setLeadRunning(name, true)
@@ -190,7 +184,7 @@ export function reopenProject(name: string): Promise<void> {
   return setLeadRunning(name, false)
 }
 
-/** Keeps the record in step with what the page changes itself: pin, glyph, launch choices, archive. */
+// The page changes Projects through homeActions; this carries those changes into state.json and the Lead.
 export function installHomeSync(): () => void {
   return useHomeStore.subscribe((s, prev) => {
     if (!currentHomePath() || s.projects === prev.projects) {

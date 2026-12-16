@@ -1,14 +1,11 @@
-// Passero's own notes kept in the Home repo at .passero/state.json (git-ignored): only what the repo's files do
-// not show, such as where each Lead runs and how to reach it. Every device that talks to this host reads the same file.
+// .passero/state.json holds only what the Home repo's files cannot show, such as how to reach each Lead.
 import type { GlyphIcon, LaunchConfig, ProjectGlyph, Surface } from '../model'
 
 export type LeadRecord = {
-  /** The folder workspace the agent runs in (Orca's `folder:<id>` worktree id). */
   workspaceId: string
   launch: LaunchConfig
-  /** Where `orca orchestration send --to` reaches the agent: its chat's orca_session_id address or its terminal handle. */
+  /** What the Router passes to `orca orchestration send --to`. */
   address: string | null
-  /** The terminal handle when the agent runs in a terminal; Runs it starts are coordinated from it. */
   terminal: string | null
   tabId: string | null
 }
@@ -24,7 +21,6 @@ export type ProjectRecord = LeadRecord & {
 export type HomeRecord = {
   version: 1
   router: (LeadRecord & { worker: LaunchConfig }) | null
-  /** Keyed by the Project's folder name under projects/. */
   projects: Record<string, ProjectRecord>
 }
 
@@ -81,7 +77,6 @@ function glyphOf(v: unknown): ProjectGlyph {
   return { icon, color: str(o?.color) ?? '#3fb6a8' }
 }
 
-/** Reads state.json as written by any Passero version; anything unreadable starts empty rather than failing. */
 export function parseHomeRecord(text: string | null): HomeRecord {
   let raw: unknown = null
   try {

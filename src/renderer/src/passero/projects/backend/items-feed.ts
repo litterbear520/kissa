@@ -1,5 +1,3 @@
-// The items on the Router and Project pages, read from Orca's orchestration: every Run the Router or a Lead
-// coordinates, and each Worker in it. A Worker's question becomes a decision card; the user's pick answers the Worker.
 import { useAppStore } from '@/store'
 import { projectKey, type ItemStatus, type OwnerKey, type WorkItem } from '../model'
 import { useHomeStore } from '../store'
@@ -50,7 +48,6 @@ type Terminal = { handle: string; tabId: string }
 
 type Coordinator = { owner: OwnerKey; lead: LeadRecord }
 
-/** What a feed item needs to act on Orca: who coordinates it and the question it waits on. */
 type Link = { coordinator: string; party: string | null; question: string | null }
 
 const links = new Map<string, Link>()
@@ -169,7 +166,6 @@ function itemOf(
   }
 }
 
-/** Reads every Run the Router and Leads coordinate into the page's items, leaving other owners' items alone. */
 export async function refreshItems(): Promise<void> {
   const list = coordinators()
   if (!currentHomePath() || list.length === 0) {
@@ -228,7 +224,6 @@ async function answer(id: string, item: WorkItem): Promise<void> {
   }
   await rpc('orchestration.reply', { id: link.question, body, from: link.coordinator })
   answered.add(link.question)
-  // One line in the Lead's (or Router's) own conversation says who answered what.
   await rpc('orchestration.send', {
     to: link.coordinator,
     subject: `用户替你回答了 Worker「${item.title}」：${body}`,
@@ -239,7 +234,7 @@ async function answer(id: string, item: WorkItem): Promise<void> {
 
 type DockRow = { dispatchId: string; settlement: string | null }
 
-/** Resolve is Orca's confirmed mark where Orca keeps one: a failed or stopped Worker of a chat coordinator. */
+// Orca keeps a confirmed mark only for a chat coordinator's failed or stopped Workers.
 async function confirm(id: string, done: boolean): Promise<void> {
   if (done) {
     resolvedHere.add(id)
@@ -264,7 +259,7 @@ async function confirm(id: string, done: boolean): Promise<void> {
   }
 }
 
-/** Turns the page's own actions into Orca's: a pick replies to the Worker, resolve and reopen confirm or unconfirm. */
+// The page acts through homeActions; this turns a pick into a reply and resolve or reopen into Orca's mark.
 export function installItemsFeed(intervalMs = 3000): () => void {
   const unsubscribe = useHomeStore.subscribe((s, prev) => {
     if (applying || s.items === prev.items) {
