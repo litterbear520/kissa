@@ -16,6 +16,9 @@ on:
         description: Commit or tag to compare against; empty takes the latest v*-passero.* release
         required: false
         default: ''
+  # Temporary: a push run registers the workflow so it can be dispatched before it reaches main; every job skips.
+  push:
+    branches: [ui/23-ui-check-in-ci]
 
 permissions:
   contents: read
@@ -30,6 +33,7 @@ env:
 
 jobs:
   plan:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
