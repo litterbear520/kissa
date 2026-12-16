@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { steadyApp, test } from './fixture'
+import { steadyApp, steadyPage, test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -103,6 +103,7 @@ async function openWebClient(app: ElectronApplication, desktop: Page): Promise<P
   )
   const page = await pagePromise
   await page.locator('[data-worktree-sidebar]').waitFor({ state: 'visible', timeout: 60_000 })
+  await steadyPage(page)
   return page
 }
 

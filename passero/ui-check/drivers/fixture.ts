@@ -1,4 +1,4 @@
-import type { ElectronApplication } from '@stablyai/playwright-test'
+import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test as orcaTest } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
 
 // New workspaces get a random sea-creature name, and the sidebar sorts by name. Math.random in the app's pages
@@ -28,6 +28,11 @@ export async function steadyApp(app: ElectronApplication): Promise<void> {
   for (const page of app.windows()) {
     await page.evaluate(STEADY_RANDOM).catch(() => {})
   }
+}
+
+/** For a window a driver opens on its own session partition, which the app's init script does not reach. */
+export async function steadyPage(page: Page): Promise<void> {
+  await page.evaluate(STEADY_RANDOM)
 }
 
 export const test = orcaTest.extend({

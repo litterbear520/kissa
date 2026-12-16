@@ -4,6 +4,7 @@ import path from 'node:path'
 import type { ElectronApplication, Locator, Page } from '@stablyai/playwright-test'
 import { dismissSetupScriptPrompts } from '../../../tests/e2e/workspaces/sidebar/sidebar-setup-prompt'
 import { capture, type RpcRequestProbe } from './capture'
+import { steadyPage } from './fixture'
 
 const STUB = path.join(process.cwd(), 'tests', 'e2e', 'fixtures', 'structured-pi-stub.cjs')
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'ui-check-shots')
@@ -258,5 +259,6 @@ export async function openWebClient(app: ElectronApplication, desktop: Page): Pr
   )
   const page = await pagePromise
   await page.locator('[data-worktree-sidebar]').waitFor({ state: 'visible', timeout: 60_000 })
+  await steadyPage(page)
   return page
 }

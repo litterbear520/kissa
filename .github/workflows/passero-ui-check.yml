@@ -84,15 +84,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Balanced on one pass's measured seconds (run 49724408280); 17's two files go to different shards.
         include:
           - shard: a
-            keys: 17 02 01
+            keys: 17/17
           - shard: b
-            keys: 21 12 13 09 merge-01-04
+            keys: 21 02
           - shard: c
-            keys: 16 10 03 05
+            keys: 17/17-more 05
           - shard: d
-            keys: 20 04 14 11 08 07 06
+            keys: 10 20 01
+          - shard: e
+            keys: 16 07 merge-01-04
+          - shard: f
+            keys: 14 11 09
+          - shard: g
+            keys: 12 06 13
+          - shard: h
+            keys: 04 03 08
     env:
       TZ: ${{ needs.plan.outputs.tz }}
       KEYS: ${{ matrix.keys }}

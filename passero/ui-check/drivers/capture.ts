@@ -84,8 +84,10 @@ export async function capture(page: Page, options: ScreenshotOptions): Promise<B
   }
 }
 
-// For the shot only, the page's text shows clock times (message times, HH:MM) as 12:00.
+// For the shot only, the page's text shows clock times (message times, HH:MM) as 12:00 and a label of seconds or
+// minutes ago (现在, 1 分钟, 2m ago) as 现在: how long a driver took to get there decides those.
 function steadyText(): void {
+  const RECENT = /^(现在|刚刚|now|just now|\d+\s*(秒|分钟|s|sec|m|min)(\s*(前|ago))?)$/i
   const renamed: [Text, string][] = []
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -94,7 +96,9 @@ function steadyText(): void {
       continue
     }
     const text = node.nodeValue ?? ''
-    const next = text.replace(/(?<![\d:])\d{1,2}:\d{2}(?::\d{2})?(?![\d:])/g, '12:00')
+    const next = RECENT.test(text.trim())
+      ? text.replace(text.trim(), '现在')
+      : text.replace(/(?<![\d:])\d{1,2}:\d{2}(?::\d{2})?(?![\d:])/g, '12:00')
     if (next !== text && node instanceof Text) {
       renamed.push([node, text])
       node.nodeValue = next

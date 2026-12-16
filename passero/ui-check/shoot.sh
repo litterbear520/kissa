@@ -1,19 +1,25 @@
 #!/usr/bin/env bash
-# Shoots each key's UI states with this checkout's e2e build into <out dir>/<key>/.
-# Usage: bash passero/ui-check/shoot.sh <out dir> <key>...   (a key is a driver file name, e.g. 07 or merge-01-04;
-# <key>-*.spec.ts files run with it). Build first: bash passero/ui-check/build-app.sh.
+# Shoots UI states with this checkout's e2e build into <out dir>/<key>/.
+# Usage: bash passero/ui-check/shoot.sh <out dir> <unit>...   A unit is a key (07, merge-01-04: its <key>.spec.ts and
+# <key>-*.spec.ts) or <key>/<file> for one file of a key (17/17-more), so one key's files can go to different shards.
+# Build first: bash passero/ui-check/build-app.sh.
 set -uo pipefail
 out=$1
 shift
 here=$(cd "$(dirname "$0")" && pwd)
-for key in "$@"; do
+for unit in "$@"; do
+  key=${unit%%/*}
   dir="$out/$key"
-  rm -rf "$dir"
   mkdir -p "$dir"
-  specs=("$here/drivers/$key.spec.ts")
-  for extra in "$here/drivers/$key"-*.spec.ts; do
-    [ -e "$extra" ] && specs+=("$extra")
-  done
+  if [ "$unit" != "$key" ]; then
+    specs=("$here/drivers/${unit#*/}.spec.ts")
+  else
+    specs=("$here/drivers/$key.spec.ts")
+    for extra in "$here/drivers/$key"-*.spec.ts; do
+      [ -e "$extra" ] && specs+=("$extra")
+    done
+  fi
+  name=${unit#*/}
   start=$(date +%s)
   # One run per test: tests in one file would otherwise share the seeded repo, and the branches and workspaces an
   # earlier test leaves behind change the names the next one gets.
@@ -26,10 +32,11 @@ for key in "$@"; do
   [ "${#tests[@]}" -gt 0 ] || status=1
   for i in "${!tests[@]}"; do
     SHOT_DIR="$dir" SHOT_PREFIX=passero ORCA_BACKGROUND_LAUNCH=1 SKIP_BUILD=1 ORCA_E2E_WEB_CLIENT=1 \
-      PLAYWRIGHT_JSON_OUTPUT_FILE="$dir/results-$i.json" \
+      PLAYWRIGHT_JSON_OUTPUT_FILE="$dir/results-$name-$i.json" \
       npx playwright test --config "$here/playwright.config.ts" "$here/drivers/${tests[$i]}" --reporter=list,json \
-      >> "$dir/run.log" 2>&1 || status=1
+      >> "$dir/run-$name.log" 2>&1 || status=1
   done
-  printf '{"key":"%s","exit":%d,"seconds":%d}\n' "$key" "$status" "$(($(date +%s) - start))" > "$dir/driver.json"
-  echo "$key exit=$status shots=$(find "$dir" -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')"
+  printf '{"unit":"%s","exit":%d,"seconds":%d}\n' "$unit" "$status" "$(($(date +%s) - start))" \
+    > "$dir/driver-$name.json"
+  echo "$unit exit=$status seconds=$(($(date +%s) - start))"
 done

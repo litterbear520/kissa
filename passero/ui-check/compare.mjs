@@ -4,7 +4,7 @@
 //   <out>/report/index.html with every changed, new and gone shot.
 // Usage: node passero/ui-check/compare.mjs --baseline <dir> --ref <dir> --out <dir> [--goldens <playwright json>]
 //   [--ref-sha <sha>] [--baseline-sha <sha>] [--baseline-tag <tag>] [--run <url>]
-// <dir>/<key>/ holds a driver's PNGs plus driver.json and one results-<n>.json per test from shoot.sh.
+// <dir>/<key>/ holds a key's PNGs plus, per driver file, driver-<file>.json and results-<file>-<n>.json from shoot.sh.
 import fs from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
@@ -132,16 +132,15 @@ function writeSheet(file, rows) {
 
 /** One driver's state from its shoot.sh records: failed, skipped (every test skipped) or passed. */
 function driverState(key, dir) {
-  const driver = readJson(path.join(dir, 'driver.json'))
-  const results = fs.existsSync(dir)
-    ? fs
-        .readdirSync(dir)
-        .filter((f) => /^results(-\d+)?\.json$/.test(f))
-        .map((f) => readJson(path.join(dir, f)))
-    : []
-  if (!driver) {
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir) : []
+  const read = (pattern) =>
+    files.filter((f) => pattern.test(f)).map((f) => readJson(path.join(dir, f)))
+  const runs = read(/^driver-.*\.json$/)
+  const results = read(/^results-.*\.json$/)
+  if (runs.length === 0) {
     return { key, state: 'failed', note: 'the driver did not run' }
   }
+  const exit = runs.find((r) => r.exit !== 0)?.exit ?? 0
   const tests = []
   const walk = (suite) => {
     for (const spec of suite.specs ?? []) {
@@ -164,9 +163,9 @@ function driverState(key, dir) {
   const failed = tests.filter((t) => t.status !== 'passed' && t.status !== 'skipped')
   const skipped = tests.filter((t) => t.status === 'skipped')
   const firstLine = (text) => (text ?? '').split('\n').find((l) => l.trim()) ?? ''
-  if (driver.exit !== 0 || failed.length > 0) {
+  if (exit !== 0 || failed.length > 0) {
     const why = failed.map((t) => `${t.title}: ${firstLine(t.error)}`.slice(0, 300)).join('; ')
-    return { key, state: 'failed', note: why || `exit ${driver.exit}, see run.log` }
+    return { key, state: 'failed', note: why || `exit ${exit}, see run-*.log` }
   }
   if (tests.length > 0 && skipped.length === tests.length) {
     return { key, state: 'skipped', note: skipped.map((t) => t.title).join('; ') }

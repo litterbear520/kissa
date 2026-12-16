@@ -160,6 +160,11 @@ test('ui shots 14', async ({ orcaPage: page, electronApp }) => {
       note(`home chat no reply: ${bot.home} ${String(error).slice(0, 120)}`)
     }
   }
+  // A reply can land after the loop moved on and leave that bot unread; one more visit each settles it.
+  await page.waitForTimeout(3000)
+  for (const bot of bots.toReversed()) {
+    await openBotPage(page, bot.home)
+  }
   const later = page.getByRole('button', { name: /^(稍后|Later)$/ })
   if (await later.count()) {
     await later.first().click({ force: true })
