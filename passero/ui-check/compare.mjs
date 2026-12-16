@@ -215,6 +215,11 @@ function goldenTests(report) {
   return tests
 }
 
+// Goldens that fail now and then with upstream's own code too; a failure of one still fails the check, marked known.
+const KNOWN_FLAKY = JSON.parse(
+  fs.readFileSync(new URL('./known-flaky-goldens.json', import.meta.url), 'utf8')
+)
+
 /** A golden that failed and then passed its one rerun is flaky; failing both times fails the check. */
 function goldenCounts(file, rerunFile) {
   const report = readJson(file)
@@ -231,7 +236,10 @@ function goldenCounts(file, rerunFile) {
   // Two describe blocks can hold same-titled tests on one line; Playwright's spec id tells them apart.
   const passedAgain = (t) => rerun.some((r) => r.id === t.id && r.status === 'passed')
   const broken = tests.filter((t) => t.status !== 'passed' && t.status !== 'skipped')
-  const pick = ({ title, file }) => ({ title, file })
+  const pick = ({ title, file }) => {
+    const known = KNOWN_FLAKY.find((k) => k.title === title && file?.endsWith(k.file))
+    return { title, file, ...(known ? { known: known.why, evidence: known.evidence } : {}) }
+  }
   return {
     passed: tests.filter((t) => t.status === 'passed').length,
     failed: broken.filter((t) => !passedAgain(t)).map(pick),
@@ -460,15 +468,17 @@ function main() {
   }
   const failedDrivers = drivers.filter((d) => d.state === 'failed')
   const failed = failedDrivers.length + summary.goldens.failed.length
+  const knownFailed = summary.goldens.failed.filter((g) => g.known).length
   const flaky = summary.goldens.flaky.length
   const notShot = drivers.reduce((sum, d) => sum + (d.skippedShots?.length ?? 0), 0)
   summary.description =
     `${counts.changed} changed, ${counts.new} new, ${counts.gone ? `${counts.gone} gone, ` : ''}` +
-    `${counts.unstable} unstable, ${failed} failed${flaky ? `, ${flaky} flaky` : ''}` +
+    `${counts.unstable} unstable, ${failed} failed${knownFailed ? ` (${knownFailed} known flaky)` : ''}` +
+    `${flaky ? `, ${flaky} flaky` : ''}` +
     `${notShot ? `, ${notShot} not shot` : ''}`
   summary.failures = [
     ...failedDrivers.map((d) => `driver ${d.key}`),
-    ...summary.goldens.failed.map((g) => `golden ${g.title}`)
+    ...summary.goldens.failed.map((g) => `golden ${g.title}${g.known ? ' (known flaky)' : ''}`)
   ]
   fs.writeFileSync(
     path.join(out, 'summary', 'summary.json'),

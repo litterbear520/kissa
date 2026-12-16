@@ -397,6 +397,7 @@ jobs:
             jq -r '.drivers[] | .key as $k | .skippedShots[]? | "- not shot \($k) \(.name): \(.why)"' "$summary"
             jq -r '.screenshots.changed[] | "- changed \(.key) \(.name) \(.ratio) in \(.sheet): \(.state // "")"' "$summary"
             jq -r '.screenshots.unstable[] | "- unstable \(.key) \(.name) in \(.sheet // "no sheet"): \(.state // "")"' "$summary"
+            jq -r '.goldens.failed[] | "- failed golden \(.title) (\(.file))\(if .known then ": known flaky, \(.known)" else "" end)"' "$summary"
             jq -r '.goldens.flaky[] | "- flaky golden \(.title) (\(.file)): failed once, passed when run again"' "$summary"
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$state" = success ]
