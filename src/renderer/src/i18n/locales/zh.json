@@ -35720,6 +35720,10 @@
       "who": "谁",
       "workerDefault": "Worker 默认"
     },
+    "homeStrip": {
+      "routerMenu": "Router 操作",
+      "settings": "设置"
+    },
     "homePanel": {
       "closeTab": "关闭标签页",
       "addView": "添加视图",

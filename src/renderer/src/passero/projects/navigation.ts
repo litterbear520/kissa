@@ -45,11 +45,14 @@ function revealTab(owner: OwnerKey, tabId: string): void {
 }
 
 export function goHome(route: HomeRoute): void {
-  const entering = useHomeStore.getState().route === null
+  const before = useHomeStore.getState().route
   homeActions.go(route)
-  // The page's panel is half of the page, so entering one shows it.
-  if (entering && route.kind !== 'projects') {
-    useAppStore.getState().setRightSidebarOpen(true)
+  // The page's panel is half of a Router or Project page; the Projects list is a page of its own.
+  const sidebar = useAppStore.getState()
+  if (route.kind === 'projects') {
+    sidebar.setRightSidebarOpen(false)
+  } else if (before === null || before.kind === 'projects') {
+    sidebar.setRightSidebarOpen(true)
   }
   const owner = ownerOfRoute(route)
   if (owner) {

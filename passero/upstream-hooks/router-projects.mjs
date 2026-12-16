@@ -14,11 +14,13 @@ export const HOOKS = [
     contains: [
       "import { HomeTabStrip, useWithoutPageTabs } from '@/passero/projects/HomeTabStrip'",
       'const model = useWithoutPageTabs(useTabGroupWorkspaceModel({ groupId, worktreeId }), worktreeId)',
-      '<HomeTabStrip worktreeId={worktreeId} groupId={groupId} />'
+      '<HomeTabStrip worktreeId={worktreeId} groupId={groupId} />',
+      "import { HomeStripActions } from '@/passero/projects/HomeStripActions'",
+      '<HomeStripActions worktreeId={worktreeId} groupId={groupId} />'
     ],
     why: "On a Router or Project page the first tabs are the page's own: the Router's or Lead's conversation and each open Worker, whatever workspace they run in. The workspace's own strip leaves those tabs out so they show once; every other tab, the + menu and the tab context menus stay upstream's.",
     onConflict:
-      "Keep upstream's version, then wrap the useTabGroupWorkspaceModel(...) result in useWithoutPageTabs(..., worktreeId) and render <HomeTabStrip worktreeId={worktreeId} groupId={groupId} /> right after {leading}, before the tab-strip container."
+      "Keep upstream's version, then wrap the useTabGroupWorkspaceModel(...) result in useWithoutPageTabs(..., worktreeId) and render <HomeTabStrip worktreeId={worktreeId} groupId={groupId} /> right after {leading}, before the tab-strip container, and <HomeStripActions worktreeId={worktreeId} groupId={groupId} /> right before <TabGroupStripActions (the page's settings and ⋯ sit left of the pane's own ⋯)."
   },
   {
     file: 'src/renderer/src/app-shell/AppWorkspaceShell.tsx',

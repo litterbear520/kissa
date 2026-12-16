@@ -35731,6 +35731,10 @@
       "who": "Who",
       "workerDefault": "Worker default"
     },
+    "homeStrip": {
+      "routerMenu": "Router actions",
+      "settings": "Settings"
+    },
     "homePanel": {
       "closeTab": "Close tab",
       "addView": "Add view",

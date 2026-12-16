@@ -80,8 +80,14 @@
   height: var(--app-header-height, 42px);
   flex: none;
   min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+[data-hp~='tabs']::-webkit-scrollbar {
+  display: none;
 }
 [data-hp~='tab'] {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -110,6 +116,10 @@
   color: color-mix(in srgb, var(--hp-wait) 80%, white);
 }
 [data-hp~='tabs'] [data-hp~='trailing'] {
+  position: sticky;
+  right: 0;
+  flex: none;
+  background: var(--sidebar);
   margin-left: auto;
   display: flex;
   align-items: center;

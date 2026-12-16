@@ -130,6 +130,17 @@ export function useShownPageTab(
   return hit ? { owner, tabId: hit.id } : null
 }
 
+/** The page that draws on this group's strip: the Router or a Project, when this is the first group of a
+ *  workspace the page owns. */
+export function usePageOwnerHere(worktreeId: string, groupId: string): OwnerKey | null {
+  const { owner, tabs } = usePageTabs()
+  const firstGroup = useAppStoreKey(
+    'groupsByWorktree',
+    (groups) => groups[worktreeId]?.[0]?.id === groupId
+  )
+  return owner && firstGroup && tabs.some((t) => t.ref?.worktreeId === worktreeId) ? owner : null
+}
+
 /** Passero: the Router's or a Project's tabs, drawn first on the top strip of the workspaces the page owns. */
 export function HomeTabStrip({
   worktreeId,

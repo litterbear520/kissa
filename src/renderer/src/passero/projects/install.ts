@@ -1,5 +1,5 @@
 import { e2eConfig } from '@/app-shell/startup/e2e-config'
-import { goHome, installHomeRouteGuard, openWorkerTab } from './navigation'
+import { closePageTab, goHome, installHomeRouteGuard, openWorkerTab, showPageTab } from './navigation'
 import { homeActions, useHomeStore } from './store'
 import { openHomeSettings, openNewProjectDialog } from './dialog-requests'
 import { setProjectTree } from '../sidebar/sidebar-prefs'
@@ -14,6 +14,8 @@ export function installHome(): () => void {
         actions: homeActions,
         goHome,
         openWorkerTab,
+        showPageTab,
+        closePageTab,
         openNewProjectDialog,
         openHomeSettings,
         setProjectTree,

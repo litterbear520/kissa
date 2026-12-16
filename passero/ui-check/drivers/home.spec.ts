@@ -24,6 +24,8 @@ type HomeProbe = {
   openNewProjectDialog: () => void
   openHomeSettings: (section: 'general', projectId: string | null) => void
   setProjectTree: (on: boolean) => void
+  showPageTab: (owner: OwnerKey, tabId: string) => void
+  closePageTab: (owner: OwnerKey, tabId: string) => void
 }
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots-home')
@@ -109,7 +111,8 @@ async function sizeWindow(app: ElectronApplication): Promise<void> {
 }
 
 async function shot(page: Page, name: string): Promise<void> {
-  await page.waitForTimeout(900)
+  await page.mouse.move(720, 880)
+  await page.waitForTimeout(1500)
   // Prompts the app raises on its own (theme matching, setup scripts) are not part of any screen.
   await page
     .getByRole('button', { name: /^(不用了|No thanks)$/ })
@@ -421,6 +424,10 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   await go({ kind: 'project', id: 'p1' })
   await openWorker('w11')
   await shot(page, '08-worker-decide')
+  await page.evaluate(() => {
+    const home: HomeProbe = Reflect.get(window, '__passeroHome')
+    home.closePageTab('project:p1', 'w11')
+  })
   await openWorker('w12')
   await shot(page, '09-worker-review')
   await go({ kind: 'project', id: 'p2' })
@@ -446,6 +453,11 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   await openWorker('r4')
   await shot(page, '21-router-ask-open')
   await go({ kind: 'project', id: 'p1' })
+  await page.evaluate(() => {
+    const home: HomeProbe = Reflect.get(window, '__passeroHome')
+    home.closePageTab('project:p1', 'w12')
+    home.showPageTab('project:p1', 'conv')
+  })
   await rightTab('files')
   await shot(page, '23-project-rsb-files')
   await rightTab('connectors')

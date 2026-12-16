@@ -27,11 +27,14 @@ type MenuAction = {
 export function ProjectSidebarMenu({
   project,
   open,
-  onOpenChange
+  onOpenChange,
+  triggerClassName
 }: {
   project: Project
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** A page's ⋯ draws its own trigger; a sidebar row's keeps the row's. */
+  triggerClassName?: string
 }): React.JSX.Element {
   const t = useTranslate()
   const confirm = useConfirmationDialog()
@@ -108,12 +111,13 @@ export function ProjectSidebarMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          data-passero-row-more=""
+          data-passero-row-more={triggerClassName ? undefined : ''}
+          className={triggerClassName}
           aria-label={t('passero.sidebar.projectActions', 'Project actions')}
           onClick={(event) => event.stopPropagation()}
           onKeyDown={(event) => event.stopPropagation()}
         >
-          <Ellipsis className="size-3.5" />
+          <Ellipsis className={triggerClassName ? 'size-4' : 'size-3.5'} />
         </button>
       </DropdownMenuTrigger>
       {open ? (
