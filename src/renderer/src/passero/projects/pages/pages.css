@@ -187,7 +187,7 @@
   align-items: center;
   gap: 5px;
 }
-[data-hp='seg'] button[aria-pressed='true'] {
+[data-hp='seg'] button[aria-selected='true'] {
   background: var(--hp-seg-on);
   color: var(--foreground);
 }
@@ -270,7 +270,7 @@
   justify-content: center;
   border: 1px solid transparent;
 }
-[data-hp='iconpick'] button[aria-pressed='true'] {
+[data-hp='iconpick'] button[aria-selected='true'] {
   border-color: var(--foreground);
 }
 [data-hp='chips'] {
@@ -296,7 +296,7 @@
   padding: 0 11px;
 }
 [data-hp='chip'][aria-pressed='true'],
-[data-hp='agent'][aria-pressed='true'] {
+[data-hp='agent'][aria-selected='true'] {
   border-color: var(--hp-picked-line);
   background: var(--hp-picked);
   color: var(--foreground);

@@ -148,11 +148,21 @@ export function ProjectsPage(): React.JSX.Element {
               ? t('passero.projectPages.archived', 'Archived')
               : t('passero.projectPages.projects', 'Projects')}
           </h2>
-          <div data-hp="seg">
-            <button type="button" aria-pressed={!archivedView} onClick={() => view(false)}>
+          <div data-hp="seg" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!archivedView}
+              onClick={() => view(false)}
+            >
               {t('passero.projectPages.active', 'Active')}
             </button>
-            <button type="button" aria-pressed={archivedView} onClick={() => view(true)}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={archivedView}
+              onClick={() => view(true)}
+            >
               {t('passero.projectPages.archived', 'Archived')}
             </button>
           </div>

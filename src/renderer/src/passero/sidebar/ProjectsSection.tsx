@@ -26,6 +26,7 @@ export function ProjectsSection(): React.JSX.Element {
   const projects = useHomeStore(
     useShallow((s) => liveProjects(s).toSorted((a, b) => Number(b.pinned) - Number(a.pinned)))
   )
+  const onList = useHomeStore((s) => s.route?.kind === 'projects')
   const title = t('passero.sidebar.projects', 'Projects')
   return (
     <section data-passero-projects-section="">
@@ -43,6 +44,7 @@ export function ProjectsSection(): React.JSX.Element {
           <>
             <HeaderAction
               label={t('passero.sidebar.allProjects', 'All Projects')}
+              current={onList}
               onClick={() => goHome({ kind: 'projects' })}
             >
               <Layers className="size-3.5" />
@@ -69,10 +71,12 @@ export function ProjectsSection(): React.JSX.Element {
 
 function HeaderAction({
   label,
+  current = false,
   onClick,
   children
 }: {
   label: string
+  current?: boolean
   onClick: () => void
   children: React.ReactNode
 }): React.JSX.Element {
@@ -85,6 +89,7 @@ function HeaderAction({
           size="icon-xs"
           className="size-[22px]"
           aria-label={label}
+          aria-current={current ? 'page' : undefined}
           onClick={onClick}
         >
           {children}
