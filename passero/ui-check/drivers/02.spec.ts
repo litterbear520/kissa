@@ -5,6 +5,7 @@ import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test } from './fixture'
 import { waitForActiveWorktree } from '../../../tests/e2e/desktop/renderer-probes/store'
+import { writeAgentStub } from './agent-stub'
 import { capture } from './capture'
 import type { GlobalSettings } from '../../../src/shared/settings/global-settings-types'
 
@@ -13,10 +14,8 @@ const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
 const notes: string[] = []
 
 const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shots-02-bin-'))
-for (const name of ['claude', 'codex']) {
-  fs.writeFileSync(path.join(stubDir, name), `#!/bin/sh\necho "${name} stub: $*"\nsleep 600\n`, {
-    mode: 0o755
-  })
+for (const name of ['claude', 'codex'] as const) {
+  writeAgentStub(stubDir, name)
 }
 
 test.use({
