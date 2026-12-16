@@ -31,8 +31,8 @@ export async function steadyApp(app: ElectronApplication): Promise<void> {
 }
 
 export const test = orcaTest.extend({
-  electronApp: async ({ electronApp }, use) => {
+  electronApp: async ({ electronApp }, provideFixture) => {
     await steadyApp(electronApp)
-    await use(electronApp)
+    await provideFixture(electronApp)
   }
 })

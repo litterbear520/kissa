@@ -26,7 +26,7 @@ function fixedMkdtemp(prefix: string): string {
 function fixedWorktreeUuid(
   options?: crypto.RandomUUIDOptions
 ): `${string}-${string}-${string}-${string}-${string}` {
-  if (!new Error().stack?.includes('global-setup')) {
+  if (!new Error('caller probe').stack?.includes('global-setup')) {
     return randomUuid(options)
   }
   worktrees += 1
