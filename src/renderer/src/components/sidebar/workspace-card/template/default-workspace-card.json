@@ -98,12 +98,12 @@
                   "children": [
                     {
                       "el": "HostBadge",
-                      "when": "!vars.hasWindowMarker && host.kind != 'ssh' && host.contextLabel != null",
-                      "props": { "label": "=host.contextLabel" }
+                      "when": "host.kind != 'ssh' && vars.hostLabel != null",
+                      "props": { "label": "=vars.hostLabel" }
                     },
                     {
                       "el": "RuntimeHostMark",
-                      "when": "!vars.hasWindowMarker && host.kind == 'runtime' && host.contextLabel == null"
+                      "when": "!vars.hasWindowMarker && host.kind == 'runtime' && vars.hostLabel == null"
                     },
                     {
                       "el": "SshControl",

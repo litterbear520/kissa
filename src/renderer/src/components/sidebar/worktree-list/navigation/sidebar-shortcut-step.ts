@@ -1,7 +1,10 @@
 import { useAppStore } from '@/store'
 import { activateWorktreeFromSidebar } from '@/lib/workspace/activation/sidebar-worktree-activation'
 import { requestScrollToCurrentWorkspaceReveal } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
-import { focusWindowByKey } from '@/lib/workspace/ownership/window-ownership-client'
+import {
+  focusWindowByKey,
+  isSecondaryAppWindow
+} from '@/lib/workspace/ownership/window-ownership-client'
 import {
   getWorktreeExecutionHostId,
   type ExecutionHostId
@@ -13,7 +16,6 @@ import {
   resolveCycledSidebarStop,
   type SidebarCycleStop
 } from './sidebar-section-keyboard-cycle'
-import { selectSidebarBotsShown } from './sidebar-keyboard-cycle-state'
 import type { resolveCycledWorkspaceRow } from './worktree-keyboard-cycle'
 import type { RenderedWorkspaceRow } from './worktree-sidebar-row-preference'
 
@@ -62,8 +64,11 @@ function resolveSidebarStop(
     botsEntries: args.withBots ? readBotsKeyboardCycleEntries() : [],
     botsFirst: !state.sidebarProjectsFirst,
     // From the store, not the lazy Bots section: a fold must hold before that section first mounts.
+    // Passero: 仓库 folds without Bots too, so a fold applies wherever the main list shows it.
     projectsShown: !(
-      selectSidebarBotsShown(state) && state.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
+      !isSecondaryAppWindow() &&
+      (state.sidebarBody ?? 'workspaces') !== 'agents' &&
+      state.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
     ),
     skipIdentities
   })
