@@ -20,10 +20,10 @@ const FEATURE_MAP_DEAD = [
     screen: '14-settings-memory-project',
     name: /^从所有 Worker 补记忆$/
   },
-  { label: '设置·用量', screen: '14-settings-usage', optional: true },
+  { label: '设置·用量', screen: '14-settings-usage', hint: /data-hp=set-main/, optional: true },
   { label: '右侧栏·自动化开关', screen: null, role: 'switch', hint: /data-hp=auto/ },
   { label: '右侧栏·聊天搜索', screen: '02-router-chats', name: /^搜索聊天和 Worker$/ },
-  { label: '右侧栏·转发', screen: '03-router-conn', name: /^从 Router 转一类消息$/ },
+  { label: '右侧栏·转发', screen: '24-project-rsb-conn', name: /^从 Router 转一类消息$/ },
   { label: '右侧栏·连接', screen: '03-router-conn', name: /^连接$/ },
   {
     label: '右侧栏·从 Router 转过来开关',
@@ -196,7 +196,9 @@ export function scoreControls(audit) {
     `Excluded, never clicked (close the window or quit): ${[...excluded.values()].map((e) => `${e.role} "${e.name}"`).join(', ') || 'none on these screens'}`
   )
 
-  const sanity = [['feature map (还没接上的)', 'screen', 'found', 'caught as no action']]
+  const sanity = [
+    ['feature map (还没接上的)', 'screen', 'checked', 'unchecked', 'caught as no action']
+  ]
   let sane = true
   for (const f of FEATURE_MAP_DEAD) {
     const mine = results.filter(
@@ -206,13 +208,15 @@ export function scoreControls(audit) {
         (!f.name || f.name.test(r.name)) &&
         (!f.hint || f.hint.test(r.hint))
     )
-    const caught = mine.filter((r) => r.verdict === 'dead').length
-    const ok = mine.length ? caught === mine.length : !!f.optional
+    const checked = mine.filter((r) => r.verdict !== 'lost')
+    const caught = checked.filter((r) => r.verdict === 'dead').length
+    const ok = checked.length ? caught === checked.length : !!f.optional
     sane &&= ok
     sanity.push([
       f.label,
-      f.screen,
-      mine.length || (f.optional ? '0 (no control)' : '0 NOT FOUND'),
+      f.screen ?? 'any screen',
+      checked.length || (f.optional ? '0 (no control)' : '0 NOT FOUND'),
+      mine.length - checked.length,
       `${caught}${ok ? '' : '  WRONG'}`
     ])
   }

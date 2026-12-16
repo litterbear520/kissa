@@ -46,7 +46,8 @@ export function loadCatalog(repo) {
         .replace(/\s+/g, ' ')
         .trim()
       const literal = value.replace(/\{\{[^}]*\}\}/g, '')
-      if (literal.replace(/\s/g, '').length < 2) {
+      // A value that is mostly placeholders ("{{a}} · {{b}}") would match any data; it needs two letters of its own.
+      if ((literal.match(/[\p{L}\p{N}]/gu) ?? []).length < 2) {
         continue
       }
       if (literal === value) {

@@ -170,6 +170,15 @@ async function auditScreen(c: ScreenContext, screen: Screen, electronApp: Electr
     return seen
   }
 
+  // Upstream's theme toast can still be on screen from before the setting landed: answer it before looking.
+  const decline = page.getByRole('button', { name: /^(不用了|No thanks)$/ })
+  if ((await decline.count()) > 0) {
+    await decline
+      .first()
+      .click({ timeout: 1000 })
+      .catch(() => undefined)
+    await page.waitForTimeout(800)
+  }
   await page.evaluate(PROBE)
   const unserializable = await page.evaluate(() => globalThis.__audit.snapshot())
   const text = await page.evaluate(() => globalThis.__audit.textScan())
