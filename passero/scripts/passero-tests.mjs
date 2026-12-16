@@ -57,12 +57,14 @@ function readLines(path) {
   return existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean) : []
 }
 
+// A vitest that crashed may leave no report or a cut-off one; runTests then names the command.
 function readVitestFailures(path) {
-  if (!existsSync(path)) {
+  try {
+    const { testResults } = JSON.parse(readFileSync(path, 'utf8'))
+    return testResults.filter(({ status }) => status === 'failed').map(({ name }) => name)
+  } catch {
     return []
   }
-  const { testResults } = JSON.parse(readFileSync(path, 'utf8'))
-  return testResults.filter(({ status }) => status === 'failed').map(({ name }) => name)
 }
 
 function runTests(root, args, files, readFailedFiles) {

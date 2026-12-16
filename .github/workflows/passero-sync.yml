@@ -92,10 +92,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           STATE: ${{ steps.merge.outputs.state }}
           SHA: ${{ steps.merge.outputs.sha }}
-          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           bash passero/scripts/workflow-guard.sh disable
-          if [ "$STATE" = merged ] && [ "$DRY_RUN" != true ]; then
+          if [ "$STATE" = merged ]; then
             bash passero/scripts/workflow-guard.sh cancel-runs "$SHA"
           fi
 
@@ -117,12 +116,8 @@ jobs:
           VERSION: ${{ steps.merge.outputs.version }}
           MERGE_POINT: ${{ steps.merge.outputs.mergePoint }}
           SHA: ${{ steps.merge.outputs.sha }}
-          DRY_RUN: ${{ inputs.dry_run }}
-          TESTS: ${{ steps.tests.outcome }}
         run: |
-          if [ "$DRY_RUN" = true ]; then
-            echo "Dry run: upstream Orca v$VERSION ($MERGE_POINT) is $STATE at $SHA, Passero's tests $TESTS. Nothing was pushed or started." >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$STATE" = merged ]; then
+          if [ "$STATE" = merged ]; then
             echo "Merged upstream Orca v$VERSION ($MERGE_POINT) as $SHA and started passero-release." >> "$GITHUB_STEP_SUMMARY"
           elif [ "$STATE" = up-to-date ]; then
             echo "Upstream Orca v$VERSION ($MERGE_POINT) is already merged. Nothing to do." >> "$GITHUB_STEP_SUMMARY"
