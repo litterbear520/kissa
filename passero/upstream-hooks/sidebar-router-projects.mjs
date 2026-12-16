@@ -75,11 +75,102 @@ export const HOOKS = [
       "if (settings?.passeroWorktreeCardLine !== false) {\n    return 'line'",
       'export function isNewWorktreeCardStyle(',
       'return isNewWorktreeCardStyle(selectDrawnWorktreeCardStyle(state))',
-      'return { passeroWorktreeCardLine: true }'
+      'return { passeroWorktreeCardLine: true }',
+      '): boolean {\n  return settings != null\n}'
     ],
-    why: "Adds the One line style ('line'), first in every style picker and the default. It is classic underneath, so it never counts as a new (v1/v2) card.",
+    why: "Adds the One line style ('line'), first in every style picker and the default. It is classic underneath, so it never counts as a new (v1/v2) card. Every profile keeps the Card style switcher, because upstream hides it for new profiles once they sit on Minimal, which would strand anyone who picks Minimal over the default One line.",
     onConflict:
-      "Keep upstream's version, then add 'line' first to WorktreeCardStyle and WORKTREE_CARD_STYLES, return 'line' from selectSavedWorktreeCardStyle unless passeroWorktreeCardLine is false, make selectDrawsNewWorktreeCards use isNewWorktreeCardStyle (v1 or v2 only), and have worktreeCardStyleSettingsPatch set passeroWorktreeCardLine (true for line, false for the others)."
+      "Keep upstream's version, then add 'line' first to WorktreeCardStyle and WORKTREE_CARD_STYLES, return 'line' from selectSavedWorktreeCardStyle unless passeroWorktreeCardLine is false, make selectDrawsNewWorktreeCards use isNewWorktreeCardStyle (v1 or v2 only), have worktreeCardStyleSettingsPatch set passeroWorktreeCardLine (true for line, false for the others), and make isWorktreeCardStyleInSettings return settings != null."
+  },
+  {
+    file: 'src/shared/rpc-contract/client-ui/client-settings-params.ts',
+    contains: ['passeroWorktreeCardLine: z.boolean().optional(),'],
+    why: 'Paired clients write the One line choice to the host like the other card-style settings.',
+    onConflict:
+      "Keep upstream's version, then accept passeroWorktreeCardLine: z.boolean().optional() in the settings.update params next to experimentalWorktreeCardV2."
+  },
+  {
+    file: 'src/main/runtime/client/settings/runtime-client-settings-shape.ts',
+    contains: ["  | 'experimentalWorktreeCardV2'\n  | 'passeroWorktreeCardLine'"],
+    why: 'settings.get returns and settings.update accepts the One line choice, so paired clients draw the host style.',
+    onConflict:
+      "Keep upstream's version, then add 'passeroWorktreeCardLine' after 'experimentalWorktreeCardV2' in both RuntimeClientSettings and RuntimeClientSettingsUpdate."
+  },
+  {
+    file: 'src/main/runtime/client/settings/runtime-client-settings.ts',
+    contains: ['passeroWorktreeCardLine: settings.passeroWorktreeCardLine !== false,'],
+    why: 'The host reports One line (absent means on, the default) so a paired client can tell a Passero host from an older one.',
+    onConflict:
+      "Keep upstream's version, then add passeroWorktreeCardLine: settings.passeroWorktreeCardLine !== false next to experimentalWorktreeCardV2 in get()."
+  },
+  {
+    file: 'src/main/runtime/construction/runtime-store-contract.ts',
+    contains: ["passeroWorktreeCardLine?: GlobalSettings['passeroWorktreeCardLine']"],
+    why: 'The runtime store reads the One line setting for settings.get.',
+    onConflict:
+      "Keep upstream's version, then add the passeroWorktreeCardLine line after experimentalWorktreeCardV2."
+  },
+  {
+    file: 'src/main/runtime/client/settings/runtime-workspace-view-change-events.ts',
+    contains: ["  'passeroWorktreeCardLine',"],
+    why: 'A One line change on the host tells paired clients to re-read their workspace view.',
+    onConflict:
+      "Keep upstream's version, then add 'passeroWorktreeCardLine' to WORKSPACE_VIEW_SETTINGS."
+  },
+  {
+    file: 'src/renderer/src/web/runtime/client/web-runtime-session.ts',
+    contains: [
+      'worktreeCardLineRuntimeEnvironmentId: string | null',
+      'worktreeCardLineRuntimeEnvironmentId: null,'
+    ],
+    why: 'A paired client remembers which host reported One line, and only writes the setting to that host.',
+    onConflict:
+      "Keep upstream's version, then add worktreeCardLineRuntimeEnvironmentId (string | null, starting null) next to worktreeCardV2RuntimeEnvironmentId."
+  },
+  {
+    file: 'src/renderer/src/web/preload-api/workspaces/web-worktree-card-style-sync.ts',
+    contains: [
+      'webRuntimeState.worktreeCardLineRuntimeEnvironmentId =',
+      'passeroWorktreeCardLine: host.passeroWorktreeCardLine === true,',
+      'webRuntimeState.worktreeCardLineRuntimeEnvironmentId === environmentId',
+      'export function hostGated('
+    ],
+    why: 'A paired client mirrors the host One line choice; a host without the field draws its upstream style, so it reads as not line. Updates carry the field only to a host that reported it, because older hosts reject unknown keys.',
+    onConflict:
+      "Keep upstream's version, then in read() record worktreeCardLineRuntimeEnvironmentId and mirror passeroWorktreeCardLine (true only when the host says true), in updates() send passeroWorktreeCardLine only to that environment, and keep hostGated() listing every host-gated card field. web-worktree-card-style-sync.test.ts checks both."
+  },
+  {
+    file: 'src/renderer/src/web/preload-api/preferences/web-settings-api.ts',
+    contains: ['runtimeEnvironment.id !== webRuntimeState.worktreeCardLineRuntimeEnvironmentId'],
+    why: "A host without One line can't keep the choice, so the client does not save it locally either.",
+    onConflict:
+      "Keep upstream's version, then drop passeroWorktreeCardLine from set() updates when the active host did not report it, like experimentalWorktreeCardV2."
+  },
+  {
+    file: 'src/renderer/src/web/preload-api/preferences/web-preferences-store.ts',
+    contains: [
+      'cardPreferences.hostGated(runtimeUpdates)',
+      'delete runtimeSettings.passeroWorktreeCardLine'
+    ],
+    why: 'The One line write goes only to the host that reported it, and a reply from a host that is no longer active does not overwrite it.',
+    onConflict:
+      "Keep upstream's version, then route card updates through chatSettings.call when cardPreferences.hostGated(runtimeUpdates) says so (it replaces the worktreeCardDetailsRow and experimentalWorktreeCardV2 checks and adds passeroWorktreeCardLine), and delete passeroWorktreeCardLine from a stale host's reply."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/worktree-list/navigation/sidebar-shortcut-step.ts',
+    contains: [
+      "!isSecondaryAppWindow() &&\n      (state.sidebarBody ?? 'workspaces') !== 'agents' &&\n      state.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)"
+    ],
+    absent: ["import { selectSidebarBotsShown } from './sidebar-keyboard-cycle-state'"],
+    why: 'The 仓库 list folds without Bots too (see index.tsx), so the Previous/Next workspace shortcut skips its rows whenever it is folded in the main list, not only when Bots shows.',
+    onConflict:
+      "Keep upstream's version, then compute projectsShown from the fold, the main window and a non-agents sidebar body, without selectSidebarBotsShown's bots check."
+  },
+  {
+    file: 'src/renderer/src/components/dashboard/sidebar/AgentDashboardSidebarEntry.tsx',
+    contains: ['export function DashboardBucketCounts({'],
+    why: "The Agent Dashboard sits in the More menu, and the More row and that menu item show its live counts with upstream's component.",
+    onConflict: "Keep upstream's version, then export DashboardBucketCounts."
   },
   {
     file: 'src/renderer/src/components/sidebar/workspace-card/controller/use-worktree-card-foundation.ts',
@@ -105,9 +196,10 @@ export const HOOKS = [
       '"LineIdentity": {',
       '{ "el": "PasseroWorkspaceGlyph" }',
       '"hoverDetails": "!vars.hasWindowMarker && (vars.line ||',
+      '"when": "host.kind != \'ssh\' && vars.hostLabel != null",',
       '"when": "!vars.v2 && !vars.line && (options.show.status || vars.hasWindowMarker)"'
     ],
-    why: 'The line layout: branch or home mark, name, host tag (or SSH control) at the end, New chat on hover, sessions straight under it. Everything else the card used to show is in the details hover card, which every line row has.',
+    why: 'The line layout: branch or home mark, name, host tag (vars.hostLabel, so the Host display option applies; or the SSH control) at the end, New chat on hover, sessions straight under it. Everything else the card used to show is in the details hover card, which every line row has.',
     onConflict:
       "Keep upstream's version, then add vars.line, the LineIdentity def, the vars.line branch inside DetailsHover, vars.line in hoverDetails, hoverBranch and singleLine, no StatusLane for line, and gap none on the root stack for line. New upstream title-row elements go in LineIdentity only if they are small marks; anything else stays in the hover card."
   },

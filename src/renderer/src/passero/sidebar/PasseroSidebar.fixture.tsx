@@ -16,6 +16,7 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-tab-types'
 import type { Worktree } from '../../../../shared/worktree/types'
+import { DEFAULT_WORKTREE_CARD_PROPERTIES } from '../../../../shared/worktree/row-display/card-properties'
 import { loadPrototypeSeed } from '@/passero/projects/fixtures/prototype-seed'
 import { useHomeStore } from '@/passero/projects/store'
 import { setProjectTree } from './sidebar-prefs'
@@ -262,11 +263,10 @@ function linkItems(tabOfItem: Record<string, string>): void {
   }))
 }
 
-function seed({
-  tree = false,
-  collapsed = []
-}: { tree?: boolean; collapsed?: string[] } = {}): void {
+function seed({ tree = false, collapsed = [] as string[], dashboard = false } = {}): void {
   stubBots(BOTS)
+  // The first-run move to More would replace these settings with the web store's.
+  localStorage.setItem('passero.sidebar.entriesMovedToMore', '1')
   loadPrototypeSeed(NOW)
   setProjectTree(tree)
   const repoState = seedRepos()
@@ -293,7 +293,8 @@ function seed({
           showTasksButton: false,
           showAutomationsButton: false,
           showMobileButton: false,
-          passeroWorktreeCardLine: true
+          passeroWorktreeCardLine: true,
+          experimentalAgentDashboardPopout: dashboard
         }
       : state.settings
   }))
@@ -309,6 +310,15 @@ function Frame(): React.JSX.Element {
       </div>
     </ConfirmationDialogProvider>
   )
+}
+
+const openMenu = (selector: string) => async (frame: HTMLElement) => {
+  frame.ownerDocument
+    .querySelector<HTMLElement>(selector)
+    ?.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' })
+    )
+  await new Promise((resolve) => setTimeout(resolve, 200))
 }
 
 export const routerItems = defineFixture({
@@ -345,28 +355,16 @@ export const projectTree = defineFixture({
 
 export const moreMenu = defineFixture({
   width: WIDTH,
-  setup: () => seed(),
+  setup: () => seed({ dashboard: true }),
   render: () => <Frame />,
-  interact: async (frame) => {
-    const more = frame.ownerDocument.querySelector<HTMLElement>('[data-passero-more-row]')
-    more?.dispatchEvent(
-      new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' })
-    )
-    await new Promise((resolve) => setTimeout(resolve, 200))
-  }
+  interact: openMenu('[data-passero-more-row]')
 })
 
 export const projectMenu = defineFixture({
   width: WIDTH,
   setup: () => seed(),
   render: () => <Frame />,
-  interact: async (frame) => {
-    const more = frame.ownerDocument.querySelector<HTMLElement>('[data-passero-row-more]')
-    more?.dispatchEvent(
-      new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' })
-    )
-    await new Promise((resolve) => setTimeout(resolve, 200))
-  }
+  interact: openMenu('[data-passero-row-more]')
 })
 
 function LineCards(): React.JSX.Element {
@@ -396,6 +394,11 @@ export const lineCards = defineFixture({
   width: WIDTH,
   setup: () => seed(),
   render: () => <LineCards />
+})
+
+export const lineCardsNoHost = defineFixture({
+  ...lineCards,
+  store: { worktreeCardProperties: DEFAULT_WORKTREE_CARD_PROPERTIES.filter((p) => p !== 'host') }
 })
 
 export const lineCardHover = defineFixture({
