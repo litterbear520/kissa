@@ -60,7 +60,6 @@ async function sizeWindow(app: ElectronApplication, w = 1440, h = 900): Promise<
 }
 
 async function shot(page: Page, name: string): Promise<void> {
-  await page.waitForTimeout(900)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`) })
 }

@@ -37,7 +37,6 @@ async function sizeWindow(app: ElectronApplication): Promise<void> {
 }
 
 async function shot(page: Page, name: string, style = '', clip?: Clip): Promise<void> {
-  await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, {
     path: path.join(SHOT_DIR, `${style}${PREFIX}-${name}.png`),

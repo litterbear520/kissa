@@ -1,4 +1,7 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import type { Page } from '@stablyai/playwright-test'
+import { test } from '@stablyai/playwright-test'
 
 type ScreenshotOptions = NonNullable<Parameters<Page['screenshot']>[0]>
 
@@ -33,6 +36,28 @@ declare global {
 export type RpcRequestProbe = { method?: string; params?: Record<string, unknown> }
 
 const STAR_PROMPT = /Enjoying Orca\?|喜欢 Orca 吗？/
+// compare.mjs lists shots of this annotation type as unsettled.
+const UNSETTLED_SHOT = 'ui-check unsettled shot'
+const SETTLE_INTERVAL_MS = 250
+const SETTLE_TIMEOUT_MS = 5000
+
+/** Shoots until two shots in a row are pixel-identical, as toHaveScreenshot does; past the timeout the last one. */
+async function settledScreenshot(
+  page: Page,
+  options: ScreenshotOptions
+): Promise<{ shot: Buffer; settled: boolean }> {
+  const deadline = Date.now() + SETTLE_TIMEOUT_MS
+  let shot = await page.screenshot(options)
+  while (Date.now() < deadline) {
+    await page.waitForTimeout(SETTLE_INTERVAL_MS)
+    const next = await page.screenshot(options)
+    if (next.equals(shot)) {
+      return { shot, settled: true }
+    }
+    shot = next
+  }
+  return { shot, settled: false }
+}
 
 /** Every driver shot goes through here, so two runs of one commit give the same pixels. */
 export async function capture(page: Page, options: ScreenshotOptions): Promise<Buffer> {
@@ -73,7 +98,23 @@ export async function capture(page: Page, options: ScreenshotOptions): Promise<B
     page.locator('.tabular-nums:has(> svg.lucide-timer) > span')
   ]
   try {
-    return await page.screenshot({ animations: 'disabled', caret: 'hide', ...options, mask })
+    const { path: file, ...rest } = options
+    const image = await settledScreenshot(page, {
+      animations: 'disabled',
+      caret: 'hide',
+      ...rest,
+      mask
+    })
+    if (file) {
+      fs.writeFileSync(file, image.shot)
+    }
+    if (!image.settled) {
+      test.info().annotations.push({
+        type: UNSETTLED_SHOT,
+        description: file ? path.basename(file) : 'screenshot'
+      })
+    }
+    return image.shot
   } finally {
     await page.evaluate(() => {
       for (const [node, text] of globalThis.__uiCheckRenamed ?? []) {

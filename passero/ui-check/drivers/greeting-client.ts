@@ -22,7 +22,6 @@ export async function sizeWindows(app: ElectronApplication, w = 1440, h = 900): 
 
 export async function shot(page: Page, name: string, mask: Locator[] = []): Promise<void> {
   await page.mouse.move(1300, 860)
-  await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`), mask })
 }
@@ -34,7 +33,6 @@ export async function shotWithToast(page: Page, name: string): Promise<void> {
     .first()
     .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => undefined)
-  await page.waitForTimeout(800)
   await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`) })
 }
 

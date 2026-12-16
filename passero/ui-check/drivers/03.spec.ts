@@ -147,7 +147,6 @@ async function shot(
   name: string,
   clip?: { x: number; y: number; width: number; height: number }
 ): Promise<void> {
-  await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, {
     path: path.join(SHOT_DIR, `${PREFIX}-${name}.png`),

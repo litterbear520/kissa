@@ -40,7 +40,6 @@ async function shot(page: Page, name: string): Promise<void> {
   if (!SHOT_DIR) {
     return
   }
-  await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`) })
 }

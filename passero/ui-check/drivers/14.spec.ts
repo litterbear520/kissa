@@ -47,7 +47,6 @@ async function shot(page: Page, name: string, moveMouse = true): Promise<void> {
   if (moveMouse) {
     await page.mouse.move(700, 450)
   }
-  await page.waitForTimeout(900)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, { path: path.join(SHOT_DIR, `${PREFIX}-${name}.png`), scale: 'css' })
 }
