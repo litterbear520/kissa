@@ -27,22 +27,22 @@ screens=$(npx playwright test --config "$here/playwright.config.ts" "$spec" --li
   sed -n 's/^.* › audit \([^ ]*\)$/\1/p')
 screens=${SCORE_SCREENS:-$screens}
 for screen in $screens; do
-  from=0
-  resumes=0
+  part=0
+  from=
   while :; do
-    part="$out/audit/$screen@$from.json"
-    ORCA_BACKGROUND_LAUNCH=1 SKIP_BUILD=1 ORCA_E2E_WEB_CLIENT=1 AUDIT_OUT="$out/audit" AUDIT_FROM=$from AUDIT_RESUMES=$resumes \
-      npx playwright test --config "$here/playwright.config.ts" "$spec" --grep "audit $screen\$" --reporter=list \
-      >> "$out/audit.log" 2>&1 || echo "audit of $screen from control $from failed, see $out/audit.log"
-    if [ ! -f "$part" ]; then
-      printf '{"name":"%s","from":%d,"crashed":true}\n' "$screen" "$from" > "$part"
+    file="$out/audit/$screen@$part.json"
+    ORCA_BACKGROUND_LAUNCH=1 SKIP_BUILD=1 ORCA_E2E_WEB_CLIENT=1 AUDIT_OUT="$out/audit" AUDIT_PART=$part \
+      AUDIT_FROM_SIG=$from npx playwright test --config "$here/playwright.config.ts" "$spec" \
+      --grep "audit $screen\$" --reporter=list >> "$out/audit.log" 2>&1 ||
+      echo "audit of $screen (run $part) failed, see $out/audit.log"
+    if [ ! -f "$file" ]; then
+      printf '{"name":"%s","part":%d,"crashed":true}\n' "$screen" "$part" > "$file"
       break
     fi
-    next=$(node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(r.resumeAt ?? "")' "$part")
-    [ -n "$next" ] || break
-    echo "$screen: resuming at control $next in a fresh app"
-    from=$next
-    resumes=$((resumes + 1))
+    from=$(node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(r.resumeAt ?? "")' "$file")
+    [ -n "$from" ] || break
+    echo "$screen: resuming at \"$from\" in a fresh app"
+    part=$((part + 1))
   done
 done
 node "$here/score/index.mjs" "$out/proto" "$out/app/home" "$out/audit" "$out/proto-scan"

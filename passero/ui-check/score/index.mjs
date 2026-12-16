@@ -16,7 +16,7 @@ if (!protoDir || !appDir || !auditDir) {
   process.exit(2)
 }
 const repo = new URL('../../../', import.meta.url).pathname
-// A screen may come in parts (<name>@<first control>.json) when score.sh resumed it in a fresh app.
+// A screen may come in two parts (<name>@0.json, <name>@1.json) when score.sh resumed it in a fresh app.
 const parts = new Map()
 for (const f of fs.readdirSync(auditDir).filter((x) => x.endsWith('.json'))) {
   const part = JSON.parse(fs.readFileSync(path.join(auditDir, f), 'utf8'))
@@ -32,7 +32,7 @@ const screens = [...parts.keys()].sort().map((name) => {
   }
   return {
     ...head,
-    resumes: rest.map((p) => p.from),
+    resumes: rest.map((p) => p.controls[0]?.name ?? '?'),
     seconds: [head, ...rest].reduce((n, p) => n + (p.seconds ?? 0), 0),
     idle: {
       domAt: Object.assign({}, ...[head, ...rest].map((p) => p.idle.domAt)),

@@ -10,10 +10,10 @@ import { instrumentMain, releaseMain, startMainLog, stopMainLog } from './audit-
 // Raw observations for checks 2 and 3 (passero/ui-check/score); the rules that judge them live there, not here.
 const OUT = process.env.AUDIT_OUT ?? path.join(os.tmpdir(), 'home-audit')
 /** Index of the first control to click: score.sh resumes a screen in a fresh app after a click it cannot undo. */
-const FROM = Number(process.env.AUDIT_FROM ?? 0)
-/** Fresh apps already started for this screen; past MAX_RESUMES a control that cannot be found again is lost. */
-const RESUMES = Number(process.env.AUDIT_RESUMES ?? 0)
-const MAX_RESUMES = 3
+const FROM_SIG = process.env.AUDIT_FROM_SIG || null
+/** Which run of this screen this is: 0, or 1 when score.sh resumed it in a fresh app. Only one resume per screen. */
+const PART = Number(process.env.AUDIT_PART ?? 0)
+const MAX_PART = 1
 const PROBE = fs.readFileSync(
   path.join(process.cwd(), 'passero/ui-check/score/page-probe.js'),
   'utf8'
@@ -89,7 +89,7 @@ for (const target of SCREENS) {
     await target.setup?.(c)
     const reached = (await target.view?.(c)) !== false
     await settle(page)
-    const base = { name: target.name, from: FROM, audit: !!target.audit, invokeHooked }
+    const base = { name: target.name, part: PART, audit: !!target.audit, invokeHooked }
     try {
       const result = reached ? await auditScreen(c, target, electronApp) : { missing: true }
       write({ ...base, ...result, seconds: Math.round((Date.now() - t0) / 1000) })
@@ -99,10 +99,10 @@ for (const target of SCREENS) {
   })
 }
 
-function write(result: { name: string; from: number } & Record<string, unknown>): void {
+function write(result: { name: string; part: number } & Record<string, unknown>): void {
   fs.mkdirSync(OUT, { recursive: true })
   fs.writeFileSync(
-    path.join(OUT, `${result.name}@${result.from}.json`),
+    path.join(OUT, `${result.name}@${result.part}.json`),
     JSON.stringify(result, null, 1)
   )
 }
@@ -177,11 +177,17 @@ async function auditScreen(c: ScreenContext, screen: Screen, electronApp: Electr
   const idles = [await watch(null, async () => {})]
   const first = await list()
   const controls: unknown[] = []
+  // A resumed run starts at the control the first run could not get back to, found by identity, not position.
+  const found = FROM_SIG == null ? 0 : first.list.findIndex((x) => x.sig === FROM_SIG)
+  const FROM = found < 0 ? first.list.length : found
+  if (found < 0 && FROM_SIG != null) {
+    controls.push({ sig: FROM_SIG, name: FROM_SIG, role: FROM_SIG.split('|')[0], lost: true })
+  }
   const middle = Math.max(FROM, Math.floor(first.list.length / 2))
   let dirty = FROM > 0
   // When a click leaves the screen unrestorable (a delete, say), this run stops there and score.sh starts a fresh
-  // app at that control (resumeAt). A control lost as the first one of a fresh app is lost for real.
-  let resumeAt: number | null = null
+  // app at that control (resumeAt). Past that one resume, a control that cannot be found again is lost.
+  let resumeAt: string | null = null
   const restore = async () => {
     try {
       await reset()
@@ -206,8 +212,8 @@ async function auditScreen(c: ScreenContext, screen: Screen, electronApp: Electr
       now = (await list()).list.find((x) => x.sig === ctl.sig)
     }
     if (!now) {
-      if (i > FROM && RESUMES < MAX_RESUMES) {
-        resumeAt = i
+      if (i > FROM && PART < MAX_PART) {
+        resumeAt = ctl.sig
         break
       }
       controls.push({ ...ctl, lost: true })
