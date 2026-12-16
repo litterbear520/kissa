@@ -9,6 +9,7 @@ import { withMoved, withResolved, withRuns, type Resolved } from './home-record'
 import { currentHomePath, currentRecord, updateRecord } from './home-state'
 import { listTerminals, rpc } from './lead-launch'
 import { syncLeads } from './project-leads'
+import { adoptProjects } from './home-projects'
 import { buildItems, type Link } from './items-build'
 import { coordinators, places, questionsOf, readWorkers } from './host-workers'
 
@@ -45,6 +46,9 @@ export async function refreshItems(): Promise<void> {
   if (rows) {
     await syncLeads(rows, before)
   }
+  await adoptProjects(home).catch((error: unknown) =>
+    console.warn('[passero] Projects not adopted:', error)
+  )
   const list = coordinators(currentRecord())
   if (list.length === 0) {
     return
