@@ -82,7 +82,7 @@ export const HOOKS = [
     ],
     why: 'Exposes window.api.passeroHome, the bridge to src/main/passero/home-host.ts.',
     onConflict: "Keep upstream's version, then add passeroHome: passeroHomeApi to the api object."
-  }
+  },
   {
     file: 'src/renderer/src/lib/workspace/activation/reveal-terminal-pane.ts',
     contains: [
