@@ -237,3 +237,16 @@
   font-size: 10.5px;
   letter-spacing: normal;
 }
+
+/* Bots at the design's density: 40px bot rows, each chat row right under its bot. */
+[data-bot-sidebar-entry] [data-worktree-card-surface] {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+[data-bot-sidebar-entry] > div > [data-worktree-card-surface] + div {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+[data-bot-sidebar-chat] {
+  height: 26px;
+}
