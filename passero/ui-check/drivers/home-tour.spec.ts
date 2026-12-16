@@ -34,8 +34,11 @@ function recordFrames(page: Page): () => Promise<void> {
   }
 }
 
-async function click(page: Page, text: string, scope = 'body'): Promise<void> {
-  const target = page.locator(scope).getByText(text, { exact: true }).first()
+async function click(page: Page, text: string | RegExp, scope = 'body'): Promise<void> {
+  const target = page
+    .locator(scope)
+    .getByText(text, { exact: typeof text === 'string' })
+    .first()
   await target.hover()
   await pause(page, 500)
   await target.click()
@@ -68,7 +71,7 @@ test('home tour', async ({ orcaPage: page, electronApp }) => {
 
   await click(page, 'cst-ros 语音评估')
   await click(page, '选评估用哪个数据集', panel)
-  await click(page, 'AISHELL-3 抽 500 条')
+  await click(page, /^AISHELL-3 抽 500 条/)
   await pause(page, 1500)
   await click(page, 'cst-ros 语音评估', '[data-tab-group-strip-id]')
 

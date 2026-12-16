@@ -253,6 +253,13 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
     { router, lead1, lead2, workers, ws }
   )
 
+  // Prompts the app raises on its own (setup scripts) are not part of any screen.
+  await page.evaluate(() => {
+    const s = window.__store!.getState()
+    for (const repo of s.repos ?? []) {
+      s.dismissSetupScriptPrompt?.(repo.id)
+    }
+  })
   const go = (route: HomeRoute) =>
     page.evaluate((r) => {
       const home: HomeProbe = Reflect.get(window, '__passeroHome')
