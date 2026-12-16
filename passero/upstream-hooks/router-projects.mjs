@@ -19,5 +19,15 @@ export const HOOKS = [
     why: "On a Router or Project page the first tabs are the page's own: the Router's or Lead's conversation and each open Worker, whatever workspace they run in. The workspace's own strip leaves those tabs out so they show once; every other tab, the + menu and the tab context menus stay upstream's.",
     onConflict:
       "Keep upstream's version, then wrap the useTabGroupWorkspaceModel(...) result in useWithoutPageTabs(..., worktreeId) and render <HomeTabStrip worktreeId={worktreeId} groupId={groupId} /> right after {leading}, before the tab-strip container."
+  },
+  {
+    file: 'src/renderer/src/app-shell/AppWorkspaceShell.tsx',
+    contains: [
+      "import { HomePageHost } from '@/passero/projects/HomePageHost'",
+      '<HomePageHost />'
+    ],
+    why: "The Projects list and the Router's first-run setup cover the workspace area like a page, and the New Project and settings dialogs mount once here.",
+    onConflict:
+      "Keep upstream's version, then render <HomePageHost /> right after <SharedBotPendingPageHost /> inside the content column and import it."
   }
 ]

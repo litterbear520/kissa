@@ -1,7 +1,7 @@
 // The settings dialog's numbers as the Router/Projects prototype shows them; only the UI check loads it.
 import type { OwnerKey } from '../model'
 import { useHomeStore, workersOf } from '../store'
-import { useSettingsStore, type UsageRow } from './settings-state'
+import { useSettingsStore, type UsageRow } from '../pages/settings-state'
 
 const LEAD_TOKENS = 622000
 const WORKER_TOKENS = [184000, 96000, 410000, 52000, 30000]

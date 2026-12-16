@@ -1,6 +1,6 @@
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { RouterEmptyState } from './RouterEmptyState'
-import { PROTOTYPE_REPOS, showInChinese } from './fixture-seed'
+import { PROTOTYPE_REPOS, showInChinese } from '../fixtures/fixture-seed'
 
 function setup(initialPick: React.ComponentProps<typeof RouterEmptyState>['initialPick']) {
   return defineFixture({

@@ -1,4 +1,4 @@
-import type { WorkItem } from './model'
+import type { WorkItem } from '../model'
 
 const MIN = 60_000
 

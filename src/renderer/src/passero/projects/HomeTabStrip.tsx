@@ -3,7 +3,6 @@ import { SquareTerminal, X } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
-import { cn } from '@/lib/class-names'
 import { projectKey, type OwnerKey, type SessionRef, type Surface } from './model'
 import { ItemStatusIcon, ProjectGlyph, RouterGlyph } from './glyphs'
 import { closePageTab, showPageTab } from './navigation'
@@ -148,7 +147,7 @@ export function HomeTabStrip({
             <button
               key="conv"
               type="button"
-              className={cn('passero-page-tab', on && 'is-on')}
+              data-hp-page-tab={on ? 'on' : ''}
               onClick={() => showPageTab(owner, 'conv')}
             >
               <SurfaceIcon surface={head.surface}>
@@ -168,7 +167,7 @@ export function HomeTabStrip({
             role="tab"
             tabIndex={0}
             aria-selected={on}
-            className={cn('passero-page-tab', on && 'is-on')}
+            data-hp-page-tab={on ? 'on' : ''}
             onClick={() => showPageTab(owner, t.id)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -187,7 +186,7 @@ export function HomeTabStrip({
             <ItemStatusIcon status={item.status} size={12} />
             <button
               type="button"
-              className="passero-page-tab-x"
+              data-hp-page-tab-x=""
               aria-label="Close"
               onClick={(e) => {
                 e.stopPropagation()

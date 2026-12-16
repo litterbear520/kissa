@@ -1,7 +1,7 @@
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { useHomeStore } from '../store'
 import { ProjectsPage } from './ProjectsPage'
-import { seedPrototype, showInChinese } from './fixture-seed'
+import { seedPrototype, showInChinese } from '../fixtures/fixture-seed'
 
 function page(setup: () => void) {
   return defineFixture({

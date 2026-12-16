@@ -1,7 +1,6 @@
 import type React from 'react'
 import { AudioWaveform, Bird, Box, Coins, Feather, Layers, Rocket, Star } from 'lucide-react'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
-import { cn } from '@/lib/class-names'
 import type { GlyphIcon, ItemStatus, ProjectGlyph as Glyph } from './model'
 import './projects.css'
 
@@ -44,7 +43,7 @@ export function ProjectGlyph({
   const [box, icon] = GLYPH_SIZES[size]
   return (
     <span
-      className="passero-pglyph"
+      data-hp-mark="project"
       data-size={size}
       style={{ width: box, height: box, color: glyph.color, backgroundColor: `${glyph.color}26` }}
     >
@@ -58,7 +57,7 @@ export function RouterGlyph({ size = 20 }: { size?: number }): React.JSX.Element
   const icon = Math.round(size * 0.62)
   return (
     <span
-      className="passero-rglyph"
+      data-hp-mark="router"
       style={{ width: size, height: size, borderRadius: Math.round(size / 3.2) }}
     >
       <svg
@@ -93,13 +92,13 @@ export function ItemStatusIcon({
 }): React.JSX.Element {
   if (status === 'run') {
     return (
-      <span className={cn('passero-si', className)} data-status="run">
+      <span className={className} data-hp-status="run">
         <AgentWorkingSpinner size={12} />
       </span>
     )
   }
   return (
-    <span className={cn('passero-si', className)} data-status={status}>
+    <span className={className} data-hp-status={status}>
       <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
         {status === 'decide' ? (
           <>

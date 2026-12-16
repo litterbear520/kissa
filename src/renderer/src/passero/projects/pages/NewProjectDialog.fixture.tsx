@@ -2,7 +2,7 @@ import { defineFixture } from '@/component-fixtures/component-fixture'
 import { openNewProjectDialog } from '../dialog-requests'
 import type { NewProjectPrefill } from '../store'
 import { HomeDialogs } from './HomeDialogs'
-import { PROTOTYPE_REPOS, seedPrototype, showInChinese } from './fixture-seed'
+import { PROTOTYPE_REPOS, seedPrototype, showInChinese } from '../fixtures/fixture-seed'
 
 function dialog(prefill?: NewProjectPrefill) {
   return defineFixture({

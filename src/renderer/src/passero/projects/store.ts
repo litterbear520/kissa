@@ -106,10 +106,7 @@ export function itemsFor(
 }
 
 export function groupItems(items: WorkItem[]): Record<ItemStatus, WorkItem[]> {
-  const groups = Object.fromEntries(ITEM_GROUPS.map((g) => [g, [] as WorkItem[]])) as Record<
-    ItemStatus,
-    WorkItem[]
-  >
+  const groups: Record<ItemStatus, WorkItem[]> = { decide: [], review: [], run: [], done: [] }
   for (const item of items) {
     groups[item.status].push(item)
   }

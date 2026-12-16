@@ -1,6 +1,7 @@
 import { e2eConfig } from '@/app-shell/startup/e2e-config'
 import { goHome, installHomeRouteGuard, openWorkerTab } from './navigation'
 import { homeActions, useHomeStore } from './store'
+import { openHomeSettings, openNewProjectDialog } from './dialog-requests'
 
 export function installHome(): () => void {
   const disposeGuard = installHomeRouteGuard()
@@ -12,8 +13,10 @@ export function installHome(): () => void {
       actions: homeActions,
       goHome,
       openWorkerTab,
+      openNewProjectDialog,
+      openHomeSettings,
       loadPrototypeSeed: async (now?: number) =>
-        (await import('./prototype-seed')).loadPrototypeSeed(now)
+        (await import('./fixtures/prototype-seed')).loadPrototypeSeed(now)
     }
   }
   return disposeGuard

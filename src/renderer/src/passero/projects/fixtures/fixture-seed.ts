@@ -1,7 +1,7 @@
 import { i18n, loadRendererUiLanguage } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import { loadPrototypeSeed } from '../prototype-seed'
+import { loadPrototypeSeed } from './prototype-seed'
 
 // The prototype's five repositories, as the app store lists registered repos.
 export const PROTOTYPE_REPOS: Repo[] = [

@@ -1,10 +1,10 @@
 // The data the Router/Projects prototype (super-agent docs/html/passero-home-1216) shows, so screenshots of the real
 // app and of the prototype show the same things. Only the UI check loads it.
-import type { ConversationEntry, Project, RouterConfig, WorkItem } from './model'
-import { useHomeStore } from './store'
+import type { ConversationEntry, Project, RouterConfig, WorkItem } from '../model'
+import { useHomeStore } from '../store'
 import { prototypeConversations } from './prototype-seed-conversations'
 import { prototypeItems } from './prototype-seed-items'
-import { loadPrototypeSettingsSeed } from './pages/prototype-settings-seed'
+import { loadPrototypeSettingsSeed } from './prototype-settings-seed'
 
 export function prototypeSeed(now = Date.now()): {
   router: RouterConfig
