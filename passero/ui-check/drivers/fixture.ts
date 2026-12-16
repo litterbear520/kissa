@@ -95,19 +95,14 @@ export function failCheck(label: string, error: unknown): void {
   test.info().annotations.push({ type: FAILED_CHECK, description: `${label}: ${firstLine(error)}` })
 }
 
-export const test = orcaTest.extend<{ settleChecks: void }>({
-  electronApp: async ({ electronApp }, provideFixture) => {
+export const test = orcaTest.extend({
+  // Also fails the test at its end when a check threw, after the driver shot everything else.
+  electronApp: async ({ electronApp }, provideFixture, testInfo) => {
     await steadyApp(electronApp)
     await provideFixture(electronApp)
-  },
-  settleChecks: [
-    async ({}, provideFixture, testInfo) => {
-      await provideFixture()
-      const failed = testInfo.annotations.filter((a) => a.type === FAILED_CHECK)
-      if (failed.length > 0) {
-        throw new Error(`failed checks: ${failed.map((a) => a.description).join('; ')}`)
-      }
-    },
-    { auto: true }
-  ]
+    const failed = testInfo.annotations.filter((a) => a.type === FAILED_CHECK)
+    if (failed.length > 0) {
+      throw new Error(`failed checks: ${failed.map((a) => a.description).join('; ')}`)
+    }
+  }
 })

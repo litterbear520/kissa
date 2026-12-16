@@ -30,7 +30,8 @@ function fixedWorktreeUuid(
     return randomUuid(options)
   }
   worktrees += 1
-  const id: ReturnType<typeof randomUuid> = `00000000-0000-4000-8000-${role}${String(worktrees).padStart(8, '0')}`
+  const id: ReturnType<typeof randomUuid> =
+    `00000000-0000-4000-8000-${role}${String(worktrees).padStart(8, '0')}`
   fs.rmSync(path.join(fs.realpathSync(os.tmpdir()), `orca-e2e-worktree-${id}`), {
     recursive: true,
     force: true

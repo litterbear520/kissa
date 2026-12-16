@@ -14,7 +14,13 @@ import { capture } from './capture'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots05')
 const STUB = path.join(process.cwd(), 'tests', 'e2e', 'fixtures', 'structured-pi-stub.cjs')
-const CLAUDE_STUB = path.join(process.cwd(), 'passero', 'ui-check', 'drivers', 'claude-model-list-stub.cjs')
+const CLAUDE_STUB = path.join(
+  process.cwd(),
+  'passero',
+  'ui-check',
+  'drivers',
+  'claude-model-list-stub.cjs'
+)
 const notes: string[] = []
 
 function createPiStubBin(): { binDir: string; wrapperPath: string } {
@@ -254,7 +260,10 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
       await page.mouse.move(700, 200)
       await shot(page, `${label}-${topLevel(label)}`)
     } else {
-      skipShot(`passero-${label}-${topLevel(label)}.png`, `the ${label} effort slider is missing or off`)
+      skipShot(
+        `passero-${label}-${topLevel(label)}.png`,
+        `the ${label} effort slider is missing or off`
+      )
     }
     if (label === 'claude' && reached === 'Max') {
       notes.push(`animations open at Max: ${(await runningAnimations(page)).join(' ')}`)

@@ -47,8 +47,7 @@ process.stdin.on('data', (chunk) => {
       continue
     }
     const subtype = frame.request?.subtype
-    const response =
-      subtype === 'list_models' || subtype === 'initialize' ? { models: MODELS } : {}
+    const response = subtype === 'list_models' || subtype === 'initialize' ? { models: MODELS } : {}
     process.stdout.write(
       `${JSON.stringify({
         type: 'control_response',
