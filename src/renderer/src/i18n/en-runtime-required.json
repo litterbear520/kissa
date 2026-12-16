@@ -3415,6 +3415,9 @@
     }
   },
   "passero": {
+    "homePanel": {
+      "closeTab": "Close tab"
+    },
     "rightSidebar": {
       "changedFiles_one": "{{count}} changed file",
       "changedFiles_other": "{{count}} changed files"
