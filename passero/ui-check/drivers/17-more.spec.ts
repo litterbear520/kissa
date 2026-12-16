@@ -216,7 +216,10 @@ test('item5b switch away shows no ready toast', async ({ orcaPage: page, electro
         await shot(page, 'item5b-ready-toast')
       }
       if (i === 1 && visible === 0) {
-        await shot(page, 'item5b-switch-away-no-toast')
+        // Whether the switch left a history entry by now is timing, so Back and Forward are masked.
+        await shot(page, 'item5b-switch-away-no-toast', [
+          page.getByRole('button', { name: /^(返回|前进|Go back|Go forward)/ })
+        ])
       }
       for (const close of await page.locator('[data-sonner-toast] button').all()) {
         await close.click({ force: true }).catch(() => undefined)

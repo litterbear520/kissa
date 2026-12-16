@@ -1,0 +1,4 @@
+{
+  "extends": "../../config/tsconfig.e2e.json",
+  "include": ["./**/*.ts", "../../src/renderer/src/env.d.ts", "../../src/types/**/*"]
+}

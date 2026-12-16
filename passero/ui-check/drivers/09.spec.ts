@@ -10,6 +10,7 @@ import {
   waitForSessionReady
 } from '../../../tests/e2e/desktop/renderer-probes/store'
 import { claimNewWindow } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-steps'
+import { writeAgentStub } from './agent-stub'
 import { capture } from './capture'
 import type { ActiveRightSidebarTab } from '../../../src/shared/ui-chrome/ui-chrome-types'
 import type {
@@ -23,12 +24,8 @@ const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
 
 // Usage chips show only for agents found on PATH; these stand in for claude and codex, which CI does not have.
 const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shots-09-bin-'))
-for (const name of ['claude', 'codex']) {
-  fs.writeFileSync(
-    path.join(stubDir, name),
-    '#!/bin/sh\n[ "$1" = --version ] && echo 1.0.0 && exit 0\nsleep 600\n',
-    { mode: 0o755 }
-  )
+for (const name of ['claude', 'codex'] as const) {
+  writeAgentStub(stubDir, name)
 }
 
 test.use({
@@ -58,7 +55,6 @@ async function sizeWindow(app: ElectronApplication, w = 1440, h = 900): Promise<
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.mouse.move(700, 450)
-  await page.waitForTimeout(700)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, { path: path.join(SHOT_DIR, `${PREFIX}-${name}.png`), scale: 'css' })
 }

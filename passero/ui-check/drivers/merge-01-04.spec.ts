@@ -7,16 +7,15 @@ import { expect } from '@stablyai/playwright-test'
 import { test } from './fixture'
 import { waitForActiveWorktree } from '../../../tests/e2e/desktop/renderer-probes/store'
 import { fixedUuid, HIST, type Hist } from './history-fixture'
+import { writeAgentStub } from './agent-stub'
 import { capture } from './capture'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shotsmerge')
 const notes: string[] = []
 
 const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shots-merge-bin-'))
-for (const name of ['claude', 'codex']) {
-  fs.writeFileSync(path.join(stubDir, name), `#!/bin/sh\necho "${name} stub: $*"\nsleep 600\n`, {
-    mode: 0o755
-  })
+for (const name of ['claude', 'codex'] as const) {
+  writeAgentStub(stubDir, name)
 }
 
 test.use({
@@ -144,7 +143,6 @@ async function away(page: Page): Promise<void> {
 }
 
 async function shot(page: Page, name: string): Promise<void> {
-  await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`) })
 }

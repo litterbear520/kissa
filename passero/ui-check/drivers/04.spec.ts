@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { test } from './fixture'
+import { failCheckAtEnd, test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -54,7 +54,6 @@ const RECENT_ROWS =
 
 async function shot(page: Page, name: string, maskRecent = false): Promise<void> {
   await page.mouse.move(1300, 860)
-  await page.waitForTimeout(700)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, {
     path: path.join(SHOT_DIR, `passero-${name}.png`),
@@ -249,6 +248,7 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
     try {
       notes.push(`${label}: ${await fn()}`)
     } catch (error) {
+      failCheckAtEnd(label, error)
       const where = await page.evaluate(() => {
         const st = window.__store!.getState()
         return `active=${st.activeWorktreeId} view=${st.activeView} focus=${document.activeElement?.tagName}`

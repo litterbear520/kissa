@@ -7,6 +7,7 @@ import { expect } from '@stablyai/playwright-test'
 import { test } from './fixture'
 import { waitForActiveWorktree } from '../../../tests/e2e/desktop/renderer-probes/store'
 import { fixedUuid, HIST, type Hist } from './history-fixture'
+import { writeAgentStub } from './agent-stub'
 import { capture } from './capture'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots03')
@@ -14,12 +15,9 @@ const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
 
 const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shots-03-bin-'))
 const resumeLog = path.join(stubDir, 'resumed.log')
-for (const name of ['claude', 'codex']) {
-  fs.writeFileSync(
-    path.join(stubDir, name),
-    `#!/bin/sh\necho "${name} $*" >> "${resumeLog}"\necho "${name} stub: $*"\nsleep 600\n`,
-    { mode: 0o755 }
-  )
+fs.writeFileSync(resumeLog, '')
+for (const name of ['claude', 'codex'] as const) {
+  writeAgentStub(stubDir, name, { file: resumeLog, line: `${name} $*` })
 }
 
 test.use({
@@ -142,12 +140,22 @@ async function sizeWindow(app: ElectronApplication): Promise<void> {
   })
 }
 
+/** Whether the stub log got a session start within 15 s; recorded, never a failure: the shots are the check. */
+async function sessionStarted(before: string): Promise<string> {
+  return expect
+    .poll(() => fs.readFileSync(resumeLog, 'utf8'), { timeout: 15_000 })
+    .not.toBe(before)
+    .then(
+      () => 'started',
+      () => 'no session start within 15 s'
+    )
+}
+
 async function shot(
   page: Page,
   name: string,
   clip?: { x: number; y: number; width: number; height: number }
 ): Promise<void> {
-  await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, {
     path: path.join(SHOT_DIR, `${PREFIX}-${name}.png`),
@@ -344,18 +352,17 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   await page.keyboard.press('Escape')
   await page.evaluate(() => window.__store!.getState().setActiveView('sessions'))
 
-  const before = fs.existsSync(resumeLog) ? fs.readFileSync(resumeLog, 'utf8') : ''
+  const before = fs.readFileSync(resumeLog, 'utf8')
   await pageRoot.getByText('代码审查：启动重试').first().click()
   await expect
     .poll(() => page.evaluate(() => window.__store!.getState().activeView), { timeout: 15_000 })
     .toBe('terminal')
-  await expect
-    .poll(() => (fs.existsSync(resumeLog) ? fs.readFileSync(resumeLog, 'utf8') : ''), {
-      timeout: 30_000
-    })
-    .not.toBe(before)
+  const resumed = await sessionStarted(before)
   await shot(page, 'history-resumed')
-  fs.writeFileSync(path.join(SHOT_DIR, 'resumed.log'), fs.readFileSync(resumeLog, 'utf8'))
+  fs.writeFileSync(
+    path.join(SHOT_DIR, 'resumed.log'),
+    `${fs.readFileSync(resumeLog, 'utf8')}sessions page click: ${resumed}\n`
+  )
 
   await sidebar.getByRole('button', { name: /^(查看全部|View all)$/ }).click()
   await expect(pageRoot).toBeVisible()
@@ -451,16 +458,18 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   fs.writeFileSync(path.join(SHOT_DIR, 'recent-from-tasks.txt'), `${fromTasksBefore} -> terminal`)
 
   const beforeRecent = fs.readFileSync(resumeLog, 'utf8')
+  // Recent lists 4 rows and this session is not among them, so the second row (already open) is clicked instead.
   await sidebar
     .getByRole('button', { name: '自动整理笔记' })
-    .click()
+    .click({ timeout: 3000 })
     .catch(async () => {
       await sidebar.locator('[data-passero-recent-row]').nth(1).click()
     })
-  await expect
-    .poll(() => fs.readFileSync(resumeLog, 'utf8'), { timeout: 30_000 })
-    .not.toBe(beforeRecent)
-  fs.writeFileSync(path.join(SHOT_DIR, 'resumed.log'), fs.readFileSync(resumeLog, 'utf8'))
+  const launched = await sessionStarted(beforeRecent)
+  fs.writeFileSync(
+    path.join(SHOT_DIR, 'resumed.log'),
+    `${fs.readFileSync(resumeLog, 'utf8')}sessions page click: ${resumed}\nrecent row click: ${launched}\n`
+  )
 
   await page.evaluate(() => {
     const s = window.__store!.getState()

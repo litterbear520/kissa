@@ -404,7 +404,8 @@ const TYPECHECK_INPUTS = [
   {
     config: 'src/packages/process-host/tsconfig.test.json',
     inputs: ['src/packages/process-host/']
-  }
+  },
+  { config: 'passero/ui-check/tsconfig.json', inputs: ['passero/ui-check/', 'tests/e2e/', 'src/'] }
 ]
 const TYPECHECK_ALL_PREFIXES = ['src/packages/', 'src/types/', 'config/tsconfig', 'tsconfig.json']
 // JSON reaches the type graph only through src/ imports (resolveJsonModule).

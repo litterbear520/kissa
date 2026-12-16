@@ -1,0 +1,11 @@
+[
+  {
+    "file": "golden-journeys/golden-shell-after-agent-exit.spec.ts",
+    "title": "opens a clean live shell after an agent exits",
+    "why": "Upstream's own code fails it on GitHub's ubuntu-24.04 runners, run the way upstream's e2e workflow runs it: the New Terminal item keeps re-rendering and the click times out after 30 s. Upstream b7145d656f run 10 times in a row per job failed 7 and 5 of 10; upstream's scheduled runs, one try each, passed 32 of 32 from 12-05 to 12-15.",
+    "evidence": [
+      "https://github.com/passero-ade/passero/actions/runs/49754032329",
+      "https://github.com/stablyai/orca/actions/workflows/e2e.yml"
+    ]
+  }
+]

@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { steadyPage, test } from './fixture'
+import { failCheckAtEnd, steadyPage, test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -51,7 +51,6 @@ async function sizeWindows(app: ElectronApplication, w = 1440, h = 900): Promise
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.mouse.move(1300, 860)
-  await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`) })
 }
@@ -99,7 +98,7 @@ async function openWebClient(app: ElectronApplication, desktop: Page): Promise<P
   const offer = await desktop.evaluate(async () =>
     window.api.mobile.getRuntimePairingUrl({ address: '127.0.0.1', rotate: true })
   )
-  if (!offer.webClientUrl) {
+  if (!offer.available || !offer.webClientUrl) {
     throw new Error(`no web client URL: ${JSON.stringify({ ...offer, pairingUrl: undefined })}`)
   }
   const pagePromise = app.waitForEvent('window')
@@ -125,6 +124,7 @@ async function check(page: Page, label: string, fn: () => Promise<string>): Prom
   try {
     notes.push(`${label}: ${await fn()}`)
   } catch (error) {
+    failCheckAtEnd(label, error)
     notes.push(`${label}: ERROR ${String(error).split('\n').slice(0, 3).join(' / ')}`)
     await shot(page, `err-${label.replace(/\W+/g, '-')}`).catch(() => undefined)
   }
@@ -183,6 +183,9 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
   await web.evaluate(async () => window.__store!.getState().fetchAllWorktrees())
   await web.waitForTimeout(1500)
   const webFresh = await worktreeIdByPath(web, 'fresh-web')
+  if (!webFresh) {
+    throw new Error('the web client lists no fresh-web workspace')
+  }
   const webFresh2 = await worktreeIdByPath(web, 'fresh-web-2')
   notes.push(`web ids: fresh-web=${webFresh} fresh-web-2=${webFresh2} main=${mainId}`)
   web.on('console', (msg) => {
@@ -194,7 +197,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
   const probe = async (label: string): Promise<void> => {
     const deskId = await worktreeIdByPath(desktop, 'fresh-web')
     notes.push(
-      `  probe ${label}: web ${await tabs(web, webFresh!)}; desktop ${deskId ? await tabs(desktop, deskId) : 'none'}`
+      `  probe ${label}: web ${await tabs(web, webFresh)}; desktop ${deskId ? await tabs(desktop, deskId) : 'none'}`
     )
   }
 
@@ -206,7 +209,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     await web.waitForTimeout(6000)
     const active = await web.evaluate(() => window.__store!.getState().activeWorktreeId)
     const hostTabs = await tabs(desktop, (await worktreeIdByPath(desktop, 'fresh-web'))!)
-    return `active=${active === webFresh ? 'fresh-web' : active} web ${await tabs(web, webFresh!)}; desktop ${hostTabs}`
+    return `active=${active === webFresh ? 'fresh-web' : active} web ${await tabs(web, webFresh)}; desktop ${hostTabs}`
   })
   if (BASE_RUN) {
     await shot(web, 'base-web-empty-workspace')
@@ -287,7 +290,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     }
     await web.waitForTimeout(1500)
     const active = await web.evaluate(() => window.__store!.getState().activeWorktreeId)
-    return `active=${active === webFresh ? 'fresh-web' : active} ${await tabs(web, webFresh!)}`
+    return `active=${active === webFresh ? 'fresh-web' : active} ${await tabs(web, webFresh)}`
   }
   await check(web, 'web: + menu items', async () => {
     await plus().click()
@@ -298,6 +301,9 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
   })
   await check(web, 'web: + add file or image (workspace with no session yet)', async () => {
     await plus().click()
+    if (await itemOff(/添加文件或图片/)) {
+      return 'disabled (greyed out)'
+    }
     const chooser = web.waitForEvent('filechooser', { timeout: 3000 }).then(
       () => 'file chooser opened',
       () => 'no file chooser'
@@ -327,7 +333,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     await web.getByRole('menuitem', { name: /打开终端/ }).click()
     await web.waitForTimeout(3000)
     await shot(web, 'web-after-open-terminal')
-    return tabs(web, webFresh!)
+    return tabs(web, webFresh)
   })
 
   await check(web, 'web: close every tab (terminal)', async () => {
@@ -342,7 +348,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     }
     await web.getByRole('menuitem', { name: /打开浏览器/ }).click()
     await web.waitForTimeout(2500)
-    return `clicked; ${await tabs(web, webFresh!)}`
+    return `clicked; ${await tabs(web, webFresh)}`
   })
   await check(web, 'web: close every tab (browser)', closeAll)
 
@@ -357,7 +363,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
       .first()
       .click({ force: true })
     await web.waitForTimeout(5000)
-    return tabs(web, webFresh!)
+    return tabs(web, webFresh)
   })
 
   await check(web, 'web: tab bar + menu', async () => {
@@ -412,6 +418,9 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
       }
     })
     await plus().click()
+    if (await itemOff(/添加文件或图片/)) {
+      return 'disabled (greyed out)'
+    }
     await web.getByRole('menuitem', { name: /添加文件或图片/ }).click()
     await web.waitForTimeout(1000)
     notes.push(

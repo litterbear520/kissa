@@ -14,6 +14,7 @@ import {
   attachGitRepo,
   claimNewWindow
 } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-steps'
+import { writeAgentStub } from './agent-stub'
 import { capture } from './capture'
 import { workspaceIdentityOf } from '../../../src/shared/window-ownership/window-claims'
 
@@ -21,11 +22,7 @@ const SHOT_DIR = process.env.SHOT_DIR
 // A claude on PATH that records how it was started, so the agent path can be checked without a real CLI.
 const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui13-bin-'))
 const agentLog = path.join(stubDir, 'claude-args.log')
-fs.writeFileSync(
-  path.join(stubDir, 'claude'),
-  `#!/bin/sh\necho "$PWD :: $*" >> '${agentLog}'\nsleep 600\n`,
-  { mode: 0o755 }
-)
+writeAgentStub(stubDir, 'claude', { file: agentLog, line: '$PWD :: $*' })
 const say = (line: string): void => console.log(`UI13 ${line}`)
 
 async function sizeWindows(app: ElectronApplication): Promise<void> {
@@ -40,7 +37,6 @@ async function shot(page: Page, name: string): Promise<void> {
   if (!SHOT_DIR) {
     return
   }
-  await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`) })
 }

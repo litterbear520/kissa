@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { steadyApp, steadyPage, test } from './fixture'
+import { failCheckAtEnd, steadyApp, steadyPage, test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -58,7 +58,6 @@ const RECENT_ROWS =
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.mouse.move(1300, 860)
-  await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, {
     path: path.join(SHOT_DIR, `passero-${name}.png`),
@@ -92,7 +91,7 @@ async function openWebClient(app: ElectronApplication, desktop: Page): Promise<P
   const offer = await desktop.evaluate(async () =>
     window.api.mobile.getRuntimePairingUrl({ address: '127.0.0.1', rotate: true })
   )
-  if (!offer.webClientUrl) {
+  if (!offer.available || !offer.webClientUrl) {
     throw new Error(`no web client URL: ${JSON.stringify({ ...offer, pairingUrl: undefined })}`)
   }
   const pagePromise = app.waitForEvent('window')
@@ -118,6 +117,7 @@ async function check(page: Page, label: string, fn: () => Promise<string>): Prom
   try {
     notes.push(`${label}: ${await fn()}`)
   } catch (error) {
+    failCheckAtEnd(label, error)
     notes.push(`${label}: ERROR ${String(error).split('\n').slice(0, 3).join(' / ')}`)
     await shot(page, `err-${label.replace(/\W+/g, '-')}`).catch(() => undefined)
   }

@@ -50,7 +50,6 @@ async function sizeWindow(app: ElectronApplication, w = 1440, h = 900): Promise<
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.mouse.move(700, 300)
-  await page.waitForTimeout(700)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
   await capture(page, { path: path.join(SHOT_DIR, `${PREFIX}-${name}.png`), scale: 'css' })
 }
@@ -145,7 +144,7 @@ const panelTerminals = (page: Page): Promise<string> =>
     const panes = (n: TerminalPaneLayoutNode | null | undefined): number =>
       !n ? 0 : n.type === 'leaf' ? 1 : panes(n.first) + panes(n.second)
     const root = active ? s.terminalLayoutsByTabId[active.entityId]?.root : null
-    return `tabs=${tabs.length} [${tabs.map((t) => t.title).join(', ')}] activePanes=${panes(root)}`
+    return `tabs=${tabs.length} [${tabs.map((t) => t.label).join(', ')}] activePanes=${panes(root)}`
   })
 
 // The typed loop shows in the shot, so its files live in one fixed folder rather than in SHOT_DIR.
