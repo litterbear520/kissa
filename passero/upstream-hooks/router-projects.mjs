@@ -1,0 +1,23 @@
+export const HOOKS = [
+  {
+    file: 'src/renderer/src/App.tsx',
+    contains: [
+      "import { installHome } from './passero/projects/install'",
+      'const disposeHome = installHome()'
+    ],
+    why: 'A Router or Project page ends when the user picks a workspace the page does not own (installHomeRouteGuard), and the UI check reaches the page data through window.__passeroHome.',
+    onConflict:
+      "Keep upstream's version, then put the import back after the bot-page-state import and call installHome() once at module level after installBotPageRouting(), passing its dispose to import.meta.hot?.dispose."
+  },
+  {
+    file: 'src/renderer/src/components/tab-group/panel/TabGroupHeaderStrip.tsx',
+    contains: [
+      "import { HomeTabStrip, useWithoutPageTabs } from '@/passero/projects/HomeTabStrip'",
+      'const model = useWithoutPageTabs(useTabGroupWorkspaceModel({ groupId, worktreeId }), worktreeId)',
+      '<HomeTabStrip worktreeId={worktreeId} groupId={groupId} />'
+    ],
+    why: "On a Router or Project page the first tabs are the page's own: the Router's or Lead's conversation and each open Worker, whatever workspace they run in. The workspace's own strip leaves those tabs out so they show once; every other tab, the + menu and the tab context menus stay upstream's.",
+    onConflict:
+      "Keep upstream's version, then wrap the useTabGroupWorkspaceModel(...) result in useWithoutPageTabs(..., worktreeId) and render <HomeTabStrip worktreeId={worktreeId} groupId={groupId} /> right after {leading}, before the tab-strip container."
+  }
+]

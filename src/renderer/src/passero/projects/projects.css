@@ -40,3 +40,44 @@
 .passero-si[data-status='done'] {
   color: var(--passero-session-done);
 }
+.passero-page-tab {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 120px;
+  max-width: 190px;
+  height: 30px;
+  padding: 0 6px 0 10px;
+  border-radius: 7px;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  cursor: pointer;
+}
+.passero-page-tab:hover {
+  background: var(--accent);
+}
+.passero-page-tab.is-on {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.passero-page-tab-x {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  opacity: 0;
+}
+.passero-page-tab:hover .passero-page-tab-x,
+.passero-page-tab.is-on .passero-page-tab-x {
+  opacity: 1;
+}
+.passero-page-tab-x:hover {
+  background: var(--accent);
+}

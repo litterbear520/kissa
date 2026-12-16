@@ -60,6 +60,7 @@ import { installAppRailRemoval } from './passero/sidebar/app-rail-removal'
 import { installRightSidebarClosedOnce } from './passero/right-sidebar/right-sidebar-closed-once'
 import { installDetailsRouting } from './passero/details/details-state'
 import { installBotPageRouting } from './passero/bot-page/bot-page-state'
+import { installHome } from './passero/projects/install'
 
 const ManagedSignInGate = lazy(
   () =>
@@ -80,6 +81,8 @@ const disposeDetailsRouting = installDetailsRouting()
 import.meta.hot?.dispose(disposeDetailsRouting)
 const disposeBotPageRouting = installBotPageRouting()
 import.meta.hot?.dispose(disposeBotPageRouting)
+const disposeHome = installHome()
+import.meta.hot?.dispose(disposeHome)
 
 function AppGlobalKeybindings({
   layout,

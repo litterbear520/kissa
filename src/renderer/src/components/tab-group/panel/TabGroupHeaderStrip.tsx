@@ -18,6 +18,7 @@ import { resolveClientHostedBrowserRowStripGroupId } from '../../tab-bar/browser
 import { holdTabStripPointerGestureUntilRelease } from '../../tab-bar/strip/tab-strip-pointer-gesture'
 import { TabStripSlotButtons } from '@/passero/details/right-sidebar-details-slot'
 import { useRightSidebarShown } from '@/passero/bot-page/right-sidebar-on-bot-page'
+import { HomeTabStrip, useWithoutPageTabs } from '@/passero/projects/HomeTabStrip'
 
 const EMPTY_GROUPS: readonly TabGroup[] = []
 const EMPTY_CLIENT_HOSTED_ROWS: readonly ClientHostedBrowserRow[] = []
@@ -62,7 +63,7 @@ export function TabGroupHeaderStrip({
   const rightSidebarOpen = useRightSidebarShown()
   const sidebarOpen = useAppStoreKey('sidebarOpen')
   const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen
-  const model = useTabGroupWorkspaceModel({ groupId, worktreeId })
+  const model = useWithoutPageTabs(useTabGroupWorkspaceModel({ groupId, worktreeId }), worktreeId)
   const {
     activeTab,
     agentSessionItems,
@@ -107,6 +108,7 @@ export function TabGroupHeaderStrip({
           buttons only survive when this strip's drag surface starts after the spacer. */}
       {reserveCollapsedSidebarHeaderSpace && !sidebarOpen ? <CollapsedSidebarHeaderSpacer /> : null}
       {leading}
+      <HomeTabStrip worktreeId={worktreeId} groupId={groupId} />
       <div
         className="flex min-w-0 flex-1 items-stretch overflow-hidden pr-1"
         data-terminal-focus-release-surface="true"

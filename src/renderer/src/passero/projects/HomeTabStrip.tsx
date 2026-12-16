@@ -1,0 +1,197 @@
+import React, { useMemo } from 'react'
+import { SquareTerminal, X } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
+import { useAppStore } from '@/store'
+import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
+import { cn } from '@/lib/class-names'
+import { projectKey, type OwnerKey, type SessionRef, type Surface } from './model'
+import { ItemStatusIcon, ProjectGlyph, RouterGlyph } from './glyphs'
+import { closePageTab, convSessionOf, showPageTab } from './navigation'
+import { ownerOfRoute, useHomeStore } from './store'
+import type { AgentType } from '../../../../shared/agent-status/contracts/agent-status-types'
+
+type StripTab = {
+  id: string
+  ref: SessionRef | null
+}
+
+/** The tabs a Router or Project page draws on its workspaces' top strip: its own conversation, then each open Worker. */
+function usePageTabs(): { owner: OwnerKey | null; tabs: StripTab[] } {
+  return useHomeStore(
+    useShallow((s) => {
+      const owner = ownerOfRoute(s.route)
+      if (!owner) {
+        return { owner: null, tabs: [] as StripTab[] }
+      }
+      const tabs: StripTab[] = [{ id: 'conv', ref: convSessionOf(owner) }]
+      for (const t of s.tabs[owner] ?? []) {
+        tabs.push({ id: t.id, ref: s.items[t.id]?.session ?? null })
+      }
+      return { owner, tabs }
+    })
+  )
+}
+
+/** Tab ids the page strip shows for this workspace, which the workspace's own strip then leaves out. */
+export function usePageTabIdsIn(worktreeId: string): Set<string> {
+  const { tabs } = usePageTabs()
+  return useMemo(
+    () =>
+      new Set(
+        tabs
+          .filter((t) => t.ref?.worktreeId === worktreeId && t.ref.tabId)
+          .map((t) => t.ref!.tabId!)
+      ),
+    [tabs, worktreeId]
+  )
+}
+
+type ModelLike = {
+  terminalTabs: readonly { id: string }[]
+  agentSessionItems: readonly { id: string }[]
+  tabBarOrder: readonly string[]
+}
+
+/** Passero: on a Router or Project page the conversation and Worker tabs live in the page strip, not twice. */
+export function useWithoutPageTabs<M extends ModelLike>(model: M, worktreeId: string): M {
+  const hidden = usePageTabIdsIn(worktreeId)
+  return useMemo(() => {
+    if (hidden.size === 0) {
+      return model
+    }
+    return {
+      ...model,
+      terminalTabs: model.terminalTabs.filter((t) => !hidden.has(t.id)),
+      agentSessionItems: model.agentSessionItems.filter((t) => !hidden.has(t.id)),
+      tabBarOrder: model.tabBarOrder.filter((id) => !hidden.has(id))
+    }
+  }, [hidden, model])
+}
+
+function SurfaceIcon({
+  surface,
+  children
+}: {
+  surface: Surface
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <span className="relative inline-flex flex-none mr-0.5">
+      {children}
+      {surface === 'terminal' ? (
+        <span className="absolute -right-1.5 -bottom-1 inline-flex rounded-[3px] bg-background px-px text-muted-foreground">
+          <SquareTerminal size={8} />
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
+/** Passero: the Router's or a Project's tabs, drawn first on the top strip of the workspaces the page owns. */
+export function HomeTabStrip({
+  worktreeId,
+  groupId
+}: {
+  worktreeId: string
+  groupId: string
+}): React.JSX.Element | null {
+  const { owner, tabs } = usePageTabs()
+  const firstGroup = useAppStore((s) => s.groupsByWorktree[worktreeId]?.[0]?.id === groupId)
+  const active = useAppStore((s) => {
+    if (s.activeWorktreeId !== worktreeId) {
+      return null
+    }
+    const group = s.groupsByWorktree[worktreeId]?.find((g) => g.id === groupId)
+    const tab = group?.activeTabId
+      ? s.unifiedTabsByWorktree[worktreeId]?.find((t) => t.id === group.activeTabId)
+      : null
+    if (!tab) {
+      return null
+    }
+    return tab.contentType === 'terminal' || tab.contentType === 'browser' ? tab.entityId : tab.id
+  })
+  const head = useHomeStore(
+    useShallow((s) => {
+      if (!owner) {
+        return null
+      }
+      if (owner === 'router') {
+        return { name: 'Router', glyph: null, surface: s.router?.lead.surface ?? 'terminal' }
+      }
+      const p = s.projects.find((x) => projectKey(x.id) === owner)
+      return p ? { name: p.name, glyph: p.glyph, surface: p.lead.surface } : null
+    })
+  )
+  const items = useHomeStore((s) => s.items)
+  if (!owner || !head || !firstGroup) {
+    return null
+  }
+  const owns = tabs.some((t) => t.ref?.worktreeId === worktreeId)
+  if (!owns) {
+    return null
+  }
+  const isOn = (t: StripTab): boolean =>
+    t.ref?.worktreeId === worktreeId && (t.ref.tabId === null || t.ref.tabId === active)
+  return (
+    <div className="flex min-w-0 shrink items-center gap-0.5 self-center overflow-x-auto pl-1.5 scrollbar-none">
+      {tabs.map((t) => {
+        const on = isOn(t)
+        if (t.id === 'conv') {
+          return (
+            <button
+              key="conv"
+              type="button"
+              className={cn('passero-page-tab', on && 'is-on')}
+              onClick={() => showPageTab(owner, 'conv')}
+            >
+              <SurfaceIcon surface={head.surface}>
+                {head.glyph ? <ProjectGlyph glyph={head.glyph} /> : <RouterGlyph size={15} />}
+              </SurfaceIcon>
+              <span className="truncate">{head.name}</span>
+            </button>
+          )
+        }
+        const item = items[t.id]
+        if (!item) {
+          return null
+        }
+        return (
+          <div
+            key={t.id}
+            role="tab"
+            tabIndex={0}
+            aria-selected={on}
+            className={cn('passero-page-tab', on && 'is-on')}
+            onClick={() => showPageTab(owner, t.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                showPageTab(owner, t.id)
+              }
+            }}
+          >
+            <SurfaceIcon surface={item.surface}>
+              {item.kind === 'router-ask' ? (
+                <RouterGlyph size={13} />
+              ) : (
+                <AgentTypeIcon agentType={item.agent as AgentType} size={13} />
+              )}
+            </SurfaceIcon>
+            <span className="truncate">{item.title}</span>
+            <ItemStatusIcon status={item.status} size={12} />
+            <button
+              type="button"
+              className="passero-page-tab-x"
+              aria-label="Close"
+              onClick={(e) => {
+                e.stopPropagation()
+                closePageTab(owner, t.id)
+              }}
+            >
+              <X size={12} />
+            </button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
