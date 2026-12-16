@@ -1,4 +1,5 @@
 import { useHomePanelShown } from '../projects/HomeRightSidebar'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useCallback } from 'react'
 import { create } from 'zustand'
 import { useAppStore } from '@/store'
@@ -165,7 +166,7 @@ export function useDetailsPanelOpen(): boolean {
 /** The right sidebar's Details slot is in use: by Details, or by a Router or Project page's own panel. */
 export function useDetailsShown(): boolean {
   const details = useDetailsPanelOpen()
-  const sidebarOpen = useAppStore((s) => s.rightSidebarOpen)
+  const sidebarOpen = useAppStoreKey('rightSidebarOpen')
   const home = useHomePanelShown()
   return details || (sidebarOpen && home)
 }

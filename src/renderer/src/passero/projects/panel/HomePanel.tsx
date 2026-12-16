@@ -82,7 +82,11 @@ function PagePanel({
 }
 
 /** The panel's tab row alone, for a host that draws the panel's header and body in separate slots. */
-export function HomePanelHeader({ trailing }: { trailing?: React.ReactNode }): React.JSX.Element | null {
+export function HomePanelHeader({
+  trailing
+}: {
+  trailing?: React.ReactNode
+}): React.JSX.Element | null {
   const owner = useHomeStore((s) => ownerOfRoute(s.route))
   return owner ? (
     <div data-hp="root" data-hp-part="header">
