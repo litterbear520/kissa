@@ -181,7 +181,7 @@ const ASK_FORMAT = [
 
 /** The subject of the coordinator's mail that keeps a Worker's question open while the user decides; Orca
  *  otherwise tells the Worker to decide alone once its coordinator stops without answering. */
-export const ASKING_USER = 'Asking the user'
+const ASKING_USER = 'Asking the user'
 
 const USER_DECIDES = [
   '要用户拿主意的不答，先让 Worker 等着，再结束这一轮：',

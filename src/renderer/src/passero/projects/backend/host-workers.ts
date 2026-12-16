@@ -1,7 +1,6 @@
 import type { OrchestrationSessionWorkersResult } from '../../../../../shared/orchestration-session-workers'
 import { projectKey, type OwnerKey } from '../model'
 import type { HomeRecord, LeadRecord } from './home-record'
-import { ASKING_USER } from './home-texts'
 import { paneOf, rpc, type TerminalRow } from './lead-launch'
 import {
   fromFleetWorker,
@@ -20,7 +19,6 @@ type Message = {
   id: string
   from_handle: string
   type: string
-  subject: string
   body: string
   payload: string | null
   thread_id: string | null
@@ -135,17 +133,15 @@ export async function questionsOf(workers: readonly HostWorker[]): Promise<Map<s
       for (const limit of MAIL_LIMITS) {
         const read = await rpc<{ messages: Message[] }>('orchestration.inbox', { run, limit })
         const mail = read.messages.toSorted((a, b) => a.sequence - b.sequence)
-        // The coordinator's note that it is asking the user keeps the question open.
         const replied = new Set(
-          mail.flatMap((m) =>
-            m.thread_id && m.thread_id !== m.id && m.subject !== ASKING_USER ? [m.thread_id] : []
-          )
+          mail.flatMap((m) => (m.thread_id && m.thread_id !== m.id ? [m.thread_id] : []))
         )
         for (const w of waiting) {
           const handles = new Set([`dispatch:${w.dispatchId}`, w.address])
-          const q = mail.findLast(
-            (m) => m.type === 'question' && handles.has(m.from_handle) && !replied.has(m.id)
-          )
+          const asked = mail.filter((m) => m.type === 'question' && handles.has(m.from_handle))
+          // The host says one is open; a coordinator's hold or Orca's "decide it yourself" note is threaded
+          // under it too, so when every question looks replied to, the newest one is the open one.
+          const q = asked.findLast((m) => !replied.has(m.id)) ?? asked.at(-1)
           if (q) {
             found.set(w.dispatchId, { id: q.id, body: q.body, payload: q.payload })
           }
