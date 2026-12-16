@@ -79,7 +79,9 @@ function Guide(): React.JSX.Element {
           </Button>
         </div>
         <div className="hp-gdemo" aria-hidden="true">
-          <div data-user="">{t(`${P}.demo1`, 'First-token latency got slower lately, check it')}</div>
+          <div data-user="">
+            {t(`${P}.demo1`, 'First-token latency got slower lately, check it')}
+          </div>
           <div>
             {t(`${P}.demo2`, 'Found it: the VAD change last week adds 200ms to every sentence.')}
           </div>

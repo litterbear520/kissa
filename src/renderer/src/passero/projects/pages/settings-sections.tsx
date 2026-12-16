@@ -5,7 +5,14 @@ import { useTranslate } from '@/i18n/use-translate'
 import { getIntlLocale } from '@/i18n/i18n'
 import type { OwnerKey, Project, RouterConfig } from '../model'
 import { homeActions } from '../store'
-import { P, SettingBlock, SettingRow, SettingSwitchControl, SwitchRow, formatKb } from './settings-controls'
+import {
+  P,
+  SettingBlock,
+  SettingRow,
+  SettingSwitchControl,
+  SwitchRow,
+  formatKb
+} from './settings-controls'
 import { useSettingsStore } from './settings-state'
 
 const GOAL_MAX = 8000
@@ -34,8 +41,16 @@ export function NotificationsSection({
             : t(`${P}.notifyProject`, 'Get notifications from this Project')
         }
       />
-      <SwitchRow owner={owner} name="notifyDecide" label={t(`${P}.notifyDecide`, 'Waiting for you to decide')} />
-      <SwitchRow owner={owner} name="notifyReview" label={t(`${P}.notifyReview`, 'Done, waiting for your review')} />
+      <SwitchRow
+        owner={owner}
+        name="notifyDecide"
+        label={t(`${P}.notifyDecide`, 'Waiting for you to decide')}
+      />
+      <SwitchRow
+        owner={owner}
+        name="notifyReview"
+        label={t(`${P}.notifyReview`, 'Done, waiting for your review')}
+      />
       <SwitchRow
         owner={owner}
         name="notifyLead"
@@ -45,7 +60,11 @@ export function NotificationsSection({
             : t(`${P}.notifyLeadMessages`, 'Messages from the Lead')
         }
       />
-      <SwitchRow owner={owner} name="notifyWorker" label={t(`${P}.notifyWorker`, 'Replies from Workers')} />
+      <SwitchRow
+        owner={owner}
+        name="notifyWorker"
+        label={t(`${P}.notifyWorker`, 'Replies from Workers')}
+      />
       {channels.length > 0 && (
         <SwitchRow
           owner={owner}
@@ -61,7 +80,11 @@ export function NotificationsSection({
 
 function tidyTime(at: number, t: ReturnType<typeof useTranslate>): string {
   const when = new Date(at)
-  const time = when.toLocaleTimeString(getIntlLocale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const time = when.toLocaleTimeString(getIntlLocale(), {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  })
   return when.toDateString() === new Date().toDateString()
     ? t(`${P}.todayAt`, 'Today {{time}}', { time })
     : `${when.toLocaleDateString(getIntlLocale())} ${time}`
@@ -88,7 +111,11 @@ export function RouterMemory({ router }: { router: RouterConfig }): React.JSX.El
       )}
       <SettingRow label={t(`${P}.tidyMemory`, 'Tidy memory')}>
         {tidy && <span data-hp-dim="">{tidy.schedule}</span>}
-        <SettingSwitchControl owner="router" name="tidyMemory" label={t(`${P}.tidyMemory`, 'Tidy memory')} />
+        <SettingSwitchControl
+          owner="router"
+          name="tidyMemory"
+          label={t(`${P}.tidyMemory`, 'Tidy memory')}
+        />
       </SettingRow>
       {facts?.lastTidy && (
         <SettingRow label={t(`${P}.lastTidy`, 'Last tidy')}>
@@ -160,7 +187,10 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
         <textarea
           rows={1}
           value={note}
-          placeholder={t(`${P}.rememberPlaceholder`, 'Ask the Lead to remember something, like: releases go out on Tuesdays')}
+          placeholder={t(
+            `${P}.rememberPlaceholder`,
+            'Ask the Lead to remember something, like: releases go out on Tuesdays'
+          )}
           onChange={(e) => setNote(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

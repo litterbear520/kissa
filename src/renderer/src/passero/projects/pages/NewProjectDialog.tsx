@@ -12,6 +12,7 @@ import { closeHomeDialog } from '../dialog-requests'
 import { AgentMark, LEAD_AGENTS, agentName } from './agents'
 import { CloseButton, HomeDialogShell } from './dialog-shell'
 import { buildProject, fileOf } from './new-project'
+import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 
 const P = 'passero.projectPages'
 const DEFAULT_GLYPH = 2
@@ -88,13 +89,7 @@ function FileDrop({
       ) : (
         <span>{t(`${P}.dropFiles`, 'Drop files or folders')}</span>
       )}
-      <input
-        ref={input}
-        type="file"
-        multiple
-        hidden
-        onChange={(e) => add(e.currentTarget.files)}
-      />
+      <input ref={input} type="file" multiple hidden onChange={(e) => add(e.currentTarget.files)} />
     </button>
   )
 }
@@ -110,7 +105,7 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
   const [repos, setRepos] = useState<string[]>(prefill?.repos ?? [])
   const [glyph, setGlyph] = useState(() => {
     const i = GLYPH_CHOICES.findIndex((g) => g.icon === prefill?.glyph)
-    return i < 0 ? DEFAULT_GLYPH : i
+    return i === -1 ? DEFAULT_GLYPH : i
   })
   const [agent, setAgent] = useState<string>('claude')
   const [surface, setSurface] = useState<Surface>('chat')
@@ -127,7 +122,7 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
       : null
     const project = buildProject(
       { name, goal, repos, glyph: GLYPH_CHOICES[glyph], agent, surface, files },
-      crypto.randomUUID(),
+      createNonSecureContextUuid(),
       ci
     )
     homeActions.addProject(project)

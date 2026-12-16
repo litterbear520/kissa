@@ -84,9 +84,7 @@ export function HomeSettingsDialog({
 }): React.JSX.Element {
   const t = useTranslate()
   const names = useSectionNames()
-  const projectName = useHomeStore(
-    (s) => s.projects.find((p) => p.id === projectId)?.name ?? null
-  )
+  const projectName = useHomeStore((s) => s.projects.find((p) => p.id === projectId)?.name ?? null)
   const title =
     projectId === null
       ? t(`${P}.routerSettings`, 'Router settings')

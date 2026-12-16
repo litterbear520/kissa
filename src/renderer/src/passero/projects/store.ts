@@ -275,7 +275,8 @@ export const homeActions = {
         projects: s.projects.filter((p) => p.id !== projectId),
         workers,
         items: Object.fromEntries(Object.entries(s.items).filter(([id]) => !gone.has(id))),
-        route: s.route?.kind === 'project' && s.route.id === projectId ? { kind: 'router' } : s.route
+        route:
+          s.route?.kind === 'project' && s.route.id === projectId ? { kind: 'router' } : s.route
       }
     })
   },

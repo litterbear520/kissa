@@ -4,9 +4,19 @@ import type { Repo } from '../../../../../shared/repository/repo-types'
 import { loadPrototypeSeed } from '../prototype-seed'
 
 // The prototype's five repositories, as the app store lists registered repos.
-export const PROTOTYPE_REPOS: Repo[] = ['super-agent', 'passero', 'cst-ros', 'littlebear-api', 'Blog'].map(
-  (name, i) => ({ id: `repo-${i}`, path: `/home/me/${name}`, displayName: name, badgeColor: '', addedAt: i })
-)
+export const PROTOTYPE_REPOS: Repo[] = [
+  'super-agent',
+  'passero',
+  'cst-ros',
+  'littlebear-api',
+  'Blog'
+].map((name, i) => ({
+  id: `repo-${i}`,
+  path: `/home/me/${name}`,
+  displayName: name,
+  badgeColor: '',
+  addedAt: i
+}))
 
 /** Seeds the home store with the prototype's data; fixtures then shape the state they show. */
 export function seedPrototype(): void {
