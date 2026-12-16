@@ -67,7 +67,7 @@ export async function capture(page: Page, options: ScreenshotOptions): Promise<B
   if (unblinked) {
     await page.waitForTimeout(500)
   }
-  await page.evaluate(steadyText).catch(() => {})
+  await page.evaluate(steadyText)
   // The prompt cache countdown ticks every second; its digits are fixed-width, so the mask box stays put.
   const mask = [
     ...(options.mask ?? []),
@@ -76,14 +76,12 @@ export async function capture(page: Page, options: ScreenshotOptions): Promise<B
   try {
     return await page.screenshot({ animations: 'disabled', caret: 'hide', ...options, mask })
   } finally {
-    await page
-      .evaluate(() => {
-        for (const [node, text] of globalThis.__uiCheckRenamed ?? []) {
-          node.nodeValue = text
-        }
-        globalThis.__uiCheckRenamed = undefined
-      })
-      .catch(() => {})
+    await page.evaluate(() => {
+      for (const [node, text] of globalThis.__uiCheckRenamed ?? []) {
+        node.nodeValue = text
+      }
+      globalThis.__uiCheckRenamed = undefined
+    })
   }
 }
 

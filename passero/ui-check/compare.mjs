@@ -16,7 +16,7 @@ const MAX_DELTA = 35215 * THRESHOLD * THRESHOLD
 // Two runs of one commit on one runner give identical pixels once the drivers pin what varies, so a shot with
 // more differing pixels than SAME (about 26 at 1440x900, room for a glyph's antialiasing) is changed. A one-word
 // label change covers about 0.05% of the window, below the 1% that earlier by-hand comparisons called changed.
-export const SAME = 0.00002
+const SAME = 0.00002
 const SHEET_ROWS = 3
 const SHEET_WIDTH = 560
 const GAP = 8
@@ -37,7 +37,7 @@ function yiqDelta(a, i, b, j) {
 }
 
 /** Differing pixels over the larger of the two sizes, and an image marking them red on a faded copy of b. */
-export function diffImages(a, b) {
+function diffImages(a, b) {
   const width = Math.max(a.width, b.width)
   const height = Math.max(a.height, b.height)
   const out = new PNG({ width, height })
@@ -65,7 +65,7 @@ export function diffImages(a, b) {
   return { ratio: differing / (width * height), image: out }
 }
 
-export function statusOf(ratio) {
+function statusOf(ratio) {
   return ratio < SAME ? 'same' : 'changed'
 }
 
@@ -131,7 +131,7 @@ function writeSheet(file, rows) {
 }
 
 /** One driver's state from its shoot.sh records: failed, skipped (every test skipped) or passed. */
-export function driverState(key, dir) {
+function driverState(key, dir) {
   const driver = readJson(path.join(dir, 'driver.json'))
   const results = readJson(path.join(dir, 'results.json'))
   if (!driver) {
@@ -170,7 +170,7 @@ export function driverState(key, dir) {
   return { key, state: 'passed', ...(note ? { note } : {}) }
 }
 
-export function goldenCounts(file) {
+function goldenCounts(file) {
   const report = readJson(file)
   if (!report) {
     return { passed: 0, failed: [{ title: 'golden run left no results', file: '' }], skipped: 0 }
@@ -350,6 +350,4 @@ function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main()
-}
+main()
