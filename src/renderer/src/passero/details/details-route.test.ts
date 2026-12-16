@@ -46,5 +46,3 @@ describe('detailsRouteStep', () => {
     expect(detailsRouteStep({ ...open, rightSidebarTab: 'checks' }, { ...open }, true)).toBeNull()
   })
 })
-
-it("ui22 temporary failure for the sync dry run", () => expect(1).toBe(2))

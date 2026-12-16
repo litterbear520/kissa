@@ -70,5 +70,3 @@ test('never produces a version without the suffix', () => {
   assert.throws(() => nextVersion('1.4.305-rc.1', []), /not X\.Y\.Z/)
   assert.throws(() => nextVersion('', []), /not X\.Y\.Z/)
 })
-
-test("ui22 temporary failure for the sync dry run", () => assert.equal(1, 2))
