@@ -6,7 +6,7 @@ import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { cn } from '@/lib/class-names'
 import { projectKey, type OwnerKey, type SessionRef, type Surface } from './model'
 import { ItemStatusIcon, ProjectGlyph, RouterGlyph } from './glyphs'
-import { closePageTab, convSessionOf, showPageTab } from './navigation'
+import { closePageTab, showPageTab } from './navigation'
 import { ownerOfRoute, useHomeStore } from './store'
 import type { AgentType } from '../../../../shared/agent-status/contracts/agent-status-types'
 
@@ -17,19 +17,26 @@ type StripTab = {
 
 /** The tabs a Router or Project page draws on its workspaces' top strip: its own conversation, then each open Worker. */
 function usePageTabs(): { owner: OwnerKey | null; tabs: StripTab[] } {
-  return useHomeStore(
-    useShallow((s) => {
-      const owner = ownerOfRoute(s.route)
-      if (!owner) {
-        return { owner: null, tabs: [] as StripTab[] }
-      }
-      const tabs: StripTab[] = [{ id: 'conv', ref: convSessionOf(owner) }]
-      for (const t of s.tabs[owner] ?? []) {
-        tabs.push({ id: t.id, ref: s.items[t.id]?.session ?? null })
-      }
-      return { owner, tabs }
-    })
-  )
+  const route = useHomeStore((s) => s.route)
+  const router = useHomeStore((s) => s.router)
+  const projects = useHomeStore((s) => s.projects)
+  const pageTabs = useHomeStore((s) => s.tabs)
+  const items = useHomeStore((s) => s.items)
+  return useMemo(() => {
+    const owner = ownerOfRoute(route)
+    if (!owner) {
+      return { owner: null, tabs: [] }
+    }
+    const conv =
+      owner === 'router'
+        ? (router?.session ?? null)
+        : (projects.find((p) => projectKey(p.id) === owner)?.leadSession ?? null)
+    const tabs: StripTab[] = [{ id: 'conv', ref: conv }]
+    for (const t of pageTabs[owner] ?? []) {
+      tabs.push({ id: t.id, ref: items[t.id]?.session ?? null })
+    }
+    return { owner, tabs }
+  }, [route, router, projects, pageTabs, items])
 }
 
 /** Tab ids the page strip shows for this workspace, which the workspace's own strip then leaves out. */
