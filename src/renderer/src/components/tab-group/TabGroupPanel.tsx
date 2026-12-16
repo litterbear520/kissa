@@ -24,6 +24,7 @@ import { useEditorGroupFileDropOwner } from '../editor/file-drop/use-editor-grou
 import { useBotForWorkspace } from '../bots/bot-workspace'
 import { BotPausedBanner } from '../bots/BotPausedBanner'
 import { BotPageTabs } from '@/passero/bot-page/BotPageTabs'
+import { HomeGroupChrome } from '@/passero/projects/HomeGroupChrome'
 import { useWindowBackdropActive } from '@/app-shell/appearance/window-backdrop'
 import { SplitPaneLanding } from './landing/SplitPaneLanding'
 import {
@@ -275,6 +276,7 @@ export default function TabGroupPanel({
         visible={isVisible}
         edges={outerEdges}
       />
+      <HomeGroupChrome worktreeId={worktreeId} groupId={groupId} edge="top" />
       <TabGroupBodyDroppable
         groupId={groupId}
         worktreeId={worktreeId}
@@ -332,6 +334,7 @@ export default function TabGroupPanel({
           />
         ) : null}
       </div>
+      <HomeGroupChrome worktreeId={worktreeId} groupId={groupId} edge="bottom" />
     </div>
   )
 }

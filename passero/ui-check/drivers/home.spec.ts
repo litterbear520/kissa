@@ -8,6 +8,17 @@ import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test } from './fixture'
 import { waitForActiveWorktree } from '../../../tests/e2e/desktop/renderer-probes/store'
 import { capture } from './capture'
+import type { HomeRoute, RightTab, homeActions, useHomeStore } from '../../../src/renderer/src/passero/projects/store'
+
+type HomeProbe = {
+  store: typeof useHomeStore
+  actions: typeof homeActions
+  loadPrototypeSeed: () => Promise<void>
+  goHome: (route: HomeRoute) => void
+  openWorkerTab: (id: string) => void
+  openNewProjectDialog: () => void
+  openHomeSettings: (section: 'general', projectId: string | null) => void
+}
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots-home')
 const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
@@ -210,7 +221,7 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
 
   await page.evaluate(
     ({ router, lead1, lead2, workers, ws }) => {
-      const home = (window as unknown as { __passeroHome: PasseroHomeProbe }).__passeroHome
+      const home: HomeProbe = Reflect.get(window, '__passeroHome')
       return home.loadPrototypeSeed().then(() => {
         const s = home.store.getState()
         const ref = (worktreeId: string, tabId: string) => ({ worktreeId, tabId, hostId: null })
@@ -221,7 +232,7 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
         }
         home.store.setState({
           router: { ...s.router, session: ref(ws['super-agent'], router) },
-          projects: s.projects.map((p: { id: string }) => ({
+          projects: s.projects.map((p) => ({
             ...p,
             leadSession: ref(
               p.id === 'p1' ? ws['cst-ros'] : ws.passero,
@@ -235,10 +246,21 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
     { router, lead1, lead2, workers, ws }
   )
 
-  const go = (route: object) => page.evaluate((r) => window.__passeroHome.goHome(r), route)
-  const openWorker = (id: string) => page.evaluate((x) => window.__passeroHome.openWorkerTab(x), id)
-  const rightTab = (t: string) =>
-    page.evaluate((x) => window.__passeroHome.actions.setRightTab(x), t)
+  const go = (route: HomeRoute) =>
+    page.evaluate((r) => {
+      const home: HomeProbe = Reflect.get(window, '__passeroHome')
+      home.goHome(r)
+    }, route)
+  const openWorker = (id: string) =>
+    page.evaluate((x) => {
+      const home: HomeProbe = Reflect.get(window, '__passeroHome')
+      home.openWorkerTab(x)
+    }, id)
+  const rightTab = (t: RightTab) =>
+    page.evaluate((x) => {
+      const home: HomeProbe = Reflect.get(window, '__passeroHome')
+      home.actions.setRightTab(x)
+    }, t)
 
   await page.evaluate(() => window.__store!.getState().setRightSidebarOpen?.(true))
   await go({ kind: 'router' })
@@ -268,11 +290,17 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   await go({ kind: 'projects' })
   await shot(page, '11-projects-page')
   await go({ kind: 'router' })
-  await page.evaluate(() => window.__passeroHome.openNewProjectDialog?.())
+  await page.evaluate(() => {
+    const home: HomeProbe = Reflect.get(window, '__passeroHome')
+    home.openNewProjectDialog()
+  })
   await shot(page, '12-new-project')
   await page.keyboard.press('Escape')
   await go({ kind: 'project', id: 'p1' })
-  await page.evaluate(() => window.__passeroHome.openHomeSettings?.('general', 'p1'))
+  await page.evaluate(() => {
+    const home: HomeProbe = Reflect.get(window, '__passeroHome')
+    home.openHomeSettings('general', 'p1')
+  })
   await shot(page, '13-settings-general')
   await page.keyboard.press('Escape')
   await go({ kind: 'router' })
@@ -284,22 +312,3 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   await rightTab('connectors')
   await shot(page, '24-project-rsb-conn')
 })
-
-type PasseroHomeProbe = {
-  store: { getState: () => any; setState: (s: object) => void }
-  loadPrototypeSeed: () => Promise<void>
-}
-
-declare global {
-  interface Window {
-    __passeroHome: {
-      store: { getState: () => any; setState: (s: object) => void }
-      actions: { setRightTab: (t: string) => void }
-      loadPrototypeSeed: () => Promise<void>
-      goHome: (route: object) => void
-      openWorkerTab: (id: string) => void
-      openNewProjectDialog?: () => void
-      openHomeSettings?: (section: string, projectId: string | null) => void
-    }
-  }
-}

@@ -59,6 +59,7 @@ import { useRightSidebarPanelWidth } from './layout/use-right-sidebar-panel-widt
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { appStoreActions } from '@/store/actions'
 import { usePasseroRightSidebarItems } from '@/passero/right-sidebar/use-passero-right-sidebar-items'
+import { HomeRightSidebar } from '@/passero/projects/HomeRightSidebar'
 import {
   useDetailsShown,
   useRightSidebarToggleLeavingDetails
@@ -349,9 +350,10 @@ function RightSidebarInner(): React.JSX.Element {
       >
         <div
           data-right-sidebar-panel-column=""
-          className="flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden"
+          className="relative flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden"
           {...seamBand}
         >
+          {rightSidebarOpen ? <HomeRightSidebar trailing={closeButton} /> : null}
           {detailsShown ? (
             <DetailsSlotHeader side={activityBarPosition === 'side'} buttons={closeButton} />
           ) : activityBarPosition === 'top' ? (

@@ -1,3 +1,5 @@
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+
 // Router and Projects: the shapes every Router/Project view reads.
 // A Project is a long-lived Worker with its own Lead; the Router is the single entry that owns everything else.
 
@@ -32,7 +34,11 @@ export type ChatRef = { source: string; name: string; updatedAt: number }
 export type Connector = { source: string; name: string; detail: string | null; connected: boolean }
 
 // Where a conversation lives in Orca: its workspace and tab (terminal or chat), on the host that owns it.
-export type SessionRef = { worktreeId: string; tabId: string | null; hostId: string | null }
+export type SessionRef = {
+  worktreeId: string
+  tabId: string | null
+  hostId: ExecutionHostId | null
+}
 
 export type Project = {
   id: string

@@ -12,6 +12,7 @@ import {
   type WorkItem
 } from '../model'
 import { groupItems, homeActions, useHomeStore } from '../store'
+import { openWorkerTab } from '../navigation'
 import { AutomationIcon } from './automation-icon'
 import { ItemMenu } from './ItemMenu'
 import { panelActions } from './panel-actions'
@@ -144,10 +145,10 @@ function ItemRow({
       data-on={open}
       role="button"
       tabIndex={0}
-      onClick={() => homeActions.openWorker(item.id)}
+      onClick={() => openWorkerTab(item.id)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
-          homeActions.openWorker(item.id)
+          openWorkerTab(item.id)
         }
       }}
     >

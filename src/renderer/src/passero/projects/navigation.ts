@@ -1,7 +1,6 @@
 import { useAppStore } from '@/store'
 import { revealTerminalPane } from '@/lib/workspace/activation/reveal-terminal-pane'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { projectKey, type OwnerKey, type SessionRef } from './model'
 import { homeActions, ownerOfRoute, useHomeStore, type HomeRoute } from './store'
 
@@ -13,7 +12,7 @@ let navigating = 0
 function reveal(ref: SessionRef): void {
   navigating++
   try {
-    const executionHostId = (ref.hostId ?? null) as ExecutionHostId | null
+    const executionHostId = ref.hostId
     if (ref.tabId) {
       revealTerminalPane({
         worktreeId: ref.worktreeId,

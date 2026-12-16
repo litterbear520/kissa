@@ -5,6 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { ItemStatusIcon } from '../glyphs'
 import type { AskOption, WorkItem } from '../model'
 import { homeActions, ownerOfRoute, useHomeStore } from '../store'
+import { openWorkerTab } from '../navigation'
 import { AgentMark, useOwnerLabel } from './panel-parts'
 import './panel.css'
 
@@ -23,7 +24,7 @@ export function DecisionCard({
   if (!ask) {
     return null
   }
-  const open = (): void => homeActions.openWorker(item.id)
+  const open = (): void => openWorkerTab(item.id)
   if (ask.picked === null && item.status === 'done') {
     return (
       <div data-hp="card" data-done="true">
@@ -94,7 +95,7 @@ function SourceLine({ item, compact }: { item: WorkItem; compact: boolean }): Re
   const here = useHomeStore((s) => ownerOfRoute(s.route))
   const owner = useOwnerLabel(item)
   return (
-    <button type="button" data-hp="from" onClick={() => homeActions.openWorker(item.id)}>
+    <button type="button" data-hp="from" onClick={() => openWorkerTab(item.id)}>
       <ItemStatusIcon status={item.status} size={12} />
       <AgentMark item={item} />
       <span>{item.title}</span>
