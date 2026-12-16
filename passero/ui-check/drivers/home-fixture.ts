@@ -140,7 +140,7 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
   await page.reload()
   await waitForActiveWorktree(page)
   await page.evaluate(async () => {
-    await window.__store!.getState().updateSettings({ uiLanguage: 'zh', theme: 'dark' })
+    await window.__store!.getState().updateSettings({ uiLanguage: 'zh', theme: 'dark', terminalGpuAcceleration: 'off' })
   })
   await page
     .getByRole('button', { name: /^(不用了|No thanks)$/ })
