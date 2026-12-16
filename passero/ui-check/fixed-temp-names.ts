@@ -4,23 +4,18 @@ import { syncBuiltinESMExports } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 
-// The e2e repo, its second worktree and the app's profile folder show in the sidebar, tab titles, the shell prompt
-// and settings; mkdtemp's random suffix and the worktree's random UUID would make every run's shots differ. The
-// fixed names keep the random ones' lengths: main01 in the runner, work01.. in a worker.
-const FIXED_PREFIXES = ['orca-e2e-repo-', 'orca-e2e-userdata-', 'orca-e2e-restart-']
-const randomMkdtemp = fs.mkdtempSync
+// Temp folders show in the sidebar, tab titles, the shell prompt, settings and commands the drivers type (the e2e
+// repo, its second worktree, the app's profile, a driver's scratch folder); mkdtemp's random suffix and the
+// worktree's random UUID would make every run's shots differ. Every mkdtempSync in the runner and its workers gets
+// a fixed name of the same length instead: main01 in the runner, work01.. in a worker, counted per prefix.
 const randomUuid = crypto.randomUUID
 const role = process.env.TEST_WORKER_INDEX === undefined ? 'main' : 'work'
 const made = new Map<string, number>()
 let worktrees = 0
 
-function fixedMkdtemp(prefix: string, options?: fs.EncodingOption): string {
-  const base = path.basename(prefix)
-  if (!FIXED_PREFIXES.includes(base)) {
-    return randomMkdtemp(prefix, options)
-  }
-  const count = (made.get(base) ?? 0) + 1
-  made.set(base, count)
+function fixedMkdtemp(prefix: string): string {
+  const count = (made.get(prefix) ?? 0) + 1
+  made.set(prefix, count)
   const dir = `${prefix}${role}${String(count).padStart(2, '0')}`
   fs.rmSync(dir, { recursive: true, force: true })
   fs.mkdirSync(dir)

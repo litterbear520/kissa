@@ -219,6 +219,12 @@ async function greetingCreate(
         id
       )
     : null
+  // The approval card's focus ring shows only when focus landed there before the shot; drop it either way.
+  await client.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
+  })
   await shot(client, shotName)
   return `path=${p?.split('/').pop()} client ${p ? await tabsAt(client, p) : '?'}; host ${p ? await tabsAt(host, p) : '?'}`
 }

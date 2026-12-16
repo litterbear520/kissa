@@ -148,7 +148,10 @@ const panelTerminals = (page: Page): Promise<string> =>
     return `tabs=${tabs.length} [${tabs.map((t) => t.title).join(', ')}] activePanes=${panes(root)}`
   })
 
-const counterFile = path.join(SHOT_DIR, 'counter.txt')
+// The typed loop shows in the shot, so its files live in one fixed folder rather than in SHOT_DIR.
+const LOOP_DIR = path.join(os.tmpdir(), 'ui-check-10-loop')
+fs.mkdirSync(LOOP_DIR, { recursive: true })
+const counterFile = path.join(LOOP_DIR, 'counter.txt')
 const readCounter = (): string => {
   try {
     return fs.readFileSync(counterFile, 'utf8').trim()
@@ -189,7 +192,7 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
 
   // A program keeps running while the panel is closed; the terminal starts in the workspace folder.
   await page.keyboard.type(
-    `pwd > '${path.join(SHOT_DIR, 'pwd.txt')}'; i=0; while true; do i=$((i+1)); echo $i > '${counterFile}'; sleep 0.2; done\n`
+    `pwd > '${path.join(LOOP_DIR, 'pwd.txt')}'; i=0; while true; do i=$((i+1)); echo $i > '${counterFile}'; sleep 0.2; done\n`
   )
   await page.waitForTimeout(1500)
   const workspacePath = await page.evaluate(() => {
@@ -201,7 +204,7 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
     )
   })
   note(
-    `panel terminal pwd: ${fs.existsSync(path.join(SHOT_DIR, 'pwd.txt')) ? fs.readFileSync(path.join(SHOT_DIR, 'pwd.txt'), 'utf8').trim() : 'missing'}; workspace path: ${workspacePath}`
+    `panel terminal pwd: ${fs.existsSync(path.join(LOOP_DIR, 'pwd.txt')) ? fs.readFileSync(path.join(LOOP_DIR, 'pwd.txt'), 'utf8').trim() : 'missing'}; workspace path: ${workspacePath}`
   )
   await shot(page, 'open-running')
   const before = readCounter()
