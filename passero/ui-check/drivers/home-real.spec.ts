@@ -218,10 +218,8 @@ test(`home real ${FAMILY}`, async ({ orcaPage: page, electronApp }) => {
       }
       for (const { handle } of rows.terminals) {
         const screen = await terminalText(page, handle).catch(() => '')
-        if (
-          TRUST_PROMPT.test(screen) &&
-          !trusted.some((t) => t.handle === handle && t.screen === screen)
-        ) {
+        // Once per terminal: the answered prompt can stay on a screen that does not clear.
+        if (TRUST_PROMPT.test(screen) && !trusted.some((t) => t.handle === handle)) {
           trusted.push({ handle, screen: screen.slice(-800) })
           await rpc(page, 'terminal.send', { terminal: handle, enter: true })
           note('trustAccepted', trusted)
