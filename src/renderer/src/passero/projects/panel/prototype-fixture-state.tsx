@@ -2,7 +2,7 @@
 import type React from 'react'
 import { i18n, loadRendererUiLanguage } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { loadPrototypeSeed } from '../prototype-seed'
+import { loadPrototypeSeed } from '../fixtures/prototype-seed'
 import { useHomeStore } from '../store'
 
 type HomeState = ReturnType<typeof useHomeStore.getState>

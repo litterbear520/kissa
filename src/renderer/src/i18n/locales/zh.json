@@ -35698,6 +35698,7 @@
       "workerDefault": "Worker 默认"
     },
     "homePanel": {
+      "closeTab": "关闭标签页",
       "addView": "添加视图",
       "automations": "自动化",
       "canAdd": "可以添加",

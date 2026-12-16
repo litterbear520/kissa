@@ -9,14 +9,14 @@ export function installHome(): () => void {
   if (e2eConfig.exposeStore && typeof window !== 'undefined') {
     Object.assign(window, {
       __passeroHome: {
-      store: useHomeStore,
-      actions: homeActions,
-      goHome,
-      openWorkerTab,
-      openNewProjectDialog,
-      openHomeSettings,
-      loadPrototypeSeed: async (now?: number) =>
-        (await import('./fixtures/prototype-seed')).loadPrototypeSeed(now)
+        store: useHomeStore,
+        actions: homeActions,
+        goHome,
+        openWorkerTab,
+        openNewProjectDialog,
+        openHomeSettings,
+        loadPrototypeSeed: async (now?: number) =>
+          (await import('./fixtures/prototype-seed')).loadPrototypeSeed(now)
       }
     })
   }

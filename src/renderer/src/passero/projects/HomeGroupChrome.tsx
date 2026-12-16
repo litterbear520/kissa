@@ -16,7 +16,9 @@ export function HomeGroupChrome({
   edge: 'top' | 'bottom'
 }): React.JSX.Element | null {
   const shown = useShownPageTab(worktreeId, groupId)
-  const item = useHomeStore((s) => (shown && shown.tabId !== 'conv' ? s.items[shown.tabId] : undefined))
+  const item = useHomeStore((s) =>
+    shown && shown.tabId !== 'conv' ? s.items[shown.tabId] : undefined
+  )
   if (!shown) {
     return null
   }

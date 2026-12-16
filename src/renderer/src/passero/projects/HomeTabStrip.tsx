@@ -1,3 +1,4 @@
+import { useTranslate } from '@/i18n/use-translate'
 import React, { useMemo } from 'react'
 import { SquareTerminal, X } from 'lucide-react'
 import { useShallow } from '@/store/shallow'
@@ -137,6 +138,7 @@ export function HomeTabStrip({
   worktreeId: string
   groupId: string
 }): React.JSX.Element | null {
+  const t = useTranslate()
   const { owner, tabs } = usePageTabs()
   const firstGroup = useAppStoreKey(
     'groupsByWorktree',
@@ -214,7 +216,7 @@ export function HomeTabStrip({
             <button
               type="button"
               data-hp-page-tab-x=""
-              aria-label="Close"
+              aria-label={t('passero.homePanel.closeTab', 'Close tab')}
               onClick={(e) => {
                 e.stopPropagation()
                 closePageTab(owner, t.id)

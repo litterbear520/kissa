@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: Passero hooks (details slot, Router/Project panel) push upstream's already-full file past the cap; the panels themselves live in src/renderer/src/passero/. */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSharedBotPendingBot } from '@/lib/shared-bot-pending-open'
 import { RightSidebarPendingBotChats } from './RightSidebarPendingBotChats'

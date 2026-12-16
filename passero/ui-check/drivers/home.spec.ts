@@ -8,7 +8,12 @@ import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test } from './fixture'
 import { waitForActiveWorktree } from '../../../tests/e2e/desktop/renderer-probes/store'
 import { capture } from './capture'
-import type { HomeRoute, RightTab, homeActions, useHomeStore } from '../../../src/renderer/src/passero/projects/store'
+import type {
+  HomeRoute,
+  RightTab,
+  homeActions,
+  useHomeStore
+} from '../../../src/renderer/src/passero/projects/store'
 
 type HomeProbe = {
   store: typeof useHomeStore

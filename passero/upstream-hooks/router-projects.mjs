@@ -44,12 +44,13 @@ export const HOOKS = [
   {
     file: 'src/renderer/src/components/right-sidebar/RightSidebar.tsx',
     contains: [
+      '/* eslint-disable max-lines -- Why: Passero hooks',
       "import { HomeRightSidebar } from '@/passero/projects/HomeRightSidebar'",
       'className="relative flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden"',
       '{rightSidebarOpen ? <HomeRightSidebar trailing={closeButton} /> : null}'
     ],
     why: "On a Router or Project page the open right sidebar shows the page's own panel (事项, 聊天, 连接器, 文件) over the workspace's tabs, with the sidebar's own close and toggle buttons at the end of its tab row. The workspace's tabs come back as soon as the page is left.",
     onConflict:
-      "Keep upstream's version, then make the panel column (data-right-sidebar-panel-column) relative and render {rightSidebarOpen ? <HomeRightSidebar trailing={closeButton} /> : null} as its first child."
+      "Keep upstream's version, then make the panel column (data-right-sidebar-panel-column) relative and render {rightSidebarOpen ? <HomeRightSidebar trailing={closeButton} /> : null} as its first child. Keep the max-lines disable on line 1 while the file is over 400 counted lines."
   }
 ]
