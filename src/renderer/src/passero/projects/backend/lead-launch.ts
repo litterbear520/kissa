@@ -85,13 +85,13 @@ export const hasAgentTab = (worktreeId: string): boolean => agentTabs(worktreeId
 
 type TerminalRow = { handle: string; worktreeId: string; tabId: string; leafId: string }
 
-async function terminalOf(worktreeId: string, tabId: string): Promise<TerminalRow | null> {
+async function terminalOf(worktreeId: string, tab: Tab): Promise<TerminalRow | null> {
   const listed = await rpc<{ terminals: TerminalRow[] }>('terminal.list', {
     includePreview: false
   }).catch(() => null)
   return (
     listed?.terminals.find(
-      (t) => t.worktreeId === worktreeId && (t.tabId === tabId || t.tabId.endsWith(tabId))
+      (t) => t.worktreeId === worktreeId && (t.tabId === tab.id || t.tabId === tab.entityId)
     ) ?? null
   )
 }
@@ -107,7 +107,7 @@ export async function addressOf(
     }).catch(() => null)
     return { address: result?.orcaSessionId ?? null, terminal: null }
   }
-  const row = await until(() => terminalOf(worktreeId, tab.entityId))
+  const row = await until(() => terminalOf(worktreeId, tab))
   if (!row) {
     return { address: null, terminal: null }
   }

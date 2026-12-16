@@ -146,17 +146,16 @@ export async function createProject(input: CreateProjectInput): Promise<string> 
   return name
 }
 
-async function setLeadRunning(name: string, archived: boolean): Promise<void> {
+async function applyLeadRunning(name: string, archived: boolean): Promise<void> {
   const rec = currentRecord().projects[name]
   if (!rec?.workspaceId || rec.archived === archived) {
     return
   }
-  // Recorded before any await, so a second call for the same change finds it done.
   const stopped = { ...rec, archived, address: null, terminal: null, tabId: null }
-  const saved = updateRecord((r) => ({ ...r, projects: { ...r.projects, [name]: stopped } }))
+  await updateRecord((r) => ({ ...r, projects: { ...r.projects, [name]: stopped } }))
   if (archived) {
     stopLead(rec)
-    return saved
+    return
   }
   const started = {
     ...stopped,
@@ -164,6 +163,20 @@ async function setLeadRunning(name: string, archived: boolean): Promise<void> {
   }
   await updateRecord((r) => ({ ...r, projects: { ...r.projects, [name]: started } }))
   homeActions.updateProject(name, { leadSession: sessionOf(started) })
+}
+
+// One change at a time per Project: the page's own toggle and an explicit call meet here, and the later one waits.
+const leadChanges = new Map<string, Promise<void>>()
+
+function setLeadRunning(name: string, archived: boolean): Promise<void> {
+  const next = (leadChanges.get(name) ?? Promise.resolve()).then(() =>
+    applyLeadRunning(name, archived)
+  )
+  leadChanges.set(
+    name,
+    next.catch(() => {})
+  )
+  return next
 }
 
 /** Archiving stops the Lead and keeps every file; reopening starts it again in the same folder. */
