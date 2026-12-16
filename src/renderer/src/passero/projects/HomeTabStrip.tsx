@@ -1,5 +1,5 @@
 import { useTranslate } from '@/i18n/use-translate'
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import { SquareTerminal, X } from 'lucide-react'
 import { useShallow } from '@/store/shallow'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
@@ -9,6 +9,7 @@ import { projectKey, type OwnerKey, type SessionRef, type Surface } from './mode
 import { ItemStatusIcon, ProjectGlyph, RouterGlyph } from './glyphs'
 import { closePageTab, showPageTab, tabOfSession } from './navigation'
 import { ownerOfRoute, useHomeStore } from './store'
+import { ProjectSidebarMenu } from '../sidebar/ProjectSidebarMenu'
 
 type StripTab = {
   id: string
@@ -182,6 +183,8 @@ export function HomeTabStrip({
     })
   )
   const items = useHomeStore((s) => s.items)
+  const project = useHomeStore((s) => s.projects.find((p) => projectKey(p.id) === owner))
+  const [menuOpen, setMenuOpen] = useState(false)
   if (!owner || !head || !firstGroup) {
     return null
   }
@@ -191,22 +194,40 @@ export function HomeTabStrip({
   }
   const isOn = (t: StripTab): boolean => shown?.tabId === t.id
   return (
-    <div className="flex min-w-0 shrink items-center gap-0.5 self-center overflow-x-auto pl-1.5 scrollbar-none">
+    <div
+      role="tablist"
+      className="flex min-w-0 shrink items-center gap-0.5 self-center overflow-x-auto pl-1.5 scrollbar-none"
+    >
       {tabs.map((t) => {
         const on = isOn(t)
         if (t.id === 'conv') {
           return (
-            <button
+            <div
               key="conv"
-              type="button"
+              role="tab"
+              tabIndex={0}
+              aria-selected={on}
               data-hp-page-tab={on ? 'on' : ''}
               onClick={() => showPageTab(owner, 'conv')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  showPageTab(owner, 'conv')
+                }
+              }}
             >
               <SurfaceIcon surface={head.surface}>
                 {head.glyph ? <ProjectGlyph glyph={head.glyph} /> : <RouterGlyph size={15} />}
               </SurfaceIcon>
               <span className="truncate">{head.name}</span>
-            </button>
+              {project ? (
+                <ProjectSidebarMenu
+                  project={project}
+                  open={menuOpen}
+                  onOpenChange={setMenuOpen}
+                  place="tab"
+                />
+              ) : null}
+            </div>
           )
         }
         const item = items[t.id]

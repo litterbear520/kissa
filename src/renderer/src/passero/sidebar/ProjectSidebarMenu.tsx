@@ -23,14 +23,17 @@ type MenuAction = {
   separatorBefore?: boolean
 }
 
+/** The Project's ⋯ menu: on its sidebar row, or after its name in its page's first tab, where the gear is Settings. */
 export function ProjectSidebarMenu({
   project,
   open,
-  onOpenChange
+  onOpenChange,
+  place = 'row'
 }: {
   project: Project
   open: boolean
   onOpenChange: (open: boolean) => void
+  place?: 'row' | 'tab'
 }): React.JSX.Element {
   const t = useTranslate()
   const confirm = useConfirmationDialog()
@@ -70,12 +73,16 @@ export function ProjectSidebarMenu({
       label: t('passero.sidebar.rename', 'Rename'),
       run: () => openHomeSettings('general', project.id)
     },
-    {
-      key: 'S',
-      icon: Settings,
-      label: t('passero.sidebar.settings', 'Settings'),
-      run: () => openHomeSettings('general', project.id)
-    },
+    ...(place === 'row'
+      ? [
+          {
+            key: 'S',
+            icon: Settings,
+            label: t('passero.sidebar.settings', 'Settings'),
+            run: () => openHomeSettings('general', project.id)
+          }
+        ]
+      : []),
     {
       key: 'A',
       icon: Archive,
@@ -107,7 +114,9 @@ export function ProjectSidebarMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          data-passero-row-more=""
+          {...(place === 'row'
+            ? { 'data-passero-row-more': '' }
+            : { 'data-passero-tab-more': '', 'data-hp-page-tab-x': '' })}
           aria-label={t('passero.sidebar.projectActions', 'Project actions')}
           onClick={(event) => event.stopPropagation()}
           onKeyDown={(event) => event.stopPropagation()}
