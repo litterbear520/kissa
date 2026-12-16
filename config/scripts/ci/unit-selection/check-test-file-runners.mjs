@@ -109,6 +109,12 @@ const NON_UNIT_TEST_RUNNERS = [
       'node passero/scripts/passero-tests.mjs',
       "const NODE_TESTS = 'passero/**/*.test.mjs'"
     ]
+  },
+  {
+    name: 'Passero UI check drivers (passero-ui-check)',
+    include: ['passero/ui-check/drivers/*.spec.ts'],
+    sources: ['passero/ui-check/playwright.config.ts'],
+    mirrors: ["testDir: './drivers'", "testMatch: '*.spec.ts'"]
   }
 ]
 
