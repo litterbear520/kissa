@@ -9,8 +9,6 @@ import { openNewProjectDialog } from '../dialog-requests'
 import { AgentMark } from './agents'
 import './pages.css'
 
-const P = 'passero.projectPages'
-
 function ProjectCard({ project }: { project: Project }): React.JSX.Element {
   const t = useTranslate()
   const running = useHomeStore((s) => countRunning(itemsFor(s, projectKey(project.id))))
@@ -20,21 +18,21 @@ function ProjectCard({ project }: { project: Project }): React.JSX.Element {
       ? homeActions.setArchived(project.id, false)
       : homeActions.go({ kind: 'project', id: project.id })
   return (
-    <button type="button" className="hp-card" onClick={open}>
+    <button type="button" data-hp="card" onClick={open}>
       <ProjectGlyph glyph={project.glyph} size="xl" />
-      <span className="hp-card-tx">
+      <span data-hp="card-tx">
         <b>{project.name}</b>
-        <span>{project.repos.join(' · ') || t(`${P}.noRepos`, 'No repositories')}</span>
+        <span>{project.repos.join(' · ') || t('passero.projectPages.noRepos', 'No repositories')}</span>
       </span>
-      <span className="hp-tail">
+      <span data-hp="tail">
         {project.archived ? (
           <Button asChild variant="outline" size="xs">
-            <span>{t(`${P}.restore`, 'Restore')}</span>
+            <span>{t('passero.projectPages.restore', 'Restore')}</span>
           </Button>
         ) : (
           <>
             {running > 0 && <AgentWorkingSpinner size={11} />}
-            {waiting > 0 && <span className="hp-cnt-w">{waiting}</span>}
+            {waiting > 0 && <span data-hp="cnt-w">{waiting}</span>}
           </>
         )}
       </span>
@@ -45,23 +43,23 @@ function ProjectCard({ project }: { project: Project }): React.JSX.Element {
 function Guide(): React.JSX.Element {
   const t = useTranslate()
   const points = [
-    [MessageCircle, t(`${P}.guidePoint1`, 'One conversation that splits into Workers when needed')],
-    [Brain, t(`${P}.guidePoint2`, 'Every Worker reads the same instructions and memory')],
-    [Server, t(`${P}.guidePoint3`, 'Close your computer and Workers keep running on KVM')],
-    [Laptop, t(`${P}.guidePoint4`, 'Workers can also work on the Mac or Windows when needed')],
-    [Layers, t(`${P}.guidePoint5`, 'Lead and Workers can use agents from different vendors')]
+    [MessageCircle, t('passero.projectPages.guidePoint1', 'One conversation that splits into Workers when needed')],
+    [Brain, t('passero.projectPages.guidePoint2', 'Every Worker reads the same instructions and memory')],
+    [Server, t('passero.projectPages.guidePoint3', 'Close your computer and Workers keep running on KVM')],
+    [Laptop, t('passero.projectPages.guidePoint4', 'Workers can also work on the Mac or Windows when needed')],
+    [Layers, t('passero.projectPages.guidePoint5', 'Lead and Workers can use agents from different vendors')]
   ] as const
   return (
-    <div className="hp-page scrollbar-sleek">
-      <div className="hp-guide">
+    <div data-hp="page" className="scrollbar-sleek">
+      <div data-hp="guide">
         <div>
-          <span className="hp-guide-mark">
+          <span data-hp="guide-mark">
             <Layers size={18} />
           </span>
-          <h2>{t(`${P}.guideTitle`, 'A Project is one thing to go deep on')}</h2>
+          <h2>{t('passero.projectPages.guideTitle', 'A Project is one thing to go deep on')}</h2>
           <p>
             {t(
-              `${P}.guideBody`,
+              'passero.projectPages.guideBody',
               'It is one conversation that stays. The Lead hands each job you give to a Worker, and tells you when it is done or needs your call.'
             )}
           </p>
@@ -75,22 +73,22 @@ function Guide(): React.JSX.Element {
           </ul>
           <Button variant="outline" size="sm" onClick={() => openNewProjectDialog()}>
             <Plus />
-            {t(`${P}.newProject`, 'New Project')}
+            {t('passero.projectPages.newProject', 'New Project')}
           </Button>
         </div>
-        <div className="hp-gdemo" aria-hidden="true">
+        <div data-hp="gdemo" aria-hidden="true">
           <div data-user="">
-            {t(`${P}.demo1`, 'First-token latency got slower lately, check it')}
+            {t('passero.projectPages.demo1', 'First-token latency got slower lately, check it')}
           </div>
           <div>
-            {t(`${P}.demo2`, 'Found it: the VAD change last week adds 200ms to every sentence.')}
+            {t('passero.projectPages.demo2', 'Found it: the VAD change last week adds 200ms to every sentence.')}
           </div>
-          <div data-user="">{t(`${P}.demo3`, 'Change it back and add a regression test')}</div>
-          <div>{t(`${P}.demo4`, 'OK, I started a Worker.')}</div>
-          <div className="hp-row" data-hp-dim="">
+          <div data-user="">{t('passero.projectPages.demo3', 'Change it back and add a regression test')}</div>
+          <div>{t('passero.projectPages.demo4', 'OK, I started a Worker.')}</div>
+          <div data-hp="row" data-hp-dim="">
             <AgentWorkingSpinner size={11} />
             <AgentMark agent="claude" size={13} />
-            <span>{t(`${P}.demo5`, 'Revert the VAD change')}</span>
+            <span>{t('passero.projectPages.demo5', 'Revert the VAD change')}</span>
             <span>···</span>
           </div>
         </div>
@@ -106,36 +104,36 @@ export function ProjectsPage(): React.JSX.Element {
   const list = projects.filter((p) => p.archived === archivedView)
   if (list.length === 0 && !archivedView) {
     return (
-      <div className="hp flex min-h-0 flex-1">
+      <div data-hp-root="" className="flex min-h-0 flex-1">
         <Guide />
       </div>
     )
   }
   const view = (archived: boolean): void => useHomeStore.setState({ showArchived: archived })
   return (
-    <div className="hp hp-page scrollbar-sleek">
-      <div className="hp-pjl">
-        <div className="hp-pjl-h">
-          <h2>{archivedView ? t(`${P}.archived`, 'Archived') : 'Projects'}</h2>
-          <div className="hp-seg">
+    <div data-hp-root="" data-hp="page" className="scrollbar-sleek">
+      <div data-hp="pjl">
+        <div data-hp="pjl-h">
+          <h2>{archivedView ? t('passero.projectPages.archived', 'Archived') : t('passero.projectPages.projects', 'Projects')}</h2>
+          <div data-hp="seg">
             <button type="button" aria-pressed={!archivedView} onClick={() => view(false)}>
-              {t(`${P}.active`, 'Active')}
+              {t('passero.projectPages.active', 'Active')}
             </button>
             <button type="button" aria-pressed={archivedView} onClick={() => view(true)}>
-              {t(`${P}.archived`, 'Archived')}
+              {t('passero.projectPages.archived', 'Archived')}
             </button>
           </div>
           <Button size="xs" onClick={() => openNewProjectDialog()}>
             <Plus />
-            {t(`${P}.newProject`, 'New Project')}
+            {t('passero.projectPages.newProject', 'New Project')}
           </Button>
         </div>
-        <div className="hp-cards">
+        <div data-hp="cards">
           {list.map((p) => (
             <ProjectCard key={p.id} project={p} />
           ))}
           {list.length === 0 && (
-            <div className="hp-empty">{t(`${P}.noArchived`, 'No archived Projects')}</div>
+            <div data-hp="empty">{t('passero.projectPages.noArchived', 'No archived Projects')}</div>
           )}
         </div>
       </div>

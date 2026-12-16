@@ -7,9 +7,7 @@ import { AgentMark, agentName, effortName } from './agents'
 import { setSwitch, switchOn, useSettingsStore, type SettingSwitch } from './settings-state'
 import { SurfaceToggle } from './NewProjectDialog'
 
-export const P = 'passero.projectPages'
-
-export function SettingRow({
+export export function SettingRow({
   label,
   danger = false,
   children
@@ -19,8 +17,8 @@ export function SettingRow({
   children?: ReactNode
 }): React.JSX.Element {
   return (
-    <div className="hp-srow">
-      <div className="hp-lb" data-danger={danger ? '' : undefined}>
+    <div data-hp="srow">
+      <div data-hp="lb" data-danger={danger ? '' : undefined}>
         {label}
       </div>
       {children}
@@ -38,8 +36,8 @@ export function SettingBlock({
   children: ReactNode
 }): React.JSX.Element {
   return (
-    <div className="hp-sblock">
-      <div className="hp-sblock-h">
+    <div data-hp="sblock">
+      <div data-hp="sblock-h">
         {label}
         {aside}
       </div>
@@ -100,18 +98,18 @@ export function LaunchRow({
   const name = [agentName(launch.agent), launch.model].filter(Boolean).join(' · ')
   return (
     <SettingRow label={label}>
-      <button type="button" className="hp-mpick">
+      <button type="button" data-hp="mpick">
         <AgentMark agent={launch.agent} size={14} />
         {name}
-        {launch.effort && <span className="hp-lv">{effortName(launch.effort)}</span>}
+        {launch.effort && <span data-hp="lv">{effortName(launch.effort)}</span>}
         <ChevronDown size={12} />
       </button>
       <SurfaceToggle value={launch.surface} onChange={onSurface} locked={locked} iconSize={12} />
       {locked && (
         <Lock
           size={13}
-          className="hp-faint"
-          aria-label={t(`${P}.surfaceLocked`, 'Set when created')}
+          data-hp="faint"
+          aria-label={t('passero.projectPages.surfaceLocked', 'Set when created')}
         />
       )}
     </SettingRow>

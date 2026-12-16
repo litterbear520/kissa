@@ -8,44 +8,43 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Switch } from '@/components/ui/switch'
-import { useTranslate } from '@/i18n/use-translate'
-import { getIntlLocale } from '@/i18n/i18n'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useShallow } from '@/store/shallow'
 import type { OwnerKey, Project } from '../model'
 import { homeActions, useHomeStore } from '../store'
 import { AgentMark, agentName } from './agents'
-import { P, SettingBlock, SettingRow, SwitchRow } from './settings-controls'
-import { useSettingsStore, type SettingsHost } from './settings-state'
+import { SettingBlock, SettingRow, SwitchRow } from './settings-controls'
+import { useSettingsStore, type WorkPlace } from './settings-state'
 
-function HostIcon({ host }: { host: SettingsHost }): React.JSX.Element {
-  return host.laptop ? <Laptop size={14} /> : <Server size={14} />
+function PlaceIcon({ host }: { place: WorkPlace }): React.JSX.Element {
+  return place.laptop ? <Laptop size={14} /> : <Server size={14} />
 }
 
 export function RouterEnvironment(): React.JSX.Element {
   const t = useTranslate()
-  const hosts = useSettingsStore((s) => s.hosts)
+  const places = useSettingsStore((s) => s.places)
   const runsOn = useSettingsStore((s) => s.router?.runsOn)
-  const home = hosts.find((h) => h.id === runsOn)
+  const home = places.find((h) => h.id === runsOn)
   return (
     <>
-      <h4>{t(`${P}.environment`, 'Environment')}</h4>
+      <h4>{t('passero.projectPages.environment', 'Environment')}</h4>
       {home && (
-        <SettingRow label={t(`${P}.routerRunsOn`, 'The Router runs on')}>
-          <span className="hp-hostchip">
+        <SettingRow label={t('passero.projectPages.routerRunsOn', 'The Router runs on')}>
+          <span data-hp="hostchip">
             <Server size={12} />
             {home.name}
-            <span className="hp-dot" data-on={home.online ? '' : undefined} />
+            <span data-hp="dot" data-on={home.online ? '' : undefined} />
           </span>
         </SettingRow>
       )}
-      <SettingBlock label={t(`${P}.whereToWork`, 'Where to work')}>
-        {hosts.map((h) => (
-          <div key={h.id} className="hp-frow">
-            <HostIcon host={h} />
+      <SettingBlock label={t('passero.projectPages.whereToWork', 'Where to work')}>
+        {places.map((h) => (
+          <div key={h.id} data-hp="frow">
+            <PlaceIcon place={h} />
             <span>{h.name}</span>
-            <span className="hp-dot ml-auto" data-on={h.online ? '' : undefined} />
+            <span data-hp="dot" className="ml-auto" data-on={h.online ? '' : undefined} />
           </div>
         ))}
       </SettingBlock>
@@ -55,7 +54,7 @@ export function RouterEnvironment(): React.JSX.Element {
 
 export function ProjectEnvironment({ project }: { project: Project }): React.JSX.Element {
   const t = useTranslate()
-  const hosts = useSettingsStore((s) => s.hosts)
+  const places = useSettingsStore((s) => s.places)
   const known = useAppStoreKey(
     'repos',
     useShallow((repos) => [...new Set(repos.map((r) => r.displayName))])
@@ -67,16 +66,16 @@ export function ProjectEnvironment({ project }: { project: Project }): React.JSX
     })
   return (
     <>
-      <h4>{t(`${P}.environment`, 'Environment')}</h4>
+      <h4>{t('passero.projectPages.environment', 'Environment')}</h4>
       <SettingBlock
-        label={t(`${P}.repos`, 'Repositories')}
+        label={t('passero.projectPages.repos', 'Repositories')}
         aside={
           <span className="ml-auto">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="outline" size="xs">
                   <Plus />
-                  {t(`${P}.add`, 'Add')}
+                  {t('passero.projectPages.add', 'Add')}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -94,7 +93,7 @@ export function ProjectEnvironment({ project }: { project: Project }): React.JSX
                 {addable.length > 0 && <DropdownMenuSeparator />}
                 <DropdownMenuItem onSelect={() => appStoreActions.openModal('add-repo')}>
                   <Plus />
-                  {t(`${P}.addFolder`, 'Add a folder…')}
+                  {t('passero.projectPages.addFolder', 'Add a folder…')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -102,21 +101,21 @@ export function ProjectEnvironment({ project }: { project: Project }): React.JSX
         }
       >
         {project.repos.map((r) => (
-          <div key={r} className="hp-frow">
+          <div key={r} data-hp="frow">
             <Folder size={14} />
             <span>{r}</span>
           </div>
         ))}
         {project.repos.length === 0 && (
-          <div className="hp-memit">{t(`${P}.noReposYet`, 'No repositories yet')}</div>
+          <div data-hp="memit">{t('passero.projectPages.noReposYet', 'No repositories yet')}</div>
         )}
       </SettingBlock>
-      <SettingBlock label={t(`${P}.whereToWork`, 'Where to work')}>
-        {hosts.map((h, i) => (
-          <div key={h.id} className="hp-frow">
-            <HostIcon host={h} />
+      <SettingBlock label={t('passero.projectPages.whereToWork', 'Where to work')}>
+        {places.map((h, i) => (
+          <div key={h.id} data-hp="frow">
+            <PlaceIcon place={h} />
             <span>{h.name}</span>
-            {i === 0 && <span data-hp-dim="">{t(`${P}.default`, 'Default')}</span>}
+            {i === 0 && <span data-hp-dim="">{t('passero.projectPages.default', 'Default')}</span>}
             <Switch
               data-hp-switch=""
               className="ml-auto"
@@ -133,11 +132,12 @@ export function ProjectEnvironment({ project }: { project: Project }): React.JSX
 
 export function UsageSection({ owner }: { owner: OwnerKey }): React.JSX.Element {
   const t = useTranslate()
+  const locale = useIntlLocale()
   const rows = useSettingsStore((s) => s.usage[owner]) ?? []
   const titles = useHomeStore(
     useShallow((s) => rows.map((r) => (r.who === 'lead' ? '' : (s.items[r.who]?.title ?? ''))))
   )
-  const tokens = new Intl.NumberFormat(getIntlLocale(), {
+  const tokens = new Intl.NumberFormat(locale, {
     notation: 'compact',
     minimumFractionDigits: 1,
     maximumFractionDigits: 1
@@ -147,22 +147,25 @@ export function UsageSection({ owner }: { owner: OwnerKey }): React.JSX.Element 
   for (const r of rows) {
     byAgent.set(r.agent, (byAgent.get(r.agent) ?? 0) + r.tokens)
   }
-  const lead = owner === 'router' ? 'Router' : 'Lead'
+  const lead =
+    owner === 'router'
+      ? t('passero.projectPages.router', 'Router')
+      : t('passero.projectPages.lead', 'Lead')
   return (
     <>
-      <h4>{t(`${P}.usage`, 'Usage')}</h4>
-      <div className="hp-row">
-        <b className="hp-big">{tokens.format(total)}</b>
-        <span data-hp-dim="">{t(`${P}.tokensThisWeek`, 'Tokens · this week')}</span>
+      <h4>{t('passero.projectPages.usage', 'Usage')}</h4>
+      <div data-hp="row">
+        <b data-hp="big">{tokens.format(total)}</b>
+        <span data-hp-dim="">{t('passero.projectPages.tokensThisWeek', 'Tokens · this week')}</span>
       </div>
       {total > 0 && (
         <>
-          <div className="hp-ubar">
+          <div data-hp="ubar">
             {[...byAgent].map(([agent, n]) => (
               <i key={agent} data-agent={agent} style={{ flex: n }} />
             ))}
           </div>
-          <div className="hp-ulegend">
+          <div data-hp="ulegend">
             {[...byAgent].map(([agent, n]) => (
               <span key={agent}>
                 <i data-agent={agent} />
@@ -172,13 +175,13 @@ export function UsageSection({ owner }: { owner: OwnerKey }): React.JSX.Element 
           </div>
         </>
       )}
-      <table className="hp-utab">
+      <table data-hp="utab">
         <thead>
           <tr>
-            <th>{t(`${P}.who`, 'Who')}</th>
-            <th>agent</th>
-            <th data-num="">Token</th>
-            <th data-num="">{t(`${P}.share`, 'Share')}</th>
+            <th>{t('passero.projectPages.who', 'Who')}</th>
+            <th>{t('passero.projectPages.colAgent', 'agent')}</th>
+            <th data-num="">{t('passero.projectPages.colTokens', 'Token')}</th>
+            <th data-num="">{t('passero.projectPages.share', 'Share')}</th>
           </tr>
         </thead>
         <tbody>
@@ -203,31 +206,31 @@ export function AdvancedSection({ owner }: { owner: OwnerKey }): React.JSX.Eleme
   const isRouter = owner === 'router'
   return (
     <>
-      <h4>{t(`${P}.advanced`, 'Advanced')}</h4>
+      <h4>{t('passero.projectPages.advanced', 'Advanced')}</h4>
       {!isRouter && (
-        <SettingRow label={t(`${P}.pauseProject`, 'Pause Project')}>
+        <SettingRow label={t('passero.projectPages.pauseProject', 'Pause Project')}>
           <Button type="button" variant="outline" size="xs">
             <Pause />
-            {t(`${P}.pause`, 'Pause')}
+            {t('passero.projectPages.pause', 'Pause')}
           </Button>
         </SettingRow>
       )}
       <SettingRow
         label={
           isRouter
-            ? t(`${P}.restartRouter`, 'Restart the Router')
-            : t(`${P}.restartLead`, 'Restart the Lead')
+            ? t('passero.projectPages.restartRouter', 'Restart the Router')
+            : t('passero.projectPages.restartLead', 'Restart the Lead')
         }
       >
         <Button type="button" variant="outline" size="xs">
           <RefreshCw />
-          {t(`${P}.restart`, 'Restart')}
+          {t('passero.projectPages.restart', 'Restart')}
         </Button>
       </SettingRow>
       <SwitchRow
         owner={owner}
         name="explainOptions"
-        label={t(`${P}.explainOptions`, 'Explain each option when you need to decide')}
+        label={t('passero.projectPages.explainOptions', 'Explain each option when you need to decide')}
       />
     </>
   )

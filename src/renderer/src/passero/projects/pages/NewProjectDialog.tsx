@@ -14,7 +14,6 @@ import { CloseButton, HomeDialogShell } from './dialog-shell'
 import { buildProject, fileOf } from './new-project'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 
-const P = 'passero.projectPages'
 const DEFAULT_GLYPH = 2
 
 export function SurfaceToggle({
@@ -30,11 +29,11 @@ export function SurfaceToggle({
 }): React.JSX.Element {
   const t = useTranslate()
   const options = [
-    ['chat', MessageCircle, t(`${P}.chat`, 'Chat')],
-    ['terminal', SquareTerminal, t(`${P}.terminal`, 'Terminal')]
+    ['chat', MessageCircle, t('passero.projectPages.chat', 'Chat')],
+    ['terminal', SquareTerminal, t('passero.projectPages.terminal', 'Terminal')]
   ] as const
   return (
-    <div className="hp-seg" data-locked={locked ? '' : undefined}>
+    <div data-hp="seg" data-locked={locked ? '' : undefined}>
       {options.map(([surface, Icon, label]) => (
         <button
           key={surface}
@@ -65,7 +64,7 @@ function FileDrop({
   return (
     <button
       type="button"
-      className="hp-drop"
+      data-hp="drop"
       data-over={over ? '' : undefined}
       onClick={() => input.current?.click()}
       onDragOver={(e) => {
@@ -81,13 +80,13 @@ function FileDrop({
     >
       <Upload size={16} />
       {files.length > 0 ? (
-        <span className="hp-files">
+        <span data-hp="files">
           {files.map((f) => (
             <span key={f.name}>{f.name}</span>
           ))}
         </span>
       ) : (
-        <span>{t(`${P}.dropFiles`, 'Drop files or folders')}</span>
+        <span>{t('passero.projectPages.dropFiles', 'Drop files or folders')}</span>
       )}
       <input ref={input} type="file" multiple hidden onChange={(e) => add(e.currentTarget.files)} />
     </button>
@@ -118,7 +117,7 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
       return
     }
     const ci = repos[0]
-      ? t(`${P}.ciOf`, 'CI on the default branch of {{repo}}', { repo: repos[0] })
+      ? t('passero.projectPages.ciOf', 'CI on the default branch of {{repo}}', { repo: repos[0] })
       : null
     const project = buildProject(
       { name, goal, repos, glyph: GLYPH_CHOICES[glyph], agent, surface, files },
@@ -135,18 +134,18 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
     setRepos((list) => (list.includes(repo) ? list.filter((r) => r !== repo) : [...list, repo]))
 
   return (
-    <div className="hp-dlg">
-      <div className="hp-dlg-h">
-        {t(`${P}.newProject`, 'New Project')}
+    <div data-hp="dlg">
+      <div data-hp="dlg-h">
+        {t('passero.projectPages.newProject', 'New Project')}
         <CloseButton />
       </div>
-      <div className="hp-fl">{t(`${P}.name`, 'Name')}</div>
-      <div className="hp-namebox">
+      <div data-hp="fl">{t('passero.projectPages.name', 'Name')}</div>
+      <div data-hp="namebox">
         <ProjectGlyph glyph={GLYPH_CHOICES[glyph]} size="lg" />
         <input
           autoFocus
           value={name}
-          placeholder={t(`${P}.namePlaceholder`, 'Blog redesign')}
+          placeholder={t('passero.projectPages.namePlaceholder', 'Blog redesign')}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
@@ -156,7 +155,7 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
           }}
         />
       </div>
-      <div className="hp-iconpick">
+      <div data-hp="iconpick">
         {GLYPH_CHOICES.map((g, i) => (
           <button
             key={g.icon}
@@ -169,27 +168,27 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
           </button>
         ))}
       </div>
-      <div className="hp-fl">
-        {t(`${P}.goal`, 'What to do')}
-        <span>{t(`${P}.optional`, 'Optional')}</span>
+      <div data-hp="fl">
+        {t('passero.projectPages.goal', 'What to do')}
+        <span>{t('passero.projectPages.optional', 'Optional')}</span>
       </div>
       <textarea
-        className="hp-inp"
+        data-hp="inp"
         rows={2}
         value={goal}
         placeholder={t(
-          `${P}.goalPlaceholder`,
+          'passero.projectPages.goalPlaceholder',
           'Give the blog home and article pages the new look; old links must still open'
         )}
         onChange={(e) => setGoal(e.target.value)}
       />
-      <div className="hp-fl">{t(`${P}.repos`, 'Repositories')}</div>
-      <div className="hp-chips">
+      <div data-hp="fl">{t('passero.projectPages.repos', 'Repositories')}</div>
+      <div data-hp="chips">
         {repoChoices.map((repo) => (
           <button
             key={repo}
             type="button"
-            className="hp-chip"
+            data-hp="chip"
             aria-pressed={repos.includes(repo)}
             onClick={() => toggleRepo(repo)}
           >
@@ -199,25 +198,25 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
         ))}
         <button
           type="button"
-          className="hp-chip"
-          aria-label={t(`${P}.addRepo`, 'Add a repository or folder')}
+          data-hp="chip"
+          aria-label={t('passero.projectPages.addRepo', 'Add a repository or folder')}
           onClick={() => appStoreActions.openModal('add-repo')}
         >
           <Plus size={13} />
         </button>
       </div>
-      <div className="hp-fl">
-        {t(`${P}.files`, 'Files')}
-        <span>{t(`${P}.optional`, 'Optional')}</span>
+      <div data-hp="fl">
+        {t('passero.projectPages.files', 'Files')}
+        <span>{t('passero.projectPages.optional', 'Optional')}</span>
       </div>
       <FileDrop files={files} onAdd={(more) => setFiles((list) => [...list, ...more])} />
-      <div className="hp-fl">Lead</div>
-      <div className="hp-row">
+      <div data-hp="fl">{t('passero.projectPages.lead', 'Lead')}</div>
+      <div data-hp="row">
         {LEAD_AGENTS.map((a) => (
           <button
             key={a}
             type="button"
-            className="hp-agent"
+            data-hp="agent"
             aria-pressed={agent === a}
             onClick={() => setAgent(a)}
           >
@@ -225,15 +224,15 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
             {agentName(a)}
           </button>
         ))}
-        <span className="hp-grow" />
+        <span data-hp="grow" />
         <SurfaceToggle value={surface} onChange={setSurface} />
       </div>
-      <div className="hp-foot">
+      <div data-hp="foot">
         <Button type="button" variant="outline" size="sm" onClick={closeHomeDialog}>
-          {t(`${P}.cancel`, 'Cancel')}
+          {t('passero.projectPages.cancel', 'Cancel')}
         </Button>
         <Button type="button" size="sm" disabled={!ready} onClick={create}>
-          {t(`${P}.newProject`, 'New Project')}
+          {t('passero.projectPages.newProject', 'New Project')}
         </Button>
       </div>
     </div>
@@ -247,7 +246,7 @@ export function NewProjectDialog({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <HomeDialogShell title={t(`${P}.newProject`, 'New Project')} wide={false}>
+    <HomeDialogShell title={t('passero.projectPages.newProject', 'New Project')} wide={false}>
       <NewProjectForm prefill={prefill} />
     </HomeDialogShell>
   )

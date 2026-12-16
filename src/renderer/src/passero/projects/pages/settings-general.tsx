@@ -6,7 +6,7 @@ import { ProjectGlyph } from '../glyphs'
 import type { Project, RouterConfig } from '../model'
 import { homeActions } from '../store'
 import { closeHomeDialog } from '../dialog-requests'
-import { LaunchRow, P, SettingBlock, SettingRow, SwitchRow } from './settings-controls'
+import { LaunchRow, SettingBlock, SettingRow, SwitchRow } from './settings-controls'
 import { useSettingsStore } from './settings-state'
 
 const INSTRUCTIONS_MAX = 32768
@@ -18,38 +18,40 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
   const update = (patch: Partial<Project>): void => homeActions.updateProject(project.id, patch)
   return (
     <>
-      <h4>{t(`${P}.general`, 'General')}</h4>
-      <SettingRow label={t(`${P}.nameAndIcon`, 'Name and icon')}>
-        <div className="hp-namebox w-[260px]">
+      <h4>{t('passero.projectPages.general', 'General')}</h4>
+      <SettingRow label={t('passero.projectPages.nameAndIcon', 'Name and icon')}>
+        <div data-hp="namebox" className="w-[260px]">
           <ProjectGlyph glyph={project.glyph} size="lg" />
           <input
             value={project.name}
-            aria-label={t(`${P}.name`, 'Name')}
+            aria-label={t('passero.projectPages.name', 'Name')}
             onChange={(e) => update({ name: e.target.value })}
           />
         </div>
       </SettingRow>
       <SettingBlock
-        label={t(`${P}.instructions`, 'Instructions')}
+        label={t('passero.projectPages.instructions', 'Instructions')}
         aside={
-          <span className="hp-cnt">
-            AGENTS.md · {count.format(project.instructions.length)} /{' '}
-            {count.format(INSTRUCTIONS_MAX)}
+          <span data-hp="cnt">
+            {t('passero.projectPages.instructionsCount', 'AGENTS.md · {{count}} / {{max}}', {
+              count: count.format(project.instructions.length),
+              max: count.format(INSTRUCTIONS_MAX)
+            })}
           </span>
         }
       >
         <textarea
-          className="hp-inp"
+          data-hp="inp"
           rows={6}
           maxLength={INSTRUCTIONS_MAX}
           value={project.instructions}
-          aria-label={t(`${P}.instructions`, 'Instructions')}
+          aria-label={t('passero.projectPages.instructions', 'Instructions')}
           onChange={(e) => update({ instructions: e.target.value })}
         />
       </SettingBlock>
-      <LaunchRow label="Lead" launch={project.lead} locked />
+      <LaunchRow label={t('passero.projectPages.lead', 'Lead')} launch={project.lead} locked />
       <LaunchRow
-        label={t(`${P}.workerDefault`, 'Worker default')}
+        label={t('passero.projectPages.workerDefault', 'Worker default')}
         launch={project.worker}
         locked={false}
         onSurface={(surface) => update({ worker: { ...project.worker, surface } })}
@@ -57,9 +59,9 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
       <SwitchRow
         owner={`project:${project.id}`}
         name="resumeAfterLimit"
-        label={t(`${P}.resumeAfterLimit`, 'Continue automatically after the usage limit resets')}
+        label={t('passero.projectPages.resumeAfterLimit', 'Continue automatically after the usage limit resets')}
       />
-      <SettingRow label={t(`${P}.archiveProject`, 'Archive Project')}>
+      <SettingRow label={t('passero.projectPages.archiveProject', 'Archive Project')}>
         <Button
           type="button"
           variant="outline"
@@ -70,13 +72,13 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
           }}
         >
           <Archive />
-          {t(`${P}.archive`, 'Archive')}
+          {t('passero.projectPages.archive', 'Archive')}
         </Button>
       </SettingRow>
-      <SettingRow label={t(`${P}.deleteProject`, 'Delete Project')} danger>
+      <SettingRow label={t('passero.projectPages.deleteProject', 'Delete Project')} danger>
         {confirmDelete && (
           <Button type="button" variant="ghost" size="xs" onClick={() => setConfirmDelete(false)}>
-            {t(`${P}.cancel`, 'Cancel')}
+            {t('passero.projectPages.cancel', 'Cancel')}
           </Button>
         )}
         <Button
@@ -94,7 +96,7 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
           }}
         >
           <Trash2 />
-          {confirmDelete ? t(`${P}.confirmDelete`, 'Delete for good') : t(`${P}.delete`, 'Delete')}
+          {confirmDelete ? t('passero.projectPages.confirmDelete', 'Delete for good') : t('passero.projectPages.delete', 'Delete')}
         </Button>
       </SettingRow>
     </>
@@ -108,33 +110,33 @@ export function RouterGeneral({ router }: { router: RouterConfig }): React.JSX.E
     useSettingsStore.setState((s) => (s.router ? { router: { ...s.router, ...patch } } : {}))
   return (
     <>
-      <h4>{t(`${P}.general`, 'General')}</h4>
+      <h4>{t('passero.projectPages.general', 'General')}</h4>
       {facts && (
         <>
-          <SettingRow label="Role">
+          <SettingRow label={t('passero.projectPages.role', 'Role')}>
             <input
-              className="hp-inp"
+              data-hp="inp"
               style={{ width: 200 }}
               value={facts.role}
-              aria-label="Role"
+              aria-label={t('passero.projectPages.role', 'Role')}
               onChange={(e) => edit({ role: e.target.value })}
             />
           </SettingRow>
           <SettingBlock
-            label={t(`${P}.instructions`, 'Instructions')}
-            aside={<span className="hp-cnt">{facts.instructionsFile}</span>}
+            label={t('passero.projectPages.instructions', 'Instructions')}
+            aside={<span data-hp="cnt">{facts.instructionsFile}</span>}
           >
             <textarea
-              className="hp-inp"
+              data-hp="inp"
               rows={5}
               value={facts.instructions}
-              aria-label={t(`${P}.instructions`, 'Instructions')}
+              aria-label={t('passero.projectPages.instructions', 'Instructions')}
               onChange={(e) => edit({ instructions: e.target.value })}
             />
           </SettingBlock>
         </>
       )}
-      <LaunchRow label="Router" launch={router.lead} locked />
+      <LaunchRow label={t('passero.projectPages.router', 'Router')} launch={router.lead} locked />
     </>
   )
 }

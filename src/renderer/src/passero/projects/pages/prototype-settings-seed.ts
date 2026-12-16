@@ -30,7 +30,7 @@ export function loadPrototypeSettingsSeed(now = Date.now()): void {
   useSettingsStore.setState({
     usage,
     memoryUpdatedAt: { 'project:p1': now - 14 * 60_000, 'project:p2': now - 50 * 60_000 },
-    hosts: [
+    places: [
       { id: 'kvm', name: 'KVM', online: true, laptop: false },
       { id: 'mac', name: 'Mac', online: true, laptop: true },
       { id: 'win', name: 'Windows', online: false, laptop: true }

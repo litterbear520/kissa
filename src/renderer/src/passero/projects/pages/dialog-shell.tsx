@@ -42,7 +42,7 @@ export function HomeDialogShell({
         className={wide ? 'sm:max-w-[860px]' : 'sm:max-w-[520px]'}
       >
         <DialogTitle className="sr-only">{title}</DialogTitle>
-        <div className="hp">{children}</div>
+        <div data-hp-root="">{children}</div>
       </DialogContent>
     </Dialog>
   )

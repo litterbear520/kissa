@@ -1,13 +1,11 @@
 import { useState } from 'react'
 import { ArrowUp, ExternalLink, FileText, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
-import { getIntlLocale } from '@/i18n/i18n'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import type { OwnerKey, Project, RouterConfig } from '../model'
 import { homeActions } from '../store'
 import {
-  P,
   SettingBlock,
   SettingRow,
   SettingSwitchControl,
@@ -32,46 +30,46 @@ export function NotificationsSection({
   const channels = (router?.channels ?? []).map((c) => CHANNEL_NAMES[c] ?? c)
   return (
     <>
-      <h4>{t(`${P}.notifications`, 'Notifications')}</h4>
+      <h4>{t('passero.projectPages.notifications', 'Notifications')}</h4>
       <SwitchRow
         owner={owner}
         name="notify"
         label={
           isRouter
-            ? t(`${P}.notifyRouter`, 'Get notifications from the Router')
-            : t(`${P}.notifyProject`, 'Get notifications from this Project')
+            ? t('passero.projectPages.notifyRouter', 'Get notifications from the Router')
+            : t('passero.projectPages.notifyProject', 'Get notifications from this Project')
         }
       />
       <SwitchRow
         owner={owner}
         name="notifyDecide"
-        label={t(`${P}.notifyDecide`, 'Waiting for you to decide')}
+        label={t('passero.projectPages.notifyDecide', 'Waiting for you to decide')}
       />
       <SwitchRow
         owner={owner}
         name="notifyReview"
-        label={t(`${P}.notifyReview`, 'Done, waiting for your review')}
+        label={t('passero.projectPages.notifyReview', 'Done, waiting for your review')}
       />
       <SwitchRow
         owner={owner}
         name="notifyLead"
         label={
           isRouter
-            ? t(`${P}.notifyRouterMessages`, 'Messages from the Router')
-            : t(`${P}.notifyLeadMessages`, 'Messages from the Lead')
+            ? t('passero.projectPages.notifyRouterMessages', 'Messages from the Router')
+            : t('passero.projectPages.notifyLeadMessages', 'Messages from the Lead')
         }
       />
       <SwitchRow
         owner={owner}
         name="notifyWorker"
-        label={t(`${P}.notifyWorker`, 'Replies from Workers')}
+        label={t('passero.projectPages.notifyWorker', 'Replies from Workers')}
       />
       {channels.length > 0 && (
         <SwitchRow
           owner={owner}
           name="notifyChannels"
-          label={t(`${P}.notifyChannels`, 'Also send to {{channels}}', {
-            channels: channels.join(t(`${P}.and`, ' and '))
+          label={t('passero.projectPages.notifyChannels', 'Also send to {{channels}}', {
+            channels: channels.join(t('passero.projectPages.and', ' and '))
           })}
         />
       )}
@@ -79,54 +77,55 @@ export function NotificationsSection({
   )
 }
 
-function tidyTime(at: number, t: ReturnType<typeof useTranslate>): string {
+function tidyTime(at: number, t: ReturnType<typeof useTranslate>, locale: string): string {
   const when = new Date(at)
-  const time = when.toLocaleTimeString(getIntlLocale(), {
+  const time = when.toLocaleTimeString(locale, {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23'
   })
   return when.toDateString() === new Date().toDateString()
-    ? t(`${P}.todayAt`, 'Today {{time}}', { time })
-    : `${when.toLocaleDateString(getIntlLocale())} ${time}`
+    ? t('passero.projectPages.todayAt', 'Today {{time}}', { time })
+    : `${when.toLocaleDateString(locale)} ${time}`
 }
 
 export function RouterMemory({ router }: { router: RouterConfig }): React.JSX.Element {
   const t = useTranslate()
+  const locale = useIntlLocale()
   const facts = useSettingsStore((s) => s.router)
   const tidy = router.automations.find((a) => a.icon === 'moon')
   return (
     <>
-      <h4>{t(`${P}.memory`, 'Memory')}</h4>
+      <h4>{t('passero.projectPages.memory', 'Memory')}</h4>
       {facts && (
-        <SettingRow label="MEMORY.md">
+        <SettingRow label={t('passero.projectPages.memoryFile', 'MEMORY.md')}>
           <span data-hp-dim="">
-            {t(`${P}.memoryFiles`, '{{count}} files', { count: facts.memoryFiles })} ·{' '}
+            {t('passero.projectPages.memoryFiles', '{{count}} files', { count: facts.memoryFiles })} ·{' '}
             {formatKb(facts.memoryBytes)}
           </span>
           <Button type="button" variant="outline" size="xs">
             <ExternalLink />
-            {t(`${P}.open`, 'Open')}
+            {t('passero.projectPages.open', 'Open')}
           </Button>
         </SettingRow>
       )}
-      <SettingRow label={t(`${P}.tidyMemory`, 'Tidy memory')}>
+      <SettingRow label={t('passero.projectPages.tidyMemory', 'Tidy memory')}>
         {tidy && <span data-hp-dim="">{tidy.schedule}</span>}
         <SettingSwitchControl
           owner="router"
           name="tidyMemory"
-          label={t(`${P}.tidyMemory`, 'Tidy memory')}
+          label={t('passero.projectPages.tidyMemory', 'Tidy memory')}
         />
       </SettingRow>
       {facts?.lastTidy && (
-        <SettingRow label={t(`${P}.lastTidy`, 'Last tidy')}>
+        <SettingRow label={t('passero.projectPages.lastTidy', 'Last tidy')}>
           <span data-hp-dim="">
-            {tidyTime(facts.lastTidy.at, t)} ·{' '}
-            {t(`${P}.netSaved`, '{{size}} smaller', { size: formatKb(facts.lastTidy.savedBytes) })}
+            {tidyTime(facts.lastTidy.at, t, locale)} ·{' '}
+            {t('passero.projectPages.netSaved', '{{size}} smaller', { size: formatKb(facts.lastTidy.savedBytes) })}
           </span>
           <Button type="button" variant="outline" size="xs">
             <Undo2 />
-            {t(`${P}.undo`, 'Undo')}
+            {t('passero.projectPages.undo', 'Undo')}
           </Button>
         </SettingRow>
       )}
@@ -148,55 +147,55 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
   }
   return (
     <>
-      <h4>{t(`${P}.memory`, 'Memory')}</h4>
+      <h4>{t('passero.projectPages.memory', 'Memory')}</h4>
       <SettingBlock
-        label={t(`${P}.initialGoal`, 'Initial goal')}
+        label={t('passero.projectPages.initialGoal', 'Initial goal')}
         aside={
-          <span className="hp-cnt">
+          <span data-hp="cnt">
             {count.format(project.goal.length)} / {count.format(GOAL_MAX)}
           </span>
         }
       >
         <textarea
-          className="hp-inp"
+          data-hp="inp"
           rows={3}
           maxLength={GOAL_MAX}
           value={project.goal}
-          aria-label={t(`${P}.initialGoal`, 'Initial goal')}
+          aria-label={t('passero.projectPages.initialGoal', 'Initial goal')}
           onChange={(e) => homeActions.updateProject(project.id, { goal: e.target.value })}
         />
       </SettingBlock>
       <SettingBlock
-        label={t(`${P}.autoMemory`, 'Automatic memory')}
+        label={t('passero.projectPages.autoMemory', 'Automatic memory')}
         aside={
           <span className="ml-auto">
             <Button type="button" variant="outline" size="xs">
-              {t(`${P}.memoryFromWorkers`, 'Fill memory from all Workers')}
+              {t('passero.projectPages.memoryFromWorkers', 'Fill memory from all Workers')}
             </Button>
           </span>
         }
       >
-        <div className="hp-frow">
+        <div data-hp="frow">
           <FileText size={14} />
-          <span>MEMORY.md</span>
+          <span>{t('passero.projectPages.memoryFile', 'MEMORY.md')}</span>
           {updatedAt !== undefined && (
-            <span className="hp-faint ml-auto text-2xs">
+            <span data-hp="faint" className="ml-auto text-2xs">
               {formatUiRelativeTime(updatedAt - openedAt)}
             </span>
           )}
         </div>
         {project.memory.map((m) => (
-          <div key={m} className="hp-memit">
+          <div key={m} data-hp="memit">
             {m}
           </div>
         ))}
       </SettingBlock>
-      <div className="hp-composer">
+      <div data-hp="composer">
         <textarea
           rows={1}
           value={note}
           placeholder={t(
-            `${P}.rememberPlaceholder`,
+            'passero.projectPages.rememberPlaceholder',
             'Ask the Lead to remember something, like: releases go out on Tuesdays'
           )}
           onChange={(e) => setNote(e.target.value)}
@@ -207,11 +206,11 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
             }
           }}
         />
-        <div className="hp-row">
+        <div data-hp="row">
           <button
             type="button"
-            className="hp-send"
-            aria-label={t(`${P}.remember`, 'Remember')}
+            data-hp="send"
+            aria-label={t('passero.projectPages.remember', 'Remember')}
             onClick={remember}
           >
             <ArrowUp size={15} />

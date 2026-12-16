@@ -28,7 +28,7 @@ const SWITCH_DEFAULTS: Record<SettingSwitch, (owner: OwnerKey) => boolean> = {
 // Who used tokens this week: 'lead' is the Router or the Project's Lead, anything else a Worker id.
 export type UsageRow = { who: string; agent: string; tokens: number }
 
-export type SettingsHost = { id: string; name: string; online: boolean; laptop: boolean }
+export type WorkPlace = { id: string; name: string; online: boolean; laptop: boolean }
 
 export type RouterFacts = {
   runsOn: string
@@ -43,7 +43,7 @@ export type RouterFacts = {
 type SettingsState = {
   switches: Partial<Record<`${OwnerKey}:${SettingSwitch}`, boolean>>
   usage: Partial<Record<OwnerKey, UsageRow[]>>
-  hosts: SettingsHost[]
+  places: WorkPlace[]
   router: RouterFacts | null
   memoryUpdatedAt: Partial<Record<OwnerKey, number>>
 }
@@ -51,7 +51,7 @@ type SettingsState = {
 export const useSettingsStore = create<SettingsState>()(() => ({
   switches: {},
   usage: {},
-  hosts: [],
+  places: [],
   router: null,
   memoryUpdatedAt: {}
 }))
