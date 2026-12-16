@@ -16,9 +16,7 @@ function launch(agent: string, effort: string, surface: Surface): LaunchConfig {
   return { agent, model: null, effort, surface }
 }
 
-export function workerOf(
-  draft: Pick<NewProjectDraft, 'agent' | 'surface' | 'worker'>
-): LaunchConfig {
+function workerOf(draft: Pick<NewProjectDraft, 'agent' | 'surface' | 'worker'>): LaunchConfig {
   return draft.worker ?? launch(draft.agent, 'high', draft.surface)
 }
 
