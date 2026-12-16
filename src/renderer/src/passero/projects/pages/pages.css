@@ -618,3 +618,32 @@ input[data-hp='inp'] {
   height: 34px;
   padding: 0 10px;
 }
+
+/* Router first-run setup */
+[data-hp='setup'] {
+  max-width: 560px;
+  margin: 72px auto 0;
+  padding: 0 32px 40px;
+}
+[data-hp='setup'] h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 14px 0 8px;
+}
+[data-hp='setup'] p {
+  color: var(--muted-foreground);
+  line-height: 1.65;
+  margin-bottom: 10px;
+}
+[data-hp='setup'] [data-hp='fl'] {
+  margin-top: 16px;
+}
+[data-hp='setup'] [data-hp='foot'] {
+  justify-content: flex-start;
+  margin-top: 22px;
+}
+[data-hp-root] p[data-hp-error] {
+  color: var(--destructive);
+  font-size: 12.5px;
+  margin: 12px 0 0;
+}
