@@ -11,7 +11,9 @@ import { capture } from './capture'
 // HRP_FAMILY names it; the app's HOME is the disposable profile, so each agent runs through a wrapper with the real
 // HOME for its login, and `orca` in its terminals is the test build's CLI (proved before any agent starts).
 type Family = 'claude' | 'codex' | 'antigravity'
-const FAMILY = (process.env.HRP_FAMILY ?? 'claude') as Family
+const FAMILY: Family =
+  (['claude', 'codex', 'antigravity'] as const).find((f) => f === process.env.HRP_FAMILY) ??
+  'claude'
 const AGENT_NAME: Record<Family, string> = {
   claude: 'Claude',
   codex: 'Codex',
@@ -123,31 +125,31 @@ type Item = {
 async function backend(page: Page, fn: string, ...args: unknown[]): Promise<unknown> {
   return page.evaluate(
     async ({ fn, args }) => {
-      const home = Reflect.get(window, '__passeroHome') as {
-        backend: () => Promise<Record<string, (...a: unknown[]) => unknown>>
-      }
+      const home: { backend: () => Promise<Record<string, (...a: unknown[]) => unknown>> } =
+        Reflect.get(window, '__passeroHome')
       return (await home.backend())[fn](...args)
     },
     { fn, args }
   )
 }
-const rpc = (page: Page, method: string, params: unknown) => backend(page, 'rpc', method, params)
+async function rpc<T = unknown>(page: Page, method: string, params: unknown): Promise<T> {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a test reads the host's own RPC results; each step checks the fields it uses.
+  return (await backend(page, 'rpc', method, params)) as T
+}
 const go = (page: Page, route: unknown) =>
-  page.evaluate(
-    (r) => (Reflect.get(window, '__passeroHome') as { goHome: (r: unknown) => void }).goHome(r),
-    route
-  )
+  page.evaluate((r) => {
+    const home: { goHome: (r: unknown) => void } = Reflect.get(window, '__passeroHome')
+    home.goHome(r)
+  }, route)
 const items = async (page: Page): Promise<Item[]> => {
   await backend(page, 'refreshItems')
-  return page.evaluate(() =>
-    Object.values(
-      (
-        Reflect.get(window, '__passeroHome') as {
-          store: { getState: () => { items: Record<string, Item> } }
-        }
-      ).store.getState().items
+  return page.evaluate(() => {
+    const home: { store: { getState: () => { items: Record<string, Item> } } } = Reflect.get(
+      window,
+      '__passeroHome'
     )
-  )
+    return Object.values(home.store.getState().items)
+  })
 }
 
 let shots = 0
@@ -164,18 +166,19 @@ async function shot(page: Page, name: string): Promise<string> {
 
 async function terminalText(page: Page, handle: string): Promise<string> {
   // The rendered screen: a full-screen agent's stream reads as fragments.
-  const out = (await rpc(page, 'terminal.read', { terminal: handle, screen: true })) as {
-    terminal?: { tail?: string[]; text?: string }
-  }
+  const out = await rpc<{ terminal?: { tail?: string[]; text?: string } }>(page, 'terminal.read', {
+    terminal: handle,
+    screen: true
+  })
   return out.terminal?.tail?.join('\n') ?? out.terminal?.text ?? JSON.stringify(out).slice(0, 4000)
 }
 
 async function workerTerminal(page: Page, dispatch: string): Promise<string | null> {
-  const runs = (await rpc(page, 'orchestration.runList', {})) as { runs: { id: string }[] }
+  const runs = await rpc<{ runs: { id: string }[] }>(page, 'orchestration.runList', {})
   for (const run of runs.runs) {
-    const list = (await rpc(page, 'orchestration.workerList', { run: run.id })) as {
+    const list = await rpc<{
       workers: { dispatchId: string; agentTerminalHandle: string | null }[]
-    }
+    }>(page, 'orchestration.workerList', { run: run.id })
     const hit = list.workers.find((w) => w.dispatchId === dispatch)
     if (hit) {
       return hit.agentTerminalHandle
@@ -213,9 +216,9 @@ test(`home real ${FAMILY}`, async ({ orcaPage: page, electronApp }) => {
   const trusted: { handle: string; screen: string }[] = []
   const trustWatch = setInterval(() => {
     void (async () => {
-      const rows = (await rpc(page, 'terminal.list', { includePreview: false })) as {
+      const rows = await rpc<{
         terminals: { handle: string }[]
-      }
+      }>(page, 'terminal.list', { includePreview: false })
       for (const { handle } of rows.terminals) {
         const screen = await terminalText(page, handle).catch(() => '')
         // Once per terminal: the answered prompt can stay on a screen that does not clear.
@@ -246,7 +249,7 @@ test(`home real ${FAMILY}`, async ({ orcaPage: page, electronApp }) => {
   expect(probed).toContain(`ORCA_USER_DATA_PATH=${userData}`)
   const realRuntimes = ['orca', 'passero'].map((app) => {
     const file = path.join(REAL_HOME, 'Library', 'Application Support', app, 'orca-runtime.json')
-    const meta = JSON.parse(read(file) ?? '{}') as { pid?: number; runtimeId?: string }
+    const meta: { pid?: number; runtimeId?: string } = JSON.parse(read(file) ?? '{}')
     return { app, pid: meta.pid ?? null, runtimeId: meta.runtimeId ?? null }
   })
   note('realRuntimes', realRuntimes)
@@ -350,9 +353,9 @@ test(`home real ${FAMILY}`, async ({ orcaPage: page, electronApp }) => {
   type Mail = { id: string; thread_id?: string | null; subject: string; body: string }
   const askId = asked!.ask!.id
   const threaded = async () =>
-    (
-      (await rpc(page, 'orchestration.inbox', { limit: 100 })) as { messages: Mail[] }
-    ).messages.filter((m) => m.thread_id === askId && m.id !== askId)
+    (await rpc<{ messages: Mail[] }>(page, 'orchestration.inbox', { limit: 100 })).messages.filter(
+      (m) => m.thread_id === askId && m.id !== askId
+    )
   const hold = await until(
     async () => (await threaded()).find((m) => m.subject === 'Asking the user'),
     5 * 60_000
@@ -391,7 +394,7 @@ test(`home real ${FAMILY}`, async ({ orcaPage: page, electronApp }) => {
 
   // Worker 交活 → 等你验收. A further question the agent's own rules make it ask is answered on its card too,
   // with the option it recommends.
-  const further: { ask: unknown; picked: string }[] = []
+  const further: { ask: NonNullable<Item['ask']>; picked: string }[] = []
   const review = await until(async () => {
     const item = (await items(page)).find((i) => i.id === id)
     if (
@@ -400,7 +403,7 @@ test(`home real ${FAMILY}`, async ({ orcaPage: page, electronApp }) => {
       item.ask.id !== askId &&
       item.ask.picked === null
     ) {
-      if (!further.some((f) => (f.ask as { id?: string }).id === item.ask!.id)) {
+      if (!further.some((f) => f.ask.id === item.ask!.id)) {
         await go(page, { kind: 'project', id: name })
         await shot(page, 'further-question')
         const options = page.locator('[data-hp="opt"]')
