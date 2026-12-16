@@ -13,6 +13,7 @@ import { renderWorktreeSidebarDropIndicators } from './drop-indicators'
 import { useWorktreeListScrollToTop } from './use-scroll-to-top'
 import { getActiveDescendantOptionId } from '../navigation/active-descendant-option'
 import { useDraggedSubtreeRanges, useLineageRowProjection } from '../listing/lineage-row-projection'
+import { useLineRowGaps } from '@/passero/sidebar/line-rows'
 import { useFolderWorkspacePathStatusRows } from '../listing/use-folder-path-statuses'
 import { useGroupToggleWithScrollAnchor } from './use-group-toggle'
 import { usePendingSidebarReveal } from '../navigation/use-pending-reveal'
@@ -38,7 +39,10 @@ import { useWorktreeDropCommitContext } from '../drag/use-drop-commit-context'
 import { buildWorktreeVirtualRowContext } from './virtual-row-context'
 import { useRepoHeaderProjectActions } from './use-repo-header-project-actions'
 import { renderWorktreeVirtualRows } from '../rows/virtual-row-dispatch'
-import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
+import {
+  isNewWorktreeCardStyle,
+  selectDrawnWorktreeCardStyle
+} from '@/store/appearance/worktree-card-style'
 import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 
 const EMPTY_HOST_OPTIONS: NonNullable<VirtualizedWorktreeViewportProps['hostOptions']> = []
@@ -84,7 +88,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     projectGrouping: props.projectGrouping
   })
   const cardStyle = useAppStore(selectDrawnWorktreeCardStyle)
-  const newCardStyle = cardStyle !== 'classic'
+  const newCardStyle = isNewWorktreeCardStyle(cardStyle)
   const newCardStyleV2 = cardStyle === 'v2'
   const projectActions = useRepoHeaderProjectActions(props, settings)
 
@@ -105,11 +109,9 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   )
 
   const renderRows = rows
-  const { projection, activeFamilyRoots, firstHeaderIndex } = useLineageRowProjection({
-    ...rowProps,
-    newCardStyle,
-    newCardStyleV2
-  })
+  const lineage = useLineageRowProjection({ ...rowProps, newCardStyle, newCardStyleV2 })
+  const { activeFamilyRoots, firstHeaderIndex } = lineage
+  const projection = useLineRowGaps(lineage.projection, cardStyle === 'line')
 
   const headerDrag = useWorktreeSidebarHeaderDrag({
     rows,

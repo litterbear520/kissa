@@ -1,0 +1,176 @@
+// The Router/Projects sidebar: Router row, More menu, Projects section, foldable 仓库 list and one-line workspace rows.
+export const HOOKS = [
+  {
+    file: 'src/renderer/src/components/sidebar/chrome/SidebarNav.tsx',
+    contains: [
+      "import { RouterNavRow } from '@/passero/sidebar/RouterNavRow'",
+      "import { NavMoreRow } from '@/passero/sidebar/NavMoreRow'",
+      '{projectScoped ? null : <RouterNavRow />}',
+      '<NavMoreRow />'
+    ],
+    absent: ['<AgentDashboardSidebarEntry />'],
+    why: 'The nav starts with the Router row and ends with More. More lists every page entry that is not its own row (its upstream "show … button" setting is off), plus the Agent Dashboard, which therefore no longer gets a row here. The Onboarding checklist keeps its own row while setup is unfinished.',
+    onConflict:
+      "Keep upstream's version, then render <RouterNavRow /> before <NewSessionNavRow /> outside project windows, render <NavMoreRow /> last in the non-project-scoped fragment, and drop the AgentDashboardSidebarEntry row with its import. A new upstream page row with a show setting gets a line in src/renderer/src/passero/sidebar/nav-entries.ts."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/index.tsx',
+    contains: [
+      "import { ProjectsSection } from '@/passero/sidebar/ProjectsSection'",
+      '<ProjectsSection />',
+      'reorderable={botsShown}',
+      "useAppStoreKey('collapsedGroups', (collapsedGroups) =>\n    collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)"
+    ],
+    why: 'The Projects section sits right under the nav. The repository list (仓库) always folds, because Router, Projects and Recent stay above and below it even without Bots.',
+    onConflict:
+      "Keep upstream's version, then render <ProjectsSection /> right after <SidebarNav projectScoped={false} /> in the main window, read projectsCollapsed without the botsShown guard, and pass collapsible with reorderable={botsShown} to the repository SidebarHeader."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/chrome/SidebarHeader.tsx',
+    contains: ["t('dashboard.sidebar.projects', 'Repositories')"],
+    why: 'The repository list is titled 仓库 (Repositories in English), so Projects means only Router Projects. The inline default must match en.json.',
+    onConflict:
+      "Keep upstream's version, then set the inline default of dashboard.sidebar.projects to 'Repositories'."
+  },
+  ...Object.entries({
+    en: 'Repositories',
+    zh: '仓库',
+    'zh-Hant': '倉庫',
+    de: 'Repositorys',
+    es: 'Repositorios',
+    fr: 'Dépôts',
+    ja: 'リポジトリ',
+    ko: '저장소',
+    pt: 'Repositórios',
+    ru: 'Репозитории',
+    tr: 'Depolar'
+  }).map(([locale, title]) => ({
+    file: `src/renderer/src/i18n/locales/${locale}.json`,
+    contains: [`"projects": "${title}"`],
+    why: 'dashboard.sidebar.projects titles the repository list, which is now 仓库, so Projects means only Router Projects.',
+    onConflict:
+      "Keep upstream's version, then set dashboard.sidebar.projects back to this locale's word for Repositories."
+  })),
+  {
+    file: 'src/renderer/src/components/sidebar/worktree-list/rows/SectionHeader.tsx',
+    contains: [": 'font-medium'"],
+    why: 'Repository rows use medium weight, as in the prototype.',
+    onConflict: "Keep upstream's version, then give non-pinned header titles font-medium."
+  },
+  {
+    file: 'src/shared/workspace-cards/workspace-card-facts.ts',
+    contains: ["'v2' | 'line'"],
+    why: "Card templates can read options.style == 'line', Passero's one-line workspace row.",
+    onConflict: "Keep upstream's version, then add 'line' to WorkspaceCardStyle."
+  },
+  {
+    file: 'src/shared/worktree/card-display-settings-types.ts',
+    contains: ['passeroWorktreeCardLine?: boolean'],
+    why: 'One line is the default Card style; this setting turns false once another style is picked.',
+    onConflict: "Keep upstream's version, then add passeroWorktreeCardLine?: boolean back."
+  },
+  {
+    file: 'src/renderer/src/store/appearance/worktree-card-style.ts',
+    contains: [
+      "export type WorktreeCardStyle = 'line' | 'classic' | 'v1' | 'v2'",
+      "if (settings?.passeroWorktreeCardLine !== false) {\n    return 'line'",
+      'export function isNewWorktreeCardStyle(',
+      'return isNewWorktreeCardStyle(selectDrawnWorktreeCardStyle(state))',
+      'return { passeroWorktreeCardLine: true }'
+    ],
+    why: "Adds the One line style ('line'), first in every style picker and the default. It is classic underneath, so it never counts as a new (v1/v2) card.",
+    onConflict:
+      "Keep upstream's version, then add 'line' first to WorktreeCardStyle and WORKTREE_CARD_STYLES, return 'line' from selectSavedWorktreeCardStyle unless passeroWorktreeCardLine is false, make selectDrawsNewWorktreeCards use isNewWorktreeCardStyle (v1 or v2 only), and have worktreeCardStyleSettingsPatch set passeroWorktreeCardLine (true for line, false for the others)."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/workspace-card/controller/use-worktree-card-foundation.ts',
+    contains: [
+      'const newCardStyle = isNewWorktreeCardStyle(drawnCardStyle) && !compactLine',
+      "const lineCard = drawnCardStyle === 'line' && !compactLine",
+      '    lineCard,'
+    ],
+    why: 'A line card is classic underneath and ignores the Compact card setting; card.lineCard tells the template and the surface it is one.',
+    onConflict:
+      "Keep upstream's version, then derive newCardStyle with isNewWorktreeCardStyle, add lineCard, keep compactWorktreeCards off for line cards, and return lineCard."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/workspace-card/template/build-workspace-card-facts.ts',
+    contains: ["style: card.lineCard\n        ? 'line'"],
+    why: "Line cards report options.style 'line' to the template.",
+    onConflict: "Keep upstream's version, then map card.lineCard to 'line' first in options.style."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/workspace-card/template/default-workspace-card.json',
+    contains: [
+      '"line": "options.style == \'line\'"',
+      '"LineIdentity": {',
+      '{ "el": "PasseroWorkspaceGlyph" }',
+      '"hoverDetails": "!vars.hasWindowMarker && (vars.line ||',
+      '"when": "!vars.v2 && !vars.line && (options.show.status || vars.hasWindowMarker)"'
+    ],
+    why: 'The line layout: branch or home mark, name, host tag (or SSH control) at the end, New chat on hover, sessions straight under it. Everything else the card used to show is in the details hover card, which every line row has.',
+    onConflict:
+      "Keep upstream's version, then add vars.line, the LineIdentity def, the vars.line branch inside DetailsHover, vars.line in hoverDetails, hoverBranch and singleLine, no StatusLane for line, and gap none on the root stack for line. New upstream title-row elements go in LineIdentity only if they are small marks; anything else stays in the hover card."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/workspace-card/surface/worktree-card-surface.tsx',
+    contains: [
+      "card.lineCard && 'py-0'",
+      "data-worktree-card-line={card.lineCard ? '' : undefined}"
+    ],
+    why: 'Line rows set their own 28px height; passero-sidebar.css styles them through data-worktree-card-line.',
+    onConflict:
+      "Keep upstream's version, then add card.lineCard && 'py-0' after the padding classes and the data-worktree-card-line attribute on the surface."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/workspace-card/activity/WorktreeCardAgents.tsx',
+    contains: [
+      "import { useLineRows } from '@/passero/sidebar/line-rows'",
+      'const summary = !lineRows && !newCardStyle'
+    ],
+    why: 'Under a line row the sessions are listed directly, never behind an "N agents" summary.',
+    onConflict:
+      "Keep upstream's version, then read useLineRows() in the body and skip the summary when it is true."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/worktree-list/viewport/VirtualizedWorktreeViewport.tsx',
+    contains: [
+      'const newCardStyle = isNewWorktreeCardStyle(cardStyle)',
+      "const projection = useLineRowGaps(lineage.projection, cardStyle === 'line')"
+    ],
+    why: 'Line rows stack with no gap between workspaces, and only v1/v2 count as new cards.',
+    onConflict:
+      "Keep upstream's version, then derive newCardStyle with isNewWorktreeCardStyle and pass the lineage projection through useLineRowGaps."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/worktree-list/viewport/use-virtualizer.ts',
+    contains: [
+      'const headerGapTrim = useLineRowHeaderTrim()',
+      '- headerGapTrim',
+      '? -headerGapTrim'
+    ],
+    why: 'With line rows, the first workspace sits straight under its repository header, without the 6px gap.',
+    onConflict:
+      "Keep upstream's version, then subtract useLineRowHeaderTrim() from header rows' measured and estimated sizes."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/workspace-card/template/use-worktree-card-style-labels.ts',
+    contains: ["line: t('passero.sidebar.cardStyleLine', 'One line')"],
+    why: 'The style pickers name the line style.',
+    onConflict: "Keep upstream's version, then add the line label."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/workspace-card/template/worktree-card-style-telemetry.ts',
+    contains: ["if (style === 'line') {"],
+    why: "Upstream's telemetry schema has no 'line' style, so switching to it is not sent.",
+    onConflict:
+      "Keep upstream's version, then return early for 'line' in trackWorktreeCardStyleChanged."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/workspace-card/template/use-worktree-cards-intro-notice.ts',
+    contains: ["savedStyle === 'line'\n    ) {", "savedStyle === null || savedStyle === 'line' ||"],
+    why: 'Line rows get no card-style upgrade note; without this the v1 branch would preview Minimal over them.',
+    onConflict:
+      "Keep upstream's version, then return early from the notice effect and from the hook when savedStyle is 'line'."
+  }
+]

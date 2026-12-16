@@ -144,13 +144,15 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
       windowMarkerLabel: card.windowMarkerLabel ?? card.windowMarkerOwnerKey ?? null
     },
     options: {
-      style: card.newCardStyleV2
-        ? 'v2'
-        : card.newCardStyle
-          ? 'new'
-          : card.compactCards
-            ? 'compact'
-            : 'classic',
+      style: card.lineCard
+        ? 'line'
+        : card.newCardStyleV2
+          ? 'v2'
+          : card.newCardStyle
+            ? 'new'
+            : card.compactCards
+              ? 'compact'
+              : 'classic',
       show: showOptions(card.cardProps),
       detailsRow: card.newCardStyleV2 ? true : card.settings?.worktreeCardDetailsRow !== false,
       projectBadge: card.settings?.worktreeCardProjectBadge !== false,

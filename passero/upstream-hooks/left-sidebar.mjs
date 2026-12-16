@@ -61,7 +61,7 @@ export const HOOKS = [
       '<NewSessionNavRow />',
       'className="group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground/60'
     ],
-    why: 'The sidebar list starts with New session, then Search as a plain row like Tasks and Automations (no filled pill). Row text strength comes from src/renderer/src/passero/sidebar/passero-sidebar.css.',
+    why: 'New session comes right after the Router row, then Search as a plain row like Tasks and Automations (no filled pill). Row text strength comes from src/renderer/src/passero/sidebar/passero-sidebar.css.',
     onConflict:
       "Keep upstream's version, then render <NewSessionNavRow /> first inside the sidebar-navigation div and drop the background class from the Search button."
   },
