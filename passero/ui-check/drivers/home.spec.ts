@@ -273,23 +273,18 @@ const WORKERS: WorkerSeed[] = [
   }
 ]
 
-/** Each Worker runs in its own git worktree of its repo, as orchestration workers do. */
+/** Each Worker runs in its own workspace of its repo, as orchestration workers do. */
 async function addWorktrees(page: Page, seeded: Seeded): Promise<Record<string, string>> {
-  for (const w of WORKERS) {
-    const repoDir = path.join(work, 'repos', w.repo)
-    const dir = path.join(work, 'wt', `${w.repo}-${w.branch}`)
-    execFileSync('git', ['worktree', 'add', '-q', '-b', w.branch, dir], { cwd: repoDir, stdio: 'ignore' })
-  }
   return page.evaluate(
     async ({ list, repoIdByName }) => {
       const store = window.__store!
       const out: Record<string, string> = {}
-      for (const repoId of new Set(list.map((w) => repoIdByName[w.repo]!))) {
-        await store.getState().fetchWorktrees(repoId, { forceFresh: true })
-      }
       for (const w of list) {
-        const rows = store.getState().worktreesByRepo[repoIdByName[w.repo]!] ?? []
-        const row = rows.find((r) => r.path.endsWith(`${w.repo}-${w.branch}`))
+        const repoId = repoIdByName[w.repo]!
+        await store.getState().createWorktree(repoId, w.branch, undefined, 'skip')
+        await store.getState().fetchWorktrees(repoId, { forceFresh: true })
+        const rows = store.getState().worktreesByRepo[repoId] ?? []
+        const row = rows.find((r) => r.path.endsWith(w.branch) || r.branch?.endsWith(w.branch))
         if (!row) {
           throw new Error(`worktree ${w.branch} missing in ${rows.map((r) => r.path).join(', ')}`)
         }
