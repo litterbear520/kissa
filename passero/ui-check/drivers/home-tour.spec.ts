@@ -1,12 +1,38 @@
 // A walk through the Router and Projects pages by clicking, for the recording that goes with the side-by-side page.
-// Run with ORCA_E2E_RECORD_VIDEO=1; the video lands in the test's output folder.
+// Frames land in TOUR_FRAMES (frame-00001.png…); ffmpeg joins them at 8 fps. Playwright's own video recording
+// keeps the hidden first window from loading on macOS.
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import type { Page } from '@stablyai/playwright-test'
 import { test } from './fixture'
 import { HOME_APP_OPTIONS, seedHome } from './home-fixture'
 
 test.use(HOME_APP_OPTIONS)
 
+const FRAMES = process.env.TOUR_FRAMES ?? path.join(os.tmpdir(), 'home-tour-frames')
 const pause = (page: Page, ms = 1400) => page.waitForTimeout(ms)
+
+/** Shoots the window every 125 ms until stopped. */
+function recordFrames(page: Page): () => Promise<void> {
+  fs.mkdirSync(FRAMES, { recursive: true })
+  let frame = 0
+  let running = true
+  const loop = (async () => {
+    while (running) {
+      const started = Date.now()
+      frame += 1
+      await page
+        .screenshot({ path: path.join(FRAMES, `frame-${String(frame).padStart(5, '0')}.png`) })
+        .catch(() => undefined)
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, 125 - (Date.now() - started))))
+    }
+  })()
+  return async () => {
+    running = false
+    await loop
+  }
+}
 
 async function click(page: Page, text: string, scope = 'body'): Promise<void> {
   const target = page.locator(scope).getByText(text, { exact: true }).first()
@@ -25,6 +51,8 @@ test('home tour', async ({ orcaPage: page, electronApp }) => {
     .getByRole('button', { name: /^(不用了|No thanks)$/ })
     .click({ timeout: 2000 })
     .catch(() => undefined)
+  await page.mouse.move(720, 880)
+  const stop = recordFrames(page)
   await pause(page, 2000)
 
   const panel = '[data-passero-home-panel]'
@@ -57,4 +85,5 @@ test('home tour', async ({ orcaPage: page, electronApp }) => {
 
   await click(page, 'Router')
   await pause(page, 2000)
+  await stop()
 })
