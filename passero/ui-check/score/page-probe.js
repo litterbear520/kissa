@@ -365,5 +365,45 @@
       }
     }
   }
-  globalThis.__audit = { textScan, controls, arm, disarm, snapshot, restore, restoreScroll }
+  /** A text field's commit button: an enabled submit or send button in the same dialog or decision dock. */
+  const SUBMIT =
+    /^(新建 Project|创建|发送|保存|提交|完成|确定|记住|New Project|Create|Send|Save|Submit|Done|OK|Remember)$/
+  function formSubmit(sig) {
+    const el = state.controls.find((c) => c.sig === sig)?.el
+    const box = el?.closest('[role=dialog],[data-hp=dock]')
+    const button = box
+      ? [...box.querySelectorAll('button,[role=button]')].find(
+          (b) =>
+            b !== el &&
+            !b.matches(':disabled') &&
+            b.getAttribute('aria-disabled') !== 'true' &&
+            (b.getAttribute('type') === 'submit' ||
+              b.matches('[data-hp=send]') ||
+              SUBMIT.test(accName(b)))
+        )
+      : null
+    return button ? accName(button) : null
+  }
+  /** Scroll positions of the left sidebar's scrolled lists; `away` first scrolls each to its end. */
+  function sidebarScroll(away) {
+    return scrollers()
+      .filter((e) => e.getBoundingClientRect().right <= 320)
+      .map((e) => {
+        if (away) {
+          e.scrollTop = e.scrollHeight
+        }
+        return { key: pathKey(e), top: Math.round(e.scrollTop) }
+      })
+  }
+  globalThis.__audit = {
+    textScan,
+    controls,
+    arm,
+    disarm,
+    snapshot,
+    restore,
+    restoreScroll,
+    formSubmit,
+    sidebarScroll
+  }
 })()

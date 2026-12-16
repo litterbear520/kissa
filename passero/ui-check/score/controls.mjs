@@ -1,6 +1,6 @@
 // Check 3: controls that do nothing. Judges the raw click observations from the audit driver.
 import { table } from './table.mjs'
-import { DEAD_CONTROLS_MAX } from './thresholds.mjs'
+import { DEAD_CONTROLS_MAX, STATE_DEPENDENT } from './thresholds.mjs'
 
 /**
  * FEATURE-MAP.md, "还没接上的": controls it says have no action. The check must find each one and call it dead;
@@ -84,6 +84,34 @@ export function judge(seen, noisy) {
   return { action: fired.length > 0, fired, dom, keys, ipc, native }
 }
 
+const templateRe = (t) =>
+  new RegExp(
+    `^${t
+      .split(/\{\{[^}]*\}\}/)
+      .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('.+')}$`
+  )
+
+/** The evidence line for a no-action control listed in STATE_DEPENDENT whose same-run gesture did act, else null. */
+function stateEvidence(c) {
+  const rule = STATE_DEPENDENT.find((r) =>
+    r.name ? r.name === c.name : templateRe(r.template).test(c.name)
+  )
+  const e = c.evidence
+  if (!rule || !e || e.gesture !== rule.gesture) {
+    return null
+  }
+  if (e.gesture === 'reveal') {
+    const moved = e.after.filter((a, i) => e.before[i] && a.top !== e.before[i].top)
+    return moved.length
+      ? `sidebar scrolled to its end, then the click moved it: ${moved.map((a, i) => `${e.before[i].top}→${a.top}`).join(', ')}`
+      : null
+  }
+  // The rename gesture's own result: a text field appears.
+  const field = e.seen.dom.find((d) => d.op === '+' && /^(input|textarea)\b/.test(d.node))
+  return field ? `double-click added ${field.node}` : null
+}
+
 export function scoreControls(audit) {
   const out = []
   const live = audit.screens.filter((s) => !s.missing && !s.crashed)
@@ -122,6 +150,8 @@ export function scoreControls(audit) {
     ]
   ]
   const excluded = new Map()
+  const forms = [['screen', 'text field', 'commit button in its dialog or dock']]
+  const states = [['screen', 'control', 'evidence that it acts in another state']]
   const results = []
   let deadCount = 0
   let lostCount = 0
@@ -130,6 +160,7 @@ export function scoreControls(audit) {
       perScreen.push([
         s.name,
         s.crashed ? 'audit run crashed' : 'missing in app',
+        '-',
         '-',
         '-',
         '-',
@@ -152,7 +183,18 @@ export function scoreControls(audit) {
         results.push({ screen: s.name, ...c, verdict: 'lost' })
         continue
       }
+      if (c.kind === 'type' && c.seen.form) {
+        forms.push([s.name, c.name, c.seen.form])
+        results.push({ screen: s.name, ...c, verdict: 'form' })
+        continue
+      }
       const j = judge(both(c.seen, c.again), noisy)
+      const shown = !j.action && stateEvidence(c)
+      if (shown) {
+        states.push([s.name, c.name, shown])
+        results.push({ screen: s.name, ...c, verdict: 'state' })
+        continue
+      }
       results.push({ screen: s.name, ...c, verdict: j.action ? 'action' : 'dead' })
       if (j.action) {
         acted++
@@ -188,6 +230,16 @@ export function scoreControls(audit) {
     )
     out.push(table(lostRows))
   }
+  out.push('')
+  out.push(
+    'Form fields: text fields with an enabled commit button in their dialog or dock (listed, not counted)'
+  )
+  out.push(forms.length > 1 ? table(forms) : '(none)')
+  out.push('')
+  out.push(
+    'State-dependent upstream controls, excluded because this run showed them acting in another state'
+  )
+  out.push(states.length > 1 ? table(states) : '(none)')
   out.push('')
   out.push('Per screen (hidden, disabled, occluded and current-item controls are not clicked)')
   out.push(table(perScreen))

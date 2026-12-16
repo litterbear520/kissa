@@ -2,6 +2,7 @@
 // Usage: node passero/ui-check/score/index.mjs <prototype shots> <app shots> <audit dir> [<prototype text scans>]
 // <audit dir> holds one <screen>.json per screen from drivers/home-audit.spec.ts.
 // Prints the three checks of the Router/Projects redesign and exits 1 when any of them fails.
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { scoreLook } from './look.mjs'
@@ -55,6 +56,22 @@ const protoScan =
           ])
       )
     : null
+
+// The rules were frozen before any app fix: these hashes make a later edit to them visible in every run's output.
+const git = (...args) => {
+  try {
+    return execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim()
+  } catch {
+    return '?'
+  }
+}
+const rulesFile = 'passero/ui-check/score/thresholds.mjs'
+console.log(
+  `Rules: ${rulesFile} blob ${git('hash-object', rulesFile)} (committed ${git('rev-parse', `HEAD:${rulesFile}`)}); ` +
+    `last commit touching passero/ui-check/score/: ${git('log', '-1', '--format=%h %s', '--', 'passero/ui-check/score/')}; ` +
+    `uncommitted edits in score/ or drivers/: ${git('status', '--porcelain', '--', 'passero/ui-check/score', 'passero/ui-check/drivers') || 'none'}`
+)
+console.log(`App: ${git('log', '-1', '--format=%h %s')}`)
 
 const checks = [
   ['1. Looks like the prototype', () => scoreLook(protoDir, appDir)],

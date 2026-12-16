@@ -87,25 +87,25 @@ export function scoreLook(protoDir, appDir) {
       'tile (col,row)',
       'nearest other proto',
       'its whole',
-      'app best match',
+      'app best other',
+      'own margin',
       'verdict'
     ]
   ]
   let failed = 0
-  const set = LOOK.wholeMin != null && LOOK.tileMin != null
   for (const name of protoNames) {
     if (UNPAIRED.has(name)) {
-      rows.push([name, '-', '-', '-', '-', '-', '-', 'unpaired'])
+      rows.push([name, '-', '-', '-', '-', '-', '-', '-', 'unpaired'])
       continue
     }
     if (!appNames.has(name)) {
-      rows.push([name, '-', '-', '-', '-', '-', '-', 'FAIL missing in app'])
+      rows.push([name, '-', '-', '-', '-', '-', '-', '-', 'FAIL missing in app'])
       failed++
       continue
     }
     const app = load(path.join(appDir, `passero-${name}.png`))
     if (!sameSize(app, proto.get(name))) {
-      rows.push([name, '-', '-', '-', '-', '-', '-', 'FAIL size'])
+      rows.push([name, '-', '-', '-', '-', '-', '-', '-', 'FAIL size'])
       failed++
       continue
     }
@@ -115,17 +115,23 @@ export function scoreLook(protoDir, appDir) {
       .get(name)
       .filter((c) => !UNPAIRED.has(c.other))
       .reduce((m, c) => (!m || c.whole > m.whole ? c : m), null)
-    let best = { name, whole: r.whole }
+    // Own-screen guard: the app shot must be at least as close to its own prototype as to any other one.
+    let best = null
     for (const other of protoNames) {
       if (other !== name && !UNPAIRED.has(other) && sameSize(proto.get(other), app)) {
         const s = ssim(proto.get(other), app).whole
-        if (s > best.whole) {
+        if (!best || s > best.whole) {
           best = { name: other, whole: s }
         }
       }
     }
-    const ok = set && r.whole >= LOOK.wholeMin && r.worst.ssim >= LOOK.tileMin
-    if (!ok) {
+    const margin = best ? r.whole - best.whole : Infinity
+    const why = [
+      r.whole < LOOK.wholeMin && 'whole',
+      r.worst.ssim < LOOK.tileMin && 'tile',
+      LOOK.ownScreenGuard && margin < 0 && 'guard'
+    ].filter(Boolean)
+    if (why.length) {
       failed++
     }
     rows.push([
@@ -135,17 +141,22 @@ export function scoreLook(protoDir, appDir) {
       `${r.worst.col},${r.worst.row}`,
       nearest?.other ?? '-',
       f3(nearest?.whole),
-      best.name === name ? 'itself' : `${best.name} ${f3(best.whole)}`,
-      !set ? 'no threshold' : ok ? 'pass' : 'FAIL'
+      best ? `${best.name} ${f3(best.whole)}` : '-',
+      `${margin >= 0 ? '+' : ''}${f3(margin)}`,
+      why.length ? `FAIL ${why.join('+')}` : 'pass'
     ])
   }
   for (const name of [...appNames].filter((n) => !proto.has(n)).sort()) {
-    rows.push([name, '-', '-', '-', '-', '-', '-', 'unpaired (no prototype)'])
+    rows.push([name, '-', '-', '-', '-', '-', '-', '-', 'unpaired (no prototype)'])
   }
   out.push('')
   out.push(
     `Per screen (grayscale, 4x area downscale, 11x11 Gaussian SSIM; tiles 4 cols x 3 rows; ` +
-      `thresholds whole >= ${LOOK.wholeMin ?? 'unset'}, worst tile >= ${LOOK.tileMin ?? 'unset'})`
+      `pass: whole >= ${LOOK.wholeMin}, worst tile >= ${LOOK.tileMin}${
+        LOOK.ownScreenGuard
+          ? ', own margin >= 0 (own whole minus the best other prototype, 25 left out))'
+          : ')'
+      }`
   )
   out.push(table(rows))
   for (const e of sizeErrors) {
@@ -153,10 +164,10 @@ export function scoreLook(protoDir, appDir) {
   }
   const scored = rows.length - 1 - rows.filter((r) => r.at(-1).startsWith('unpaired')).length
   const missing = rows.filter((r) => r.at(-1) === 'FAIL missing in app').length
-  const pass = set && failed === 0 && sizeErrors.length === 0 && scored > 0
-  const why = `${failed} of ${scored} screens fail (${missing} missing in app), ${sizeErrors.length} size errors${
-    set ? '' : '; threshold not set yet'
-  }`
-  out.push(`CHECK 1 looks-like-prototype: ${pass ? 'PASS' : 'FAIL'} (${why})`)
+  const pass = failed === 0 && sizeErrors.length === 0 && scored > 0
+  out.push(
+    `CHECK 1 looks-like-prototype: ${pass ? 'PASS' : 'FAIL'} ` +
+      `(${failed} of ${scored} screens fail (${missing} missing in app), ${sizeErrors.length} size errors)`
+  )
   return { text: out.join('\n'), pass }
 }

@@ -45,6 +45,8 @@ type Audit = {
   snapshot: () => number
   restore: () => void
   restoreScroll: () => void
+  formSubmit: (sig: string) => string | null
+  sidebarScroll: (away: boolean) => { key: string; top: number }[]
 }
 declare global {
   var __audit: Audit
@@ -154,20 +156,53 @@ async function auditScreen(c: ScreenContext, screen: Screen, electronApp: Electr
     await page.waitForTimeout(500)
   }
 
+  // A text field gets "zz" and then Tab, so a field that saves when it loses focus shows that save. The commit button
+  // of its dialog or decision dock, if any, is noted while the text is in.
   const operate = async (sig: string, at: Control) => {
     await page.mouse.move(at.x, at.y)
     await page.waitForTimeout(HOVER_MS)
+    let form: string | null = null
     const seen = await watch(sig, async () => {
       await page.mouse.click(at.x, at.y)
       if (at.kind === 'type') {
         await page.keyboard.type('zz')
+        form = await page.evaluate((s) => globalThis.__audit.formSubmit(s), sig)
+        await page.keyboard.press('Tab')
       }
     })
     if (at.kind === 'type') {
+      await page.mouse.click(at.x, at.y)
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
       await page.keyboard.press('Backspace')
     }
-    return seen
+    return { ...seen, form }
+  }
+  // Same-run evidence that an upstream control acts in another state (thresholds.mjs STATE_DEPENDENT decides).
+  const evidence = async (ctl: Control) => {
+    const gesture = /^显示当前项$/.test(ctl.name)
+      ? 'reveal'
+      : ctl.name.startsWith('编辑窗格标题：')
+        ? 'dblclick'
+        : null
+    if (!gesture || !(await restore())) {
+      return null
+    }
+    const at = (await list()).list.find((x) => x.sig === ctl.sig)
+    if (!at) {
+      return null
+    }
+    if (gesture === 'dblclick') {
+      return { gesture, seen: await watch(ctl.sig, () => page.mouse.dblclick(at.x, at.y)) }
+    }
+    const before = await page.evaluate(() => globalThis.__audit.sidebarScroll(true))
+    await page.waitForTimeout(300)
+    await page.mouse.click(at.x, at.y)
+    await page.waitForTimeout(WATCH_MS)
+    return {
+      gesture,
+      before,
+      after: await page.evaluate(() => globalThis.__audit.sidebarScroll(false))
+    }
   }
 
   // Upstream's theme toast can still be on screen from before the setting landed: answer it before looking.
@@ -237,8 +272,9 @@ async function auditScreen(c: ScreenContext, screen: Screen, electronApp: Electr
       const twin = (await list()).list.find((x) => x.sig === ctl.sig)
       again = twin ? await operate(ctl.sig, twin) : null
     }
-    controls.push({ ...ctl, index: i, seen, again })
-    dirty = again !== null || now.kind === 'type' || changed(seen)
+    const shown = await evidence(ctl)
+    controls.push({ ...ctl, index: i, seen, again, evidence: shown })
+    dirty = again !== null || shown !== null || now.kind === 'type' || changed(seen)
   }
   if (resumeAt == null && (await restore())) {
     idles.push(await watch(null, async () => {}))
