@@ -70,9 +70,7 @@ export type Ask = {
 
 export type TodoStep = { text: string; done: boolean }
 
-export type WorkerMessage =
-  | { kind: 'user'; text: string }
-  | { kind: 'agent'; text: string }
+export type WorkerMessage = { kind: 'user'; text: string } | { kind: 'agent'; text: string }
 
 export type WorkItem = {
   id: string

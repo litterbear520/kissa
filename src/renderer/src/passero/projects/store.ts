@@ -142,12 +142,16 @@ export const homeActions = {
       const here = ownerOfRoute(s.route)
       const owner = here === 'router' || here === item.owner ? here : item.owner
       const route: HomeRoute =
-        owner === 'router' ? { kind: 'router' } : { kind: 'project', id: owner.slice('project:'.length) }
+        owner === 'router'
+          ? { kind: 'router' }
+          : { kind: 'project', id: owner.slice('project:'.length) }
       const tabs = s.tabs[owner] ?? []
       return {
         route,
         items: { ...s.items, [id]: { ...item, unread: false } },
-        tabs: tabs.some((t) => t.id === id) ? s.tabs : { ...s.tabs, [owner]: [...tabs, { kind: 'worker', id }] },
+        tabs: tabs.some((t) => t.id === id)
+          ? s.tabs
+          : { ...s.tabs, [owner]: [...tabs, { kind: 'worker', id }] },
         activeTab: { ...s.activeTab, [owner]: id }
       }
     })
@@ -217,7 +221,10 @@ export const homeActions = {
   setArchived(projectId: string, archived: boolean): void {
     useHomeStore.setState((s) => ({
       projects: s.projects.map((p) => (p.id === projectId ? { ...p, archived } : p)),
-      route: archived && s.route?.kind === 'project' && s.route.id === projectId ? { kind: 'router' } : s.route
+      route:
+        archived && s.route?.kind === 'project' && s.route.id === projectId
+          ? { kind: 'router' }
+          : s.route
     }))
   },
   markUnread(projectId: string): void {

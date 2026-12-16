@@ -92,7 +92,12 @@ export function prototypeItems(now: number): WorkItem[] {
         ['写结论和下一步', true]
       ]),
       file: { name: '评估报告-v1.md', kind: 'md', title: '语音评估报告 v1' },
-      messages: [{ kind: 'agent', text: '报告写好了：识别率 94.1%，首字延迟 P50 820ms、P95 1.4s，打断成功率 88%。' }]
+      messages: [
+        {
+          kind: 'agent',
+          text: '报告写好了：识别率 94.1%，首字延迟 P50 820ms、P95 1.4s，打断成功率 88%。'
+        }
+      ]
     }),
     item(now, 6, {
       id: 'w13',
@@ -148,7 +153,8 @@ export function prototypeItems(now: number): WorkItem[] {
       ]),
       ask: {
         question: '现在发布 1.4.312-passero.1 吗？',
-        context: '上游这版修了 Windows 上终端偶尔卡住的问题。我们的测试全过了，Mac 的 golden 截图还没跑。',
+        context:
+          '上游这版修了 Windows 上终端偶尔卡住的问题。我们的测试全过了，Mac 的 golden 截图还没跑。',
         options: [
           {
             label: '先跑 golden 再发',
@@ -196,8 +202,20 @@ export function prototypeItems(now: number): WorkItem[] {
       summary: '做网格对比页',
       origin: '照 Claude 的 Project 做三种原型。'
     }),
-    item(now, 60 * 5, { id: 'w24', owner: P2, repo: 'super-agent', title: 'ci-passero 规则同步', status: 'done' }),
-    item(now, 60 * 7, { id: 'w25', owner: P2, repo: 'passero', title: '截图页记下发布', status: 'done' }),
+    item(now, 60 * 5, {
+      id: 'w24',
+      owner: P2,
+      repo: 'super-agent',
+      title: 'ci-passero 规则同步',
+      status: 'done'
+    }),
+    item(now, 60 * 7, {
+      id: 'w25',
+      owner: P2,
+      repo: 'passero',
+      title: '截图页记下发布',
+      status: 'done'
+    }),
     item(now, 18, {
       id: 'r1',
       owner: 'router',

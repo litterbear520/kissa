@@ -54,7 +54,11 @@ export function prototypeSeed(now = Date.now()): {
       { source: 'github', name: 'passero 默认分支的 CI', enabled: true },
       { source: 'github', name: 'passero 的 PR 评论', enabled: true }
     ],
-    memory: ['发布前跑 golden 截图', 'Mac 上先切 Electron 原生模块', 'ci-passero 只跑 passero-tests.mjs'],
+    memory: [
+      '发布前跑 golden 截图',
+      'Mac 上先切 Electron 原生模块',
+      'ci-passero 只跑 passero-tests.mjs'
+    ],
     files: [
       { name: '改版截图页.html', kind: 'html' },
       { name: 'upstream.json', kind: 'json' }
