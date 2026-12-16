@@ -12,7 +12,9 @@ const E = '\\033['
 const tui = (name: string, lines: string[]): string => {
   const file = path.join(stubDir, name)
   const body = lines.map((l) => `printf '%b\\n' "${l.replace(/"/g, '\\"')}"`).join('\n')
-  fs.writeFileSync(file, `#!/bin/sh\nclear\n${body}\nsleep 3600\n`, { mode: 0o755 })
+  // Redrawn every second: a pane that attaches after the first print still shows the lines within a second.
+  const draw = `printf '\\033[H\\033[2J'\n${body}`
+  fs.writeFileSync(file, `#!/bin/sh\nwhile true; do\n${draw}\nsleep 1\ndone\n`, { mode: 0o755 })
   return file
 }
 const banner = (who: string) =>
