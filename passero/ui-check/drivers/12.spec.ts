@@ -99,7 +99,7 @@ async function openWebClient(app: ElectronApplication, desktop: Page): Promise<P
   const offer = await desktop.evaluate(async () =>
     window.api.mobile.getRuntimePairingUrl({ address: '127.0.0.1', rotate: true })
   )
-  if (!offer.webClientUrl) {
+  if (!offer.available || !offer.webClientUrl) {
     throw new Error(`no web client URL: ${JSON.stringify({ ...offer, pairingUrl: undefined })}`)
   }
   const pagePromise = app.waitForEvent('window')
@@ -184,6 +184,9 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
   await web.waitForTimeout(1500)
   const webFresh = await worktreeIdByPath(web, 'fresh-web')
   const webFresh2 = await worktreeIdByPath(web, 'fresh-web-2')
+  if (!webFresh) {
+    throw new Error('the web client lists no fresh-web workspace')
+  }
   notes.push(`web ids: fresh-web=${webFresh} fresh-web-2=${webFresh2} main=${mainId}`)
   web.on('console', (msg) => {
     const text = msg.text()
@@ -194,7 +197,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
   const probe = async (label: string): Promise<void> => {
     const deskId = await worktreeIdByPath(desktop, 'fresh-web')
     notes.push(
-      `  probe ${label}: web ${await tabs(web, webFresh!)}; desktop ${deskId ? await tabs(desktop, deskId) : 'none'}`
+      `  probe ${label}: web ${await tabs(web, webFresh)}; desktop ${deskId ? await tabs(desktop, deskId) : 'none'}`
     )
   }
 
@@ -206,7 +209,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     await web.waitForTimeout(6000)
     const active = await web.evaluate(() => window.__store!.getState().activeWorktreeId)
     const hostTabs = await tabs(desktop, (await worktreeIdByPath(desktop, 'fresh-web'))!)
-    return `active=${active === webFresh ? 'fresh-web' : active} web ${await tabs(web, webFresh!)}; desktop ${hostTabs}`
+    return `active=${active === webFresh ? 'fresh-web' : active} web ${await tabs(web, webFresh)}; desktop ${hostTabs}`
   })
   if (BASE_RUN) {
     await shot(web, 'base-web-empty-workspace')
@@ -287,7 +290,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     }
     await web.waitForTimeout(1500)
     const active = await web.evaluate(() => window.__store!.getState().activeWorktreeId)
-    return `active=${active === webFresh ? 'fresh-web' : active} ${await tabs(web, webFresh!)}`
+    return `active=${active === webFresh ? 'fresh-web' : active} ${await tabs(web, webFresh)}`
   }
   await check(web, 'web: + menu items', async () => {
     await plus().click()
@@ -327,7 +330,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     await web.getByRole('menuitem', { name: /打开终端/ }).click()
     await web.waitForTimeout(3000)
     await shot(web, 'web-after-open-terminal')
-    return tabs(web, webFresh!)
+    return tabs(web, webFresh)
   })
 
   await check(web, 'web: close every tab (terminal)', async () => {
@@ -342,7 +345,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     }
     await web.getByRole('menuitem', { name: /打开浏览器/ }).click()
     await web.waitForTimeout(2500)
-    return `clicked; ${await tabs(web, webFresh!)}`
+    return `clicked; ${await tabs(web, webFresh)}`
   })
   await check(web, 'web: close every tab (browser)', closeAll)
 
@@ -357,7 +360,7 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
       .first()
       .click({ force: true })
     await web.waitForTimeout(5000)
-    return tabs(web, webFresh!)
+    return tabs(web, webFresh)
   })
 
   await check(web, 'web: tab bar + menu', async () => {

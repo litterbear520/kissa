@@ -145,7 +145,7 @@ const panelTerminals = (page: Page): Promise<string> =>
     const panes = (n: TerminalPaneLayoutNode | null | undefined): number =>
       !n ? 0 : n.type === 'leaf' ? 1 : panes(n.first) + panes(n.second)
     const root = active ? s.terminalLayoutsByTabId[active.entityId]?.root : null
-    return `tabs=${tabs.length} [${tabs.map((t) => t.title).join(', ')}] activePanes=${panes(root)}`
+    return `tabs=${tabs.length} [${tabs.map((t) => t.label).join(', ')}] activePanes=${panes(root)}`
   })
 
 // The typed loop shows in the shot, so its files live in one fixed folder rather than in SHOT_DIR.

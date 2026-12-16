@@ -144,7 +144,7 @@ test('ui shots 14', async ({ orcaPage: page, electronApp }) => {
     })
   }, stub.wrapperPath)
 
-  const bots = []
+  const bots: { id: string; home: string }[] = []
   for (const name of ['Atlas', 'Birch', 'Cedar']) {
     bots.push(await createBot(page, name))
   }

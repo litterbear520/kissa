@@ -236,7 +236,7 @@ export async function openWebClient(app: ElectronApplication, desktop: Page): Pr
   const offer = await desktop.evaluate(async () =>
     window.api.mobile.getRuntimePairingUrl({ address: '127.0.0.1', rotate: true })
   )
-  if (!offer.webClientUrl) {
+  if (!offer.available || !offer.webClientUrl) {
     throw new Error('no web client URL')
   }
   const pagePromise = app.waitForEvent('window')
