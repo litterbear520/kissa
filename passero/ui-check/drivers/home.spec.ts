@@ -285,13 +285,13 @@ async function addWorktrees(page: Page, seeded: Seeded): Promise<Record<string, 
       const store = window.__store!
       const out: Record<string, string> = {}
       for (const repoId of new Set(list.map((w) => repoIdByName[w.repo]!))) {
-        await store.getState().fetchWorktrees(repoId)
+        await store.getState().fetchWorktrees(repoId, { forceFresh: true })
       }
       for (const w of list) {
         const rows = store.getState().worktreesByRepo[repoIdByName[w.repo]!] ?? []
         const row = rows.find((r) => r.path.endsWith(`${w.repo}-${w.branch}`))
         if (!row) {
-          throw new Error(`worktree ${w.branch} missing`)
+          throw new Error(`worktree ${w.branch} missing in ${rows.map((r) => r.path).join(', ')}`)
         }
         out[w.id] = row.id
       }
