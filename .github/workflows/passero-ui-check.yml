@@ -1,0 +1,414 @@
+name: Passero UI check
+
+run-name: Passero UI check ${{ inputs.ref }} against ${{ inputs.baseline || 'the latest release' }}
+
+# Shoots every UI state in passero/ui-check/drivers on the baseline and on ref in the same job, compares them,
+# runs the golden E2E journeys on ref, and puts the result on ref as the passero-ui-check commit status.
+# Changed shots are for a person to judge; only a driver or golden that fails makes the run fail.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit or branch to check
+        required: false
+        default: main
+      baseline:
+        description: Commit or tag to compare against; empty takes the latest v*-passero.* release
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: passero-ui-check-${{ inputs.ref }}
+  cancel-in-progress: false
+
+env:
+  ORCA_BACKGROUND_LAUNCH: '1'
+  UI_CHECK_APT: build-essential fonts-noto-cjk openssh-client python3 ripgrep xvfb zsh openbox x11-utils xdotool
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      statuses: write
+    outputs:
+      ref: ${{ steps.resolve.outputs.ref }}
+      baseline: ${{ steps.resolve.outputs.baseline }}
+      baseline-tag: ${{ steps.resolve.outputs.baseline-tag }}
+      tz: ${{ steps.resolve.outputs.tz }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Resolve ref and baseline
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref }}
+          BASELINE: ${{ inputs.baseline }}
+        run: |
+          commit() { git rev-parse --verify -q "origin/$1^{commit}" || git rev-parse --verify "$1^{commit}"; }
+          if [ -z "$BASELINE" ]; then
+            BASELINE=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+            case "$BASELINE" in v*-passero.*) ;; *) echo "::error::latest release $BASELINE is not a v*-passero.* tag"; exit 1 ;; esac
+          fi
+          ref=$(commit "$REF")
+          baseline=$(commit "$BASELINE")
+          tag=$(git tag --points-at "$baseline" --list 'v*-passero.*' | sort -V | tail -1)
+          # Pick the zone where it is 14:00 now: the greeting follows the hour, and every job of this run keeps it.
+          offset=$(( 14 - 10#$(date -u +%H) ))
+          if [ "$offset" -ge 0 ]; then tz="Etc/GMT-$offset"; else tz="Etc/GMT+$(( -offset ))"; fi
+          { echo "ref=$ref"; echo "baseline=$baseline"; echo "baseline-tag=$tag"; echo "tz=$tz"; } >> "$GITHUB_OUTPUT"
+          echo "ref $REF = $ref, baseline ${tag:-$BASELINE} = $baseline, TZ $tz"
+
+      - name: Mark ref as pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.resolve.outputs.ref }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=pending -f context=passero-ui-check \
+            -f description='Shooting and comparing UI states' -f target_url="$RUN_URL"
+
+  # Baseline and ref shots of one shard come from the same runner, so fonts and drivers match.
+  shots:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        # Balanced on one pass's measured seconds (run 49724408280), so the worst case of every test shot twice
+        # per version still ends near 25 minutes; 17, 17-more and 21 go out test by test (shoot.sh's file~word).
+        include:
+          - { shard: a, keys: '10' }
+          - { shard: b, keys: '17/17-more~item6' }
+          - { shard: c, keys: '21/21~item1' }
+          - { shard: d, keys: '16' }
+          - { shard: e, keys: '14' }
+          - { shard: f, keys: '17/17~item1' }
+          - { shard: g, keys: '12' }
+          - { shard: h, keys: '04 17/17~item3' }
+          - { shard: i, keys: '17/17~items 05' }
+          - { shard: j, keys: '03 01' }
+          - { shard: k, keys: '07 21/21~item2' }
+          - { shard: l, keys: '20 08' }
+          - { shard: m, keys: '06 11' }
+          - { shard: n, keys: '13 merge-01-04 21/21~item3' }
+          - { shard: o, keys: '09 02' }
+          - { shard: p, keys: '17/17-more~item5 17/17-more~item5b' }
+    env:
+      TZ: ${{ needs.plan.outputs.tz }}
+      KEYS: ${{ matrix.keys }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      # Both passes use ref's drivers; a ref from before passero/ui-check existed uses this workflow's commit's.
+      - name: Keep ref's drivers for both passes
+        env:
+          REF: ${{ needs.plan.outputs.ref }}
+        run: &keep |
+          git fetch -q --depth=1 origin "$REF"
+          if git cat-file -e FETCH_HEAD:passero/ui-check/shoot.sh 2>/dev/null; then
+            git checkout FETCH_HEAD -- passero/ui-check
+          fi
+          mkdir -p "$RUNNER_TEMP/ui-check"
+          cp -R passero/ui-check "$RUNNER_TEMP/ui-check/"
+          cp .github/scripts/e2e-with-window-manager.sh "$RUNNER_TEMP/ui-check/"
+
+      - name: Install headless UI tools
+        run: |
+          read -r -a packages <<< "$UI_CHECK_APT"
+          bash .github/scripts/install-ubuntu-apt-packages.sh "${packages[@]}"
+
+      - name: Check out the baseline
+        env:
+          SHA: ${{ needs.plan.outputs.baseline }}
+        run: &switch |
+          git checkout --force --detach "$SHA"
+          git clean -ffdxq -e node_modules -e '**/node_modules'
+          rm -rf passero/ui-check
+          cp -R "$RUNNER_TEMP/ui-check/ui-check" passero/ui-check
+
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+          persist-native-cache: 'false'
+
+      - name: Build the baseline app
+        run: bash passero/ui-check/build-app.sh
+
+      - name: Shoot the baseline
+        run: &shoot |
+          read -r -a keys <<< "$KEYS"
+          xvfb-run --auto-servernum bash "$RUNNER_TEMP/ui-check/e2e-with-window-manager.sh" \
+            bash passero/ui-check/shoot.sh "$RUNNER_TEMP/shots/$PASS" "${keys[@]}"
+        env:
+          PASS: baseline
+
+      - name: Check out ref
+        env:
+          SHA: ${{ needs.plan.outputs.ref }}
+        run: *switch
+
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+          persist-native-cache: 'false'
+
+      - name: Build the ref app
+        run: bash passero/ui-check/build-app.sh
+
+      - name: Shoot ref
+        run: *shoot
+        env:
+          PASS: ref
+
+      # A shot that differs between the versions is shot again on both, on this runner, to tell a real change
+      # from one that varies run to run.
+      - name: Pick the tests to shoot again
+        id: again
+        run: |
+          units=$(node passero/ui-check/compare.mjs --pick-reruns \
+            --baseline "$RUNNER_TEMP/shots/baseline" --ref "$RUNNER_TEMP/shots/ref" | tr '\n' ' ')
+          echo "units=$units" >> "$GITHUB_OUTPUT"
+          echo "To shoot again: ${units:-none}"
+
+      - name: Shoot ref again
+        if: steps.again.outputs.units != ''
+        run: *shoot
+        env:
+          PASS: ref-again
+          KEYS: ${{ steps.again.outputs.units }}
+
+      - name: Check out the baseline again
+        if: steps.again.outputs.units != ''
+        env:
+          SHA: ${{ needs.plan.outputs.baseline }}
+        run: *switch
+
+      - uses: ./.github/actions/install-node-dependencies
+        if: steps.again.outputs.units != ''
+        with:
+          native-runtime: node
+          persist-native-cache: 'false'
+
+      - name: Build the baseline app again
+        if: steps.again.outputs.units != ''
+        run: bash passero/ui-check/build-app.sh
+
+      - name: Shoot the baseline again
+        if: steps.again.outputs.units != ''
+        run: *shoot
+        env:
+          PASS: baseline-again
+          KEYS: ${{ steps.again.outputs.units }}
+
+      - name: Upload shots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-check-shots-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shots/
+          retention-days: 14
+          if-no-files-found: warn
+
+  goldens:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Keep ref's build script
+        env:
+          REF: ${{ needs.plan.outputs.ref }}
+        run: *keep
+
+      - name: Check out ref
+        env:
+          SHA: ${{ needs.plan.outputs.ref }}
+        run: *switch
+
+      - name: Install headless UI tools
+        run: |
+          read -r -a packages <<< "$UI_CHECK_APT"
+          bash .github/scripts/install-ubuntu-apt-packages.sh "${packages[@]}"
+
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+          persist-native-cache: 'false'
+
+      - name: Build the app
+        run: bash passero/ui-check/build-app.sh
+
+      # Upstream's e2e.yml stays off in this repository; these are its Linux steps for the golden journeys.
+      - name: Run the golden journeys
+        id: goldens
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: e2e-results/goldens.json
+        run: |
+          xvfb-run --auto-servernum bash "$RUNNER_TEMP/ui-check/e2e-with-window-manager.sh" env SKIP_BUILD=1 \
+            ORCA_E2E_FORWARD_APP_LOGS=1 ORCA_E2E_WEB_CLIENT=1 npx playwright test tests/e2e/golden-journeys/ \
+            --config tests/playwright.config.ts --project=electron-headless --workers=1 --reporter=list,json
+
+      # tests/playwright.config.ts keeps retries at 0 for the first failure's trace; only the failed goldens run
+      # once more here, and the first results and traces stay in the artifact.
+      - name: Run failed goldens again
+        if: steps.goldens.outcome == 'failure'
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: e2e-results/goldens-rerun.json
+        run: |
+          mapfile -t failed < <(jq -r '.. | objects | select(has("specs")) | .specs[]
+            | select(any(.tests[]; .results[-1].status != "passed" and .results[-1].status != "skipped"))
+            | "tests/e2e/\(.file):\(.line)"' e2e-results/goldens.json | sort -u)
+          if [ "${#failed[@]}" -eq 0 ]; then
+            echo "::error::The golden run failed without a failed test in its results"
+            exit 1
+          fi
+          xvfb-run --auto-servernum bash "$RUNNER_TEMP/ui-check/e2e-with-window-manager.sh" env SKIP_BUILD=1 \
+            ORCA_E2E_FORWARD_APP_LOGS=1 ORCA_E2E_WEB_CLIENT=1 npx playwright test "${failed[@]}" \
+            --config tests/playwright.config.ts --project=electron-headless --workers=1 --reporter=list,json \
+            --output test-results-rerun
+
+      - name: Upload golden results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-check-goldens
+          path: |
+            e2e-results/
+            test-results/
+            test-results-rerun/
+          retention-days: 14
+          if-no-files-found: warn
+
+  report:
+    needs: [plan, shots, goldens]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Use ref's compare script and state names
+        env:
+          REF: ${{ needs.plan.outputs.ref }}
+        run: *keep
+
+      - uses: ./.github/actions/install-node-dependencies
+
+      - name: Download shots
+        uses: actions/download-artifact@v8
+        with:
+          pattern: ui-check-shots-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/shots
+
+      - name: Download golden results
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: ui-check-goldens
+          path: ${{ runner.temp }}/goldens
+
+      - name: Compare
+        env:
+          REF_SHA: ${{ needs.plan.outputs.ref }}
+          BASELINE_SHA: ${{ needs.plan.outputs.baseline }}
+          BASELINE_TAG: ${{ needs.plan.outputs.baseline-tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node passero/ui-check/compare.mjs --baseline "$RUNNER_TEMP/shots/baseline" --ref "$RUNNER_TEMP/shots/ref" \
+            --baseline-again "$RUNNER_TEMP/shots/baseline-again" --ref-again "$RUNNER_TEMP/shots/ref-again" \
+            --out "$RUNNER_TEMP/result" --goldens "$RUNNER_TEMP/goldens/e2e-results/goldens.json" \
+            --goldens-rerun "$RUNNER_TEMP/goldens/e2e-results/goldens-rerun.json" \
+            --ref-sha "$REF_SHA" --baseline-sha "$BASELINE_SHA" --baseline-tag "$BASELINE_TAG" --run "$RUN_URL"
+
+      - name: Upload summary
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-check-summary
+          path: ${{ runner.temp }}/result/summary/
+          retention-days: 30
+
+      - name: Upload sheets
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-check-sheets
+          path: ${{ runner.temp }}/result/sheets/
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Upload report
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-check-report
+          path: ${{ runner.temp }}/result/report/
+          retention-days: 30
+
+      - name: Set the commit status and summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.plan.outputs.ref }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHOTS: ${{ needs.shots.result }}
+          GOLDENS: ${{ needs.goldens.result }}
+        run: |
+          summary="$RUNNER_TEMP/result/summary/summary.json"
+          description=$(jq -r .description "$summary")
+          failures=$(jq -r '.failures | join(", ")' "$summary")
+          # A job that died before writing results (timeout, runner loss) also fails the check.
+          [ "$SHOTS" = success ] || failures="${failures:+$failures, }shots job $SHOTS"
+          [ "$GOLDENS" = success ] || [ -n "$(jq -r '.goldens.failed[0].title // empty' "$summary")" ] ||
+            failures="${failures:+$failures, }goldens job $GOLDENS"
+          state=success
+          if [ -n "$failures" ]; then
+            state=failure
+            description="Failed: $failures"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state="$state" -f context=passero-ui-check \
+            -f description="${description:0:140}" -f target_url="$RUN_URL"
+          {
+            echo "## Passero UI check: $description"
+            echo
+            echo "ref \`$SHA\`, baseline \`$(jq -r .baseline "$summary")\` $(jq -r .baselineTag "$summary")"
+            echo
+            jq -r '"same \(.screenshots.counts.same), changed \(.screenshots.counts.changed), new \(.screenshots.counts.new), gone \(.screenshots.counts.gone), unstable \(.screenshots.counts.unstable); goldens passed \(.goldens.passed), failed \(.goldens.failed | length), flaky \(.goldens.flaky | length), skipped \(.goldens.skipped)"' "$summary"
+            echo
+            jq -r '.drivers[] | "- driver \(.key): \(.state)\(if .note then " (\(.note))" else "" end)"' "$summary"
+            jq -r '.screenshots.changed[] | "- changed \(.key) \(.name) \(.ratio) in \(.sheet): \(.state // "")"' "$summary"
+            jq -r '.screenshots.unstable[] | "- unstable \(.key) \(.name) in \(.sheet // "no sheet"): \(.state // "")"' "$summary"
+            jq -r '.goldens.flaky[] | "- flaky golden \(.title) (\(.file)): failed once, passed when run again"' "$summary"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$state" = success ]
+
+      - name: Mark ref as failed when the report could not finish
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.plan.outputs.ref }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/status" \
+            --jq '.statuses[] | select(.context == "passero-ui-check") | .state' | head -1)
+          [ "$state" = pending ] || exit 0
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=failure -f context=passero-ui-check \
+            -f description='UI check could not finish; see the run' -f target_url="$RUN_URL"
