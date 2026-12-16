@@ -1,0 +1,42 @@
+.passero-pglyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+}
+.passero-pglyph[data-size='lg'] {
+  border-radius: 7px;
+}
+.passero-pglyph[data-size='xl'] {
+  border-radius: 9px;
+}
+.passero-rglyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-foreground);
+  background: linear-gradient(
+    140deg,
+    var(--primary),
+    color-mix(in srgb, var(--primary) 66%, black)
+  );
+}
+.passero-si {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+}
+.passero-si[data-status='decide'] {
+  color: var(--passero-session-waiting);
+}
+.passero-si[data-status='review'] {
+  color: var(--agent-working-text);
+}
+.passero-si[data-status='done'] {
+  color: var(--passero-session-done);
+}
