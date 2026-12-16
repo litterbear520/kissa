@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { AnswerState } from './home-feedback'
 import {
   ITEM_GROUPS,
   projectKey,
@@ -53,6 +54,11 @@ type HomeState = {
   homePath: string | null
   dialog: HomeDialog | null
   closedDocks: string[]
+  /** Typed answers and their send state, by `askKey`, so each question keeps its own. */
+  drafts: Record<string, string>
+  answerStates: Record<string, AnswerState>
+  /** Why the last write of a Project field failed, by `saveKey`; the backend sets and clears it. */
+  saveErrors: Record<string, string>
 }
 
 export const useHomeStore = create<HomeState>()(() => ({
@@ -70,7 +76,10 @@ export const useHomeStore = create<HomeState>()(() => ({
   showArchived: false,
   homePath: null,
   dialog: null,
-  closedDocks: ['router']
+  closedDocks: ['router'],
+  drafts: {},
+  answerStates: {},
+  saveErrors: {}
 }))
 
 export function ownerOfRoute(route: HomeRoute | null): OwnerKey | null {
@@ -280,5 +289,8 @@ export const homeActions = {
     useHomeStore.setState((s) => ({
       projects: s.projects.map((p) => (p.id === projectId ? { ...p, ...patch } : p))
     }))
+  },
+  updateRouter(patch: Partial<RouterConfig>): void {
+    useHomeStore.setState((s) => (s.router ? { router: { ...s.router, ...patch } } : {}))
   }
 }

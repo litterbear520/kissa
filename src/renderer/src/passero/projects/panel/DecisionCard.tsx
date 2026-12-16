@@ -1,9 +1,9 @@
 import type React from 'react'
-import { useState } from 'react'
-import { Check, ChevronRight, MessageSquare, Mic } from 'lucide-react'
+import { CircleAlert, Check, ChevronRight, LoaderCircle, MessageSquare, Mic } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { ItemStatusIcon } from '../glyphs'
 import type { AskOption, WorkItem } from '../model'
+import { askKey, feedbackActions } from '../home-feedback'
 import { homeActions, ownerOfRoute, useHomeStore } from '../store'
 import { openWorkerTab } from '../navigation'
 import { AgentMark, useOwnerLabel } from './panel-parts'
@@ -20,6 +20,8 @@ export function DecisionCard({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const ask = item.ask
+  const key = askKey(item)
+  const sendState = useHomeStore((s) => s.answerStates[key])
   if (!ask) {
     return null
   }
@@ -64,7 +66,15 @@ export function DecisionCard({
             <div data-hp="d">{detail}</div>
           </div>
           <span data-hp="ok">
-            <Check size={15} />
+            {sendState === 'sending' ? (
+              <LoaderCircle
+                size={15}
+                className="animate-spin"
+                aria-label={t('passero.homePanel.card.sending', 'Sending')}
+              />
+            ) : (
+              <Check size={15} />
+            )}
           </span>
         </div>
       </div>
@@ -84,7 +94,13 @@ export function DecisionCard({
           onPick={() => homeActions.pick(item.id, i)}
         />
       ))}
-      <OwnAnswerRow itemId={item.id} letter={LETTERS[ask.options.length]} />
+      <OwnAnswerRow itemId={item.id} draftKey={key} letter={LETTERS[ask.options.length]} />
+      {sendState === 'failed' ? (
+        <div data-hp="unsent" role="alert">
+          <CircleAlert size={13} />
+          {t('passero.homePanel.card.notSent', 'Not sent')}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -143,14 +159,23 @@ function OptionRow({
   )
 }
 
-function OwnAnswerRow({ itemId, letter }: { itemId: string; letter: string }): React.JSX.Element {
+function OwnAnswerRow({
+  itemId,
+  draftKey,
+  letter
+}: {
+  itemId: string
+  draftKey: string
+  letter: string
+}): React.JSX.Element {
   const t = useTranslate()
-  const [draft, setDraft] = useState('')
+  const draft = useHomeStore((s) => s.drafts[draftKey] ?? '')
+  const setDraft = (text: string): void => feedbackActions.setDraft(draftKey, text)
+  // The draft stays until the backend confirms the answer, so a failed send keeps the words.
   const submit = (): void => {
     const text = draft.trim()
     if (text) {
       homeActions.pick(itemId, 'own', text)
-      setDraft('')
     }
   }
   return (

@@ -4,6 +4,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { ItemStatusIcon } from '../glyphs'
 import { openAsk, type OwnerKey } from '../model'
+import { askKey } from '../home-feedback'
 import { useHomeStore } from '../store'
 import { DecisionCard } from './DecisionCard'
 import { panelActions } from './panel-actions'
@@ -82,7 +83,7 @@ export function DecisionDock({
           <ChevronDown size={13} />
         </button>
       </div>
-      <DecisionCard item={asks[at]} compact />
+      <DecisionCard key={askKey(asks[at])} item={asks[at]} compact />
     </div>
   )
 }

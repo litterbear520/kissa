@@ -687,6 +687,14 @@
 [data-hp~='own'] input::placeholder {
   color: var(--hp-tx3);
 }
+[data-hp~='card'] [data-hp~='unsent'] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px 0;
+  font-size: 12px;
+  color: var(--destructive);
+}
 [data-hp~='card'][data-done='true'] {
   padding: 0;
   overflow: hidden;

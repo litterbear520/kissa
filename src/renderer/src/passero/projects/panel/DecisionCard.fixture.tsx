@@ -1,5 +1,6 @@
 import { defineFixture, type ComponentFixture } from '@/component-fixtures/component-fixture'
 import type { Ask } from '../model'
+import { askKey, type AnswerState } from '../home-feedback'
 import { useHomeStore, type HomeRoute } from '../store'
 import { DecisionCard } from './DecisionCard'
 import { chinese, seed } from './prototype-fixture-state'
@@ -8,7 +9,8 @@ function card(
   id: string,
   route: HomeRoute,
   ask: Partial<Ask> = {},
-  status?: 'done'
+  status?: 'done',
+  send?: { state: AnswerState; draft?: string }
 ): ComponentFixture {
   return defineFixture({
     width: 620,
@@ -21,6 +23,13 @@ function card(
           [id]: { ...item, status: status ?? item.status, ask: item.ask && { ...item.ask, ...ask } }
         }
       })
+      if (send) {
+        const key = askKey(useHomeStore.getState().items[id])
+        useHomeStore.setState({
+          answerStates: { [key]: send.state },
+          drafts: send.draft ? { [key]: send.draft } : {}
+        })
+      }
     },
     interact: chinese,
     render: () => <CardOf id={id} />
@@ -47,3 +56,14 @@ export const ownAnswer = card(
 )
 export const skipped = card('w11', { kind: 'project', id: 'p1' }, { picked: 'own' })
 export const resolvedUnpicked = card('w11', { kind: 'project', id: 'p1' }, {}, 'done')
+export const sending = card(
+  'w11',
+  { kind: 'project', id: 'p1' },
+  { picked: 'own', ownAnswer: '先跑公开集，内部录音下周再说' },
+  undefined,
+  { state: 'sending' }
+)
+export const notSent = card('w11', { kind: 'project', id: 'p1' }, {}, undefined, {
+  state: 'failed',
+  draft: '先跑公开集，内部录音下周再说'
+})
