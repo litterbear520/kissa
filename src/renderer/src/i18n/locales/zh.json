@@ -35696,6 +35696,81 @@
       "whereToWork": "在哪里干活",
       "who": "谁",
       "workerDefault": "Worker 默认"
+    },
+    "homePanel": {
+      "addView": "添加视图",
+      "automations": "自动化",
+      "canAdd": "可以添加",
+      "card": {
+        "nothingPicked": "没有选",
+        "ownAnswer": "你自己写的",
+        "ownPlaceholder": "用你自己的话回答或提问",
+        "recommended": "推荐",
+        "resolvedUnpicked": "已解决，没有选",
+        "skip": "跳过",
+        "skipped": "跳过了，Worker 自己定",
+        "voice": "语音"
+      },
+      "clearSelection": "取消选择",
+      "connect": "连接",
+      "connected": "已连接",
+      "customView": "自定义视图",
+      "dock": {
+        "count": "等你决定 {{count}} 件",
+        "fold": "收起",
+        "next": "下一件",
+        "previous": "上一件"
+      },
+      "emptyItems": "交代一件活，Worker 会列在这里",
+      "files": "文件",
+      "filter": "筛选",
+      "forwardKind": "从 Router 转一类消息",
+      "fromRouter": "从 Router 转过来",
+      "goal": "初始目标",
+      "groups": {
+        "decide": "等你决定",
+        "done": "已解决",
+        "review": "等你验收",
+        "run": "在做"
+      },
+      "instructions": "说明",
+      "instructionsFile": "说明 · {{file}}",
+      "lastRun": "{{name}} · 上次",
+      "mainChat": "主对话",
+      "mcpServers": "MCP 服务器",
+      "memory": "记忆",
+      "memoryCount": "MEMORY.md · {{count}} 个文件",
+      "memoryFile": "记忆 · {{file}}",
+      "more": "更多",
+      "moveTo": "挪到 Project…",
+      "openInWorkspace": "在工作区打开",
+      "reopen": "重新打开",
+      "reportTitle": "开发日报 · {{date}}",
+      "resolve": "解决",
+      "role": "Role",
+      "runningLine": "{{title}}：{{summary}}",
+      "searchChats": "搜索聊天和 Worker",
+      "searchWorkers": "搜索 Worker",
+      "selected": "已选择 {{count}} 项",
+      "tabs": {
+        "chats": "聊天",
+        "connectors": "连接器",
+        "files": "文件",
+        "items": "事项",
+        "report": "开发日报",
+        "week": "周报"
+      },
+      "time": {
+        "days": "{{count}}天",
+        "hours": "{{count}}小时",
+        "minutes": "{{count}}分钟",
+        "now": "现在",
+        "yesterday": "昨天"
+      },
+      "upload": "上传文件",
+      "waiting": "等你",
+      "weekTitle": "周报 · {{name}}",
+      "workerCount": "{{count}} 个 Worker"
     }
   }
 }

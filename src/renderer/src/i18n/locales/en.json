@@ -35707,6 +35707,81 @@
       "whereToWork": "Where to work",
       "who": "Who",
       "workerDefault": "Worker default"
+    },
+    "homePanel": {
+      "addView": "Add view",
+      "automations": "Automations",
+      "canAdd": "Available",
+      "card": {
+        "nothingPicked": "Nothing picked",
+        "ownAnswer": "Your own words",
+        "ownPlaceholder": "Answer or ask in your own words",
+        "recommended": "Recommended",
+        "resolvedUnpicked": "Resolved, nothing picked",
+        "skip": "Skip",
+        "skipped": "Skipped, the Worker decides",
+        "voice": "Voice"
+      },
+      "clearSelection": "Clear selection",
+      "connect": "Connect",
+      "connected": "Connected",
+      "customView": "Custom view",
+      "dock": {
+        "count": "{{count}} waiting on you",
+        "fold": "Fold",
+        "next": "Next",
+        "previous": "Previous"
+      },
+      "emptyItems": "Hand over a task and its Worker shows up here",
+      "files": "Files",
+      "filter": "Filter",
+      "forwardKind": "Forward a kind of message from the Router",
+      "fromRouter": "Forwarded from the Router",
+      "goal": "Goal",
+      "groups": {
+        "decide": "Needs you",
+        "done": "Resolved",
+        "review": "To review",
+        "run": "Working"
+      },
+      "instructions": "Instructions",
+      "instructionsFile": "Instructions · {{file}}",
+      "lastRun": "{{name}} · last run",
+      "mainChat": "Main chat",
+      "mcpServers": "MCP servers",
+      "memory": "Memory",
+      "memoryCount": "MEMORY.md · {{count}} files",
+      "memoryFile": "Memory · {{file}}",
+      "more": "More",
+      "moveTo": "Move to Project…",
+      "openInWorkspace": "Open in workspace",
+      "reopen": "Reopen",
+      "reportTitle": "Daily report · {{date}}",
+      "resolve": "Resolve",
+      "role": "Role",
+      "runningLine": "{{title}}: {{summary}}",
+      "searchChats": "Search chats and Workers",
+      "searchWorkers": "Search Workers",
+      "selected": "{{count}} selected",
+      "tabs": {
+        "chats": "Chats",
+        "connectors": "Connectors",
+        "files": "Files",
+        "items": "Items",
+        "report": "Daily report",
+        "week": "Weekly report"
+      },
+      "time": {
+        "days": "{{count}}d",
+        "hours": "{{count}}h",
+        "minutes": "{{count}}m",
+        "now": "now",
+        "yesterday": "yesterday"
+      },
+      "upload": "Upload files",
+      "waiting": "Waiting",
+      "weekTitle": "Weekly report · {{name}}",
+      "workerCount": "{{count}} Workers"
     }
   }
 }
