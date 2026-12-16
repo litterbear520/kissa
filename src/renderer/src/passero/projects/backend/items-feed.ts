@@ -55,7 +55,11 @@ const answered = new Set<string>()
 const resolvedHere = new Set<string>()
 let applying = false
 
-const time = (sqlite: string | null) => (sqlite ? Date.parse(`${sqlite.replace(' ', 'T')}Z`) : 0)
+// Orca writes both SQLite ("2026-12-16 12:09:49", UTC) and ISO times.
+function time(at: string | null): number {
+  const parsed = at ? Date.parse(at.includes('T') ? at : `${at.replace(' ', 'T')}Z`) : 0
+  return Number.isNaN(parsed) ? 0 : parsed
+}
 
 function coordinators(): Coordinator[] {
   const record = currentRecord()
