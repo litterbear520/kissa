@@ -32,7 +32,7 @@ function dashboardBucketLabel(bucket: DashboardBucket, t: Translate = translate)
   }
 }
 
-function DashboardBucketCounts({
+export function DashboardBucketCounts({
   counts,
   showIdle
 }: {

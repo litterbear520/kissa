@@ -10,6 +10,8 @@ import {
 import { SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from '@/components/sidebar/chrome/sidebar-nav-controls'
 import { shouldShowAgentDashboardButton } from '@/components/sidebar/chrome/SidebarNav'
 import { resolveAgentDashboardMode } from '@/components/dashboard/settings/agent-dashboard-open-mode'
+import { DashboardBucketCounts } from '@/components/dashboard/sidebar/AgentDashboardSidebarEntry'
+import { useAgentBucketCounts } from '@/components/dashboard/bucket-counts/useAgentBucketCounts'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
@@ -25,6 +27,7 @@ export function NavMoreRow(): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const settingsLoaded = useAppStoreKey('settings', (settings) => settings != null)
+  const dashboard = useAppStoreKey('settings', shouldShowAgentDashboardButton)
   useEffect(() => {
     if (settingsLoaded && !isWebClientLocation()) {
       moveEntriesToMoreOnce()
@@ -44,6 +47,7 @@ export function NavMoreRow(): React.JSX.Element {
               strokeWidth={1.75}
             />
             <span className="flex-1">{t('passero.sidebar.more', 'More')}</span>
+            {dashboard ? <DashboardCounts /> : null}
           </button>
         </DropdownMenuTrigger>
         {menuOpen ? <MoreMenuContent onEditSidebar={() => setEditOpen(true)} /> : null}
@@ -72,7 +76,8 @@ function MoreMenuContent({ onEditSidebar }: { onEditSidebar: () => void }): Reac
       {dashboard ? (
         <DropdownMenuItem onSelect={openAgentDashboard}>
           <LayoutDashboard className={ICON_CLASS} strokeWidth={1.75} />
-          {t('dashboard.sidebar.dashboardLabel', 'Agent Dashboard')}
+          <span className="flex-1">{t('dashboard.sidebar.dashboardLabel', 'Agent Dashboard')}</span>
+          <DashboardCounts />
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuSeparator />
@@ -82,6 +87,15 @@ function MoreMenuContent({ onEditSidebar }: { onEditSidebar: () => void }): Reac
       </DropdownMenuItem>
     </DropdownMenuContent>
   )
+}
+
+function DashboardCounts(): React.JSX.Element {
+  const counts = useAgentBucketCounts()
+  const showIdle = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalAgentDashboardShowIdle === true
+  )
+  return <DashboardBucketCounts counts={counts} showIdle={showIdle} />
 }
 
 function openAgentDashboard(): void {
