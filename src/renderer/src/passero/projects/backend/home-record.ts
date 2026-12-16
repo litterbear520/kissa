@@ -1,10 +1,8 @@
-// .passero/state.json holds only what the Home repo's files cannot show, such as how to reach each Lead.
 import type { GlyphIcon, LaunchConfig, ProjectGlyph, Surface } from '../model'
 
 export type LeadRecord = {
   workspaceId: string
   launch: LaunchConfig
-  /** What the Router passes to `orca orchestration send --to`. */
   address: string | null
   terminal: string | null
   tabId: string | null
@@ -22,13 +20,11 @@ export type HomeRecord = {
   version: 1
   router: (LeadRecord & { worker: LaunchConfig }) | null
   projects: Record<string, ProjectRecord>
-  /** Dispatch ids of the Workers the user marked 已解决. */
   resolved: string[]
 }
 
 export const EMPTY_RECORD: HomeRecord = { version: 1, router: null, projects: {}, resolved: [] }
 
-/** Marks one Worker resolved or not; marking it the same way twice leaves the record as it was. */
 export function withResolved(
   record: HomeRecord,
   dispatchId: string,

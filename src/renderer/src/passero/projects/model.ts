@@ -1,8 +1,5 @@
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 
-// Router and Projects: the shapes every Router/Project view reads.
-// A Project is a long-lived Worker with its own Lead; the Router is the single entry that owns everything else.
-
 export type Surface = 'chat' | 'terminal'
 
 export type LaunchConfig = {
@@ -28,12 +25,10 @@ export type Subscription = { source: string; name: string; enabled: boolean }
 
 export type ProjectFile = { name: string; kind: string; title?: string; updatedAt?: number }
 
-// A conversation the Router holds outside its main one: a channel thread or an automation's run.
 export type ChatRef = { source: string; name: string; updatedAt: number }
 
 export type Connector = { source: string; name: string; detail: string | null; connected: boolean }
 
-// Where a conversation lives in Orca: its workspace and tab (terminal or chat), on the host that owns it.
 export type SessionRef = {
   worktreeId: string
   tabId: string | null
@@ -64,8 +59,6 @@ export type Project = {
 
 export type OwnerKey = 'router' | `project:${string}`
 
-// decide: a question or a failure needs the user; review: done, waiting for the user to look; run: working;
-// done: the user marked it resolved.
 export type ItemStatus = 'decide' | 'review' | 'run' | 'done'
 
 export const ITEM_GROUPS: readonly ItemStatus[] = ['decide', 'review', 'run', 'done']
@@ -94,7 +87,6 @@ export type WorkerMessage = { kind: 'user'; text: string } | { kind: 'agent'; te
 export type WorkItem = {
   id: string
   owner: OwnerKey
-  // Router's own question (e.g. "open this as a Project?") has no agent and no repo.
   kind: 'worker' | 'router-ask'
   title: string
   summary: string

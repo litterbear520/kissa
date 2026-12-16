@@ -10,8 +10,6 @@ import { panelActions } from './panel-actions'
 import { usePageItems } from './panel-parts'
 import './panel.css'
 
-/** The "等你决定" strip above a terminal's input or a chat composer: the page's open questions, one at a time.
- *  With `workerId`, only that Worker's question (the strip in an open Worker tab). */
 export function DecisionDock({
   owner,
   workerId

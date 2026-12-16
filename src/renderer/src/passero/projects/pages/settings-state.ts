@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import type { OwnerKey } from '../model'
 
-// The settings dialog's switches; each reads its default until the user flips it.
 export type SettingSwitch =
   | 'resumeAfterLimit'
   | 'notify'
@@ -25,7 +24,6 @@ const SWITCH_DEFAULTS: Record<SettingSwitch, (owner: OwnerKey) => boolean> = {
   explainOptions: () => true
 }
 
-// Who used tokens this week: 'lead' is the Router or the Project's Lead, anything else a Worker id.
 export type UsageRow = { who: string; agent: string; tokens: number }
 
 export type WorkPlace = { id: string; name: string; online: boolean; laptop: boolean }

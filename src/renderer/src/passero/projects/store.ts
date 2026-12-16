@@ -11,7 +11,6 @@ import {
   type WorkItem
 } from './model'
 
-// Which Router/Project surface the main area belongs to. null: an ordinary workspace, no Passero chrome.
 export type HomeRoute = { kind: 'router' } | { kind: 'project'; id: string } | { kind: 'projects' }
 
 export type RightTab = 'items' | 'chats' | 'connectors' | 'files' | `view:${string}`
@@ -26,7 +25,6 @@ export type SettingsSection =
   | 'usage'
   | 'advanced'
 
-// What the Router's "open as Project" flow hands the New Project dialog; moveWorkerId moves that Worker in on create.
 export type NewProjectPrefill = {
   name?: string
   glyph?: GlyphIcon
@@ -35,7 +33,6 @@ export type NewProjectPrefill = {
   moveWorkerId?: string
 }
 
-// projectId null: the Router's settings.
 export type HomeDialog =
   | { kind: 'new-project'; prefill: NewProjectPrefill | null }
   | { kind: 'settings'; section: SettingsSection; projectId: string | null }
@@ -47,17 +44,14 @@ type HomeState = {
   items: Record<string, WorkItem>
   workers: Partial<Record<OwnerKey, string[]>>
   conversations: Partial<Record<OwnerKey, ConversationEntry[]>>
-  // Per page: the worker tabs it has open, and which tab shows ('conv' is the Router's or Lead's own).
   tabs: Partial<Record<OwnerKey, PageTab[]>>
   activeTab: Partial<Record<OwnerKey, string>>
   rightTab: RightTab
   closedGroups: ItemStatus[]
   selected: string[]
   showArchived: boolean
-  // The Home repo's folder on its host; its Router and Lead workspaces are drawn as the Router and Projects rows.
   homePath: string | null
   dialog: HomeDialog | null
-  // The "等你决定" strips above an input that are folded, by page (OwnerKey) or `worker:<id>`.
   closedDocks: string[]
 }
 
@@ -97,7 +91,6 @@ export function workersOf(
   return (state.workers[owner] ?? []).map((id) => state.items[id]).filter(Boolean)
 }
 
-// The Router sees its own Workers and every live Project's; a Project sees only its own.
 export function itemsFor(
   state: Pick<HomeState, 'items' | 'workers' | 'projects'>,
   owner: OwnerKey

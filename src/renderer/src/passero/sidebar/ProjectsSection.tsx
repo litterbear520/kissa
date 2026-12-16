@@ -23,7 +23,6 @@ export function ProjectsSection(): React.JSX.Element {
   const collapsed = useAppStoreKey('collapsedGroups', (groups) =>
     groups.has(PASSERO_SECTION_KEYS.projects)
   )
-  // Pinned first; the sort is stable, so the store's order holds within each half.
   const projects = useHomeStore(
     useShallow((s) => liveProjects(s).toSorted((a, b) => Number(b.pinned) - Number(a.pinned)))
   )

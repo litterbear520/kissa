@@ -18,8 +18,6 @@ type RowSetting =
 
 type Settings = Partial<Pick<GlobalSettings, RowSetting>> | null | undefined
 
-/** A page entry that is either its own sidebar row or an item in More. The upstream "show … button"
- *  setting decides which, so the View menu, a row's Hide and Edit sidebar… all flip the same switch. */
 export type NavEntry = {
   id: string
   icon: LucideIcon
@@ -76,7 +74,6 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
 
 const MOVED_TO_MORE_KEY = 'passero.sidebar.entriesMovedToMore'
 
-/** Tasks, Automations and Orca Mobile start in More. Runs once per install; Edit sidebar… brings them back. */
 export function moveEntriesToMoreOnce(): void {
   try {
     if (localStorage.getItem(MOVED_TO_MORE_KEY) === '1') {

@@ -1,6 +1,5 @@
 import type { ConversationEntry } from '../model'
 
-// What the Router and the two Leads said in the prototype; the terminal stubs and chat seeds print the same lines.
 export function prototypeConversations(): Record<string, ConversationEntry[]> {
   return {
     router: [

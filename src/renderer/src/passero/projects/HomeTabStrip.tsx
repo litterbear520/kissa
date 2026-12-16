@@ -14,7 +14,6 @@ type StripTab = {
   ref: SessionRef | null
 }
 
-/** The tabs a Router or Project page draws on its workspaces' top strip: its own conversation, then each open Worker. */
 export function usePageTabs(): { owner: OwnerKey | null; tabs: StripTab[] } {
   const route = useHomeStore((s) => s.route)
   const router = useHomeStore((s) => s.router)
@@ -38,7 +37,6 @@ export function usePageTabs(): { owner: OwnerKey | null; tabs: StripTab[] } {
   }, [route, router, projects, pageTabs, items])
 }
 
-/** Tab ids the page strip shows for this workspace, which the workspace's own strip then leaves out. */
 export function usePageTabIdsIn(worktreeId: string): Set<string> {
   const { tabs } = usePageTabs()
   return useMemo(
@@ -58,7 +56,6 @@ type ModelLike = {
   tabBarOrder: readonly string[]
 }
 
-/** Passero: on a Router or Project page the conversation and Worker tabs live in the page strip, not twice. */
 export function useWithoutPageTabs<M extends ModelLike>(model: M, worktreeId: string): M {
   const hidden = usePageTabIdsIn(worktreeId)
   return useMemo(() => {
@@ -93,8 +90,6 @@ function SurfaceIcon({
   )
 }
 
-/** The visible id (terminal and browser: entity id; others: tab id) of the tab this group shows, while its
- *  workspace is the active one. */
 export function useActiveVisibleTab(worktreeId: string, groupId: string): string | null {
   return useAppStoreFields(
     ['activeWorktreeId', 'groupsByWorktree', 'unifiedTabsByWorktree'],
@@ -114,7 +109,6 @@ export function useActiveVisibleTab(worktreeId: string, groupId: string): string
   )
 }
 
-/** Which page tab this group is showing right now: the page's own conversation or one of its open Workers. */
 export function useShownPageTab(
   worktreeId: string,
   groupId: string
@@ -130,8 +124,6 @@ export function useShownPageTab(
   return hit ? { owner, tabId: hit.id } : null
 }
 
-/** The page that draws on this group's strip: the Router or a Project, when this is the first group of a
- *  workspace the page owns. */
 export function usePageOwnerHere(worktreeId: string, groupId: string): OwnerKey | null {
   const { owner, tabs } = usePageTabs()
   const firstGroup = useAppStoreKey(
@@ -141,7 +133,6 @@ export function usePageOwnerHere(worktreeId: string, groupId: string): OwnerKey 
   return owner && firstGroup && tabs.some((t) => t.ref?.worktreeId === worktreeId) ? owner : null
 }
 
-/** Passero: the Router's or a Project's tabs, drawn first on the top strip of the workspaces the page owns. */
 export function HomeTabStrip({
   worktreeId,
   groupId

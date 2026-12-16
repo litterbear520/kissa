@@ -11,7 +11,6 @@ import './panel.css'
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
 
-/** A Worker's question with its options; after a pick, the question folded over the chosen answer. */
 export function DecisionCard({
   item,
   compact = false
@@ -40,7 +39,6 @@ export function DecisionCard({
   }
   if (ask.picked !== null) {
     const own = ask.picked === 'own'
-    // A skip is an own answer with no words.
     const skipped = own && !ask.ownAnswer
     const answer = skipped
       ? t('passero.homePanel.card.skipped', 'Skipped, the Worker decides')

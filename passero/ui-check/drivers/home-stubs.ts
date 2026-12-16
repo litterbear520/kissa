@@ -1,5 +1,3 @@
-// Terminal stubs for the home drivers: shell scripts on PATH that print what the prototype's terminal Router,
-// Leads and Workers show, then wait.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -12,7 +10,6 @@ const E = '\\033['
 const tui = (name: string, lines: string[]): string => {
   const file = path.join(stubDir, name)
   const body = lines.map((l) => `printf '%b\\n' "${l.replace(/"/g, '\\"')}"`).join('\n')
-  // Redrawn every second: a pane that attaches after the first print still shows the lines within a second.
   const draw = `printf '\\033[H\\033[2J'\n${body}`
   fs.writeFileSync(file, `#!/bin/sh\nwhile true; do\n${draw}\nsleep 1\ndone\n`, { mode: 0o755 })
   return file

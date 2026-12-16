@@ -3,7 +3,6 @@ import { useAppStore } from '@/store'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { loadPrototypeSeed } from './prototype-seed'
 
-// The prototype's five repositories, as the app store lists registered repos.
 export const PROTOTYPE_REPOS: Repo[] = [
   'super-agent',
   'passero',
@@ -18,12 +17,10 @@ export const PROTOTYPE_REPOS: Repo[] = [
   addedAt: i
 }))
 
-/** Seeds the home store with the prototype's data; fixtures then shape the state they show. */
 export function seedPrototype(): void {
   loadPrototypeSeed()
 }
 
-/** The prototype is in Chinese, so fixtures switch the UI language before the capture. */
 export async function showInChinese(): Promise<void> {
   await loadRendererUiLanguage('zh')
   useAppStore.setState(({ settings }) =>

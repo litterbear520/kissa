@@ -12,7 +12,6 @@ const HOSTS: Record<string, { name: string; Icon: typeof Server }> = {
   win: { name: 'Windows', Icon: Laptop }
 }
 
-/** The bar on top of an open Worker tab: status, title, where it runs, open in its workspace, ⋯. */
 export function WorkerHeader({
   item,
   onOpenExternally

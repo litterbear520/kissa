@@ -35,7 +35,6 @@ export type RpcRequestProbe = { method?: string; params?: Record<string, unknown
 const STAR_PROMPT = /Enjoying Orca\?|喜欢 Orca 吗？/
 
 /** Every driver shot goes through here, so two runs of one commit give the same pixels. */
-/** keepTimes: leave relative times as drawn (a driver whose data is stamped relative to its own clock). */
 export async function capture(
   page: Page,
   options: ScreenshotOptions,

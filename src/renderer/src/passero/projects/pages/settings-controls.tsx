@@ -82,7 +82,6 @@ export function SwitchRow({
   )
 }
 
-/** Agent · model · effort, the way the launch picker's pill shows a choice; Chat/Terminal beside it. */
 export function LaunchRow({
   label,
   launch,

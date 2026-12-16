@@ -155,7 +155,6 @@ export function useDetailsWorkspaceShown(): boolean {
   return workspace && bot === null && group === null
 }
 
-/** The Details panel itself is open in the right sidebar. */
 export function useDetailsPanelOpen(): boolean {
   const workspaceShown = useDetailsWorkspaceShown()
   const sidebarOpen = useAppStore((s) => s.rightSidebarOpen)
@@ -163,7 +162,6 @@ export function useDetailsPanelOpen(): boolean {
   return workspaceShown && sidebarOpen && open
 }
 
-/** The right sidebar's Details slot is in use: by Details, or by a Router or Project page's own panel. */
 export function useDetailsShown(): boolean {
   const details = useDetailsPanelOpen()
   const sidebarOpen = useAppStoreKey('rightSidebarOpen')

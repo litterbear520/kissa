@@ -17,8 +17,6 @@ import './panel.css'
 
 const NO_VIEWS: string[] = []
 
-/** The Router's or a Project's right panel: 事项, 聊天, 连接器, 文件 and the page's custom views. It follows the
- *  current route and fills its container; `trailing` sits at the right end of the tabs row. */
 export function HomePanel({ trailing }: { trailing?: React.ReactNode }): React.JSX.Element | null {
   const owner = useHomeStore((s) => ownerOfRoute(s.route))
   if (!owner) {
@@ -81,7 +79,6 @@ function PagePanel({
   )
 }
 
-/** The panel's tab row alone, for a host that draws the panel's header and body in separate slots. */
 export function HomePanelHeader({
   trailing
 }: {
@@ -95,7 +92,6 @@ export function HomePanelHeader({
   ) : null
 }
 
-/** The panel's body alone (the shown tab's content). */
 export function HomePanelBody(): React.JSX.Element | null {
   const owner = useHomeStore((s) => ownerOfRoute(s.route))
   return owner ? (

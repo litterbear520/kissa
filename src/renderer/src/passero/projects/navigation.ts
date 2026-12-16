@@ -4,9 +4,6 @@ import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-a
 import { projectKey, type OwnerKey, type SessionRef } from './model'
 import { homeActions, ownerOfRoute, useHomeStore, type HomeRoute } from './store'
 
-// A Router or Project page is the Router's or Lead's own workspace, and each open Worker tab is that Worker's
-// workspace: switching tabs switches workspaces, so terminals, chats and paired hosts draw as they always do.
-
 let navigating = 0
 
 function reveal(ref: SessionRef): void {
@@ -47,7 +44,6 @@ function revealTab(owner: OwnerKey, tabId: string): void {
 export function goHome(route: HomeRoute): void {
   const before = useHomeStore.getState().route
   homeActions.go(route)
-  // The page's panel is half of a Router or Project page; the Projects list is a page of its own.
   const sidebar = useAppStore.getState()
   if (route.kind === 'projects') {
     sidebar.setRightSidebarOpen(false)
@@ -81,7 +77,6 @@ export function closePageTab(owner: OwnerKey, tabId: string): void {
   }
 }
 
-/** The workspaces the current page owns: its own conversation's and its open Workers'. */
 export function pageWorkspaces(): Set<string> {
   const s = useHomeStore.getState()
   const owner = ownerOfRoute(s.route)
@@ -102,7 +97,6 @@ export function pageWorkspaces(): Set<string> {
   return ids
 }
 
-/** Picking another workspace yourself (sidebar, switcher, shortcut) leaves the page. */
 export function installHomeRouteGuard(): () => void {
   return useAppStore.subscribeKeys(['activeWorktreeId'], (next) => {
     if (navigating > 0) {

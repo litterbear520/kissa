@@ -7,7 +7,6 @@ import { projectKey, type Project } from '@/passero/projects/model'
 import { groupItems, useHomeStore, workersOf } from '@/passero/projects/store'
 import { goHome, openWorkerTab } from '@/passero/projects/navigation'
 
-/** Tree mode: a Project's open Workers under its row (decide, review, run), then how many are resolved. */
 export function ProjectWorkerTree({ project }: { project: Project }): React.JSX.Element {
   const t = useTranslate()
   const owner = projectKey(project.id)

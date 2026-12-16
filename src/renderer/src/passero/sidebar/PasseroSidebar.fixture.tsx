@@ -1,4 +1,3 @@
-// The whole left sidebar with the Router/Projects prototype's data, to set beside its screenshots 01, 15, 18, 19 and 20.
 import React from 'react'
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { stubBots } from '@/component-fixtures/fixture-bots'
@@ -60,7 +59,6 @@ type Session = {
   agent: 'claude' | 'codex'
   state: AgentStatusEntry['state']
   minutesAgo: number
-  // The prototype Worker this session runs, so the row shows its Project mark and item status.
   item?: string
 }
 type Workspace = { id: string; name: string; main?: boolean; sessions: Session[] }
@@ -176,7 +174,6 @@ function worktreeOf(repo: Repo, ws: Workspace, order: number): Worktree {
   }
 }
 
-/** Repositories, their workspaces and one terminal tab per session with its agent's status. */
 function seedRepos(): Partial<AppState> {
   const repos = REPOS.map(repoOf)
   const worktreesByRepo: Record<string, Worktree[]> = {}
@@ -314,7 +311,6 @@ function Frame(): React.JSX.Element {
   )
 }
 
-/** Screenshot 01: the Router selected, Projects, Bots and the repositories folded. */
 export const routerItems = defineFixture({
   width: WIDTH,
   setup: () =>
@@ -328,7 +324,6 @@ export const routerItems = defineFixture({
   render: () => <Frame />
 })
 
-/** Screenshot 20: two repositories open, each workspace one line with its sessions under it. */
 export const reposOpen = defineFixture({
   width: WIDTH,
   setup: () =>
@@ -342,14 +337,12 @@ export const reposOpen = defineFixture({
   render: () => <Frame />
 })
 
-/** Screenshot 19: Workers listed under each Project. */
 export const projectTree = defineFixture({
   width: WIDTH,
   setup: () => seed({ tree: true }),
   render: () => <Frame />
 })
 
-/** Screenshot 18: the More menu open. */
 export const moreMenu = defineFixture({
   width: WIDTH,
   setup: () => seed(),
@@ -363,7 +356,6 @@ export const moreMenu = defineFixture({
   }
 })
 
-/** Screenshot 15: a Project row's ⋯ menu open. */
 export const projectMenu = defineFixture({
   width: WIDTH,
   setup: () => seed(),
@@ -400,14 +392,12 @@ function LineCards(): React.JSX.Element {
   )
 }
 
-/** Line rows with their host tags, as the list draws them when workspaces live on several hosts. */
 export const lineCards = defineFixture({
   width: WIDTH,
   setup: () => seed(),
   render: () => <LineCards />
 })
 
-/** The details hover card on a line row: everything the old card showed besides the name. */
 export const lineCardHover = defineFixture({
   width: 640,
   setup: () => seed(),
@@ -423,7 +413,6 @@ export const lineCardHover = defineFixture({
   }
 })
 
-/** Edit sidebar…: Router, New session and Search fixed; Tasks, Automations and Orca Mobile in More. */
 export const editSidebar = defineFixture({
   width: 420,
   setup: () => seed(),

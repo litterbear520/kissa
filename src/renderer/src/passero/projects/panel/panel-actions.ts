@@ -36,7 +36,6 @@ export const panelActions = {
       )
     }))
   },
-  // The Router's custom view is its daily report; a Project's is its weekly report.
   addView(owner: OwnerKey): void {
     const view = owner === 'router' ? 'report' : 'week'
     useHomeStore.setState((s) => {

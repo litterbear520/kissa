@@ -133,7 +133,6 @@ export async function createProject(input: CreateProjectInput): Promise<string> 
     worker: input.worker,
     createdAt: Date.now()
   }
-  // The page owns the workspace before the Lead opens it, so the page stays.
   homeActions.addProject(projectOf(name, rec, (await readText(agentsPath)) ?? '', {}))
   const started = { ...rec, ...(await launchLead(workspaceId, input.lead, leadFirstPrompt(name))) }
   await updateRecord((r) => ({ ...r, projects: { ...r.projects, [name]: started } }))
@@ -160,7 +159,6 @@ async function applyLeadRunning(name: string, archived: boolean): Promise<void> 
   homeActions.updateProject(name, { leadSession: sessionOf(started) })
 }
 
-// One change at a time per Project: the page's own toggle and an explicit call meet here, and the later one waits.
 const leadChanges = new Map<string, Promise<void>>()
 
 function setLeadRunning(name: string, archived: boolean): Promise<void> {
@@ -184,7 +182,6 @@ export function reopenProject(name: string): Promise<void> {
   return setLeadRunning(name, false)
 }
 
-// The page changes Projects through homeActions; this carries those changes into state.json and the Lead.
 export function installHomeSync(): () => void {
   return useHomeStore.subscribe((s, prev) => {
     if (!currentHomePath() || s.projects === prev.projects) {

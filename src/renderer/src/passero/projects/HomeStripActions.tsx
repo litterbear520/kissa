@@ -8,8 +8,6 @@ import { projectIdOf } from './model'
 const ICON_BUTTON =
   'my-auto flex h-pill w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
 
-/** Passero: a Router or Project page's settings, at the right end of its top strip next to the pane's own ⋯.
- *  The Project's own actions (pin, rename, archive…) stay on its sidebar row's ⋯ and in these settings. */
 export function HomeStripActions({
   worktreeId,
   groupId

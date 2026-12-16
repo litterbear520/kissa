@@ -22,7 +22,6 @@ export function CloseButton(): React.JSX.Element {
   )
 }
 
-/** The dialog frame both home dialogs share: a flush card the width the prototype gives it. */
 export function HomeDialogShell({
   title,
   wide,

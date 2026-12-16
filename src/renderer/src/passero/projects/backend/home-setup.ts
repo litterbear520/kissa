@@ -145,7 +145,6 @@ export async function setupHome(input: SetupHomeInput): Promise<void> {
   const known = prior?.workspaceId === workspaceId ? prior : null
   const running = known && hasAgentTab(workspaceId) ? await refreshAddress(known) : null
   const base = { workspaceId, launch, worker }
-  // The page owns the workspace before the agent opens it, so the page stays.
   await showRouter(home, { ...base, address: null, terminal: null, tabId: null })
   const lead = running
     ? { ...running, ...base }

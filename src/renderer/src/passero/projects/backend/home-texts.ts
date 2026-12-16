@@ -34,7 +34,6 @@ export function readSection(text: string, heading: string): string | null {
     : null
 }
 
-/** Every line outside the section stays as the user wrote it. */
 export function upsertSection(text: string, heading: string, body: string): string {
   const block = [`## ${heading}`, '', body.trim(), '']
   const lines = text.split('\n')
@@ -75,7 +74,6 @@ function launchFlags(worker: LaunchConfig): string {
   return `--agent ${worker.agent}${model}${effort}`
 }
 
-// Workers start in the repos, so they never read these files: the ask format travels inside every spec.
 export const WORKER_NOTE = [
   '要我拿主意时，运行 orca orchestration ask，然后结束这一轮，答案会作为消息叫醒你。',
   '--question 第一行写问题，第二行起每个选项占一行，写成：名字 | 说明 | +好处 | -代价',

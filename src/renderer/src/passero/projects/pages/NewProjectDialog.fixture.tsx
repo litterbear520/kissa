@@ -19,7 +19,6 @@ function dialog(prefill?: NewProjectPrefill) {
 
 export const empty = dialog()
 
-// The Router's "open as Project" flow.
 export const fromRouter = dialog({
   name: '小熊API 对账',
   goal: '每天对一次充值和支付回调，有异常时查清原因，同样的问题不再从头查。',

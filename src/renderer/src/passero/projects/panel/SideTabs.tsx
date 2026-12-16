@@ -269,7 +269,6 @@ export function FilesTab({ owner }: { owner: OwnerKey }): React.JSX.Element {
   )
 }
 
-/** A custom view: the Router's daily report or a Project's weekly one, counted from the page's items. */
 export function ReportView({ owner, view }: { owner: OwnerKey; view: string }): React.JSX.Element {
   const t = useTranslate()
   const items = usePageItems(owner)

@@ -47,7 +47,6 @@ export function selectDrawnWorktreeCardStyle(
   return selectSavedWorktreeCardStyle(state.settings)
 }
 
-/** Whether a style is one of the experimental cards (v1 or v2); Passero's line rows are classic underneath. */
 export function isNewWorktreeCardStyle(style: WorktreeCardStyle): boolean {
   return style === 'v1' || style === 'v2'
 }

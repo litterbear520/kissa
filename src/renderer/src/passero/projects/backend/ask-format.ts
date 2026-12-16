@@ -1,4 +1,3 @@
-// Workers write each option of a question on its own line as "name | detail | +pro | -con", the recommended one marked "(推荐)".
 import type { Ask, AskOption } from '../model'
 
 const RECOMMENDED = /\s*[（(]\s*(推荐|recommended)\s*[)）]\s*/i

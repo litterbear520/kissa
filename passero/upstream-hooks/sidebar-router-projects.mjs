@@ -1,4 +1,3 @@
-// The Router/Projects sidebar: Router row, More menu, Projects section, foldable 仓库 list and one-line workspace rows.
 export const HOOKS = [
   {
     file: 'src/renderer/src/components/sidebar/chrome/SidebarNav.tsx',

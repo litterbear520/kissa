@@ -144,7 +144,6 @@ export async function launchLead(
   return { tabId: tab.id, ...(await addressOf(worktreeId, tab)) }
 }
 
-// A workspace whose tabs are not restored yet keeps the recorded address.
 export async function refreshAddress<T extends LeadRecord>(record: T): Promise<T> {
   const tabs = agentTabs(record.workspaceId)
   const tab = tabs.find((t) => t.id === record.tabId) ?? tabs.at(-1)

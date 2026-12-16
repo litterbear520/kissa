@@ -1,4 +1,3 @@
-// One record and one write queue, so concurrent saves of state.json land in call order.
 import type { SessionRef } from '../model'
 import { useHomeStore } from '../store'
 import { joinPath, makeDir, writeText } from './home-fs'
@@ -30,9 +29,7 @@ export function savedHomePath(): string | null {
 export function rememberHomePath(path: string): void {
   try {
     localStorage.setItem(HOME_PATH_KEY, path)
-  } catch {
-    // The Router page's empty state asks for the repo again.
-  }
+  } catch {}
 }
 
 export const statePath = (home: string): string => joinPath(home, '.passero', 'state.json')

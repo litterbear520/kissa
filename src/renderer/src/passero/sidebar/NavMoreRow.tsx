@@ -20,14 +20,12 @@ import './passero-sidebar.css'
 
 const ICON_CLASS = 'size-4 shrink-0'
 
-/** The sidebar's More row: every page entry that is not its own row, the Agent Dashboard, then Edit sidebar…. */
 export function NavMoreRow(): React.JSX.Element {
   const t = useTranslate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const settingsLoaded = useAppStoreKey('settings', (settings) => settings != null)
   useEffect(() => {
-    // A web client's settings belong to its host; only the desktop app moves them.
     if (settingsLoaded && !isWebClientLocation()) {
       moveEntriesToMoreOnce()
     }

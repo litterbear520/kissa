@@ -1,6 +1,3 @@
-// UI check driver "home-backend": the Router and Projects behind the pages, run end to end with stub agents.
-// A stub `claude` plays the Router and the Lead, a stub `codex` plays a Worker; no real model is called.
-// Each step asserts what it proves and writes what it saw to $SHOT_DIR/home-backend.json.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -18,7 +15,6 @@ fs.mkdirSync(stubDir)
 fs.mkdirSync(logDir)
 const cliEntry = path.join(process.cwd(), 'out', 'cli', 'index.js')
 
-// The app's own CLI as its terminals reach it; never a globally installed one.
 const ORCA = `[ -n "\${ORCA_USER_DATA_PATH:-}" ] || export ORCA_USER_DATA_PATH="$(cat "${work}/userdata")"
 orca_cli() {
   if [ -n "\${ORCA_CLI_COMMAND:-}" ] && [ -x "\${ORCA_CLI_COMMAND}" ]; then "\${ORCA_CLI_COMMAND}" "$@"
@@ -35,8 +31,6 @@ const stub = (name: string, body: string) =>
     { mode: 0o755 }
   )
 
-// Router and Lead: greet and report idle (OSC 7501), and a Lead hands one task to a codex Worker with the command
-// its AGENTS.md gives. Every wake Orca types in is logged.
 stub(
   'claude',
   `id=$$
@@ -52,8 +46,6 @@ esac
 while [ ! -e "$LOG/stop" ]; do IFS= read -r -t 2 line && echo "$line" >> "$LOG/claude-$id-wakes.log"; done`
 )
 
-// Worker: shows a Codex-style composer and reports idle so Orca types its brief in, asks in the card format and
-// waits for the answer, then reports.
 stub(
   'codex',
   `id=$$
@@ -115,7 +107,6 @@ type Probe = {
   }
 }
 
-// installHome puts this object on window in e2e builds.
 const probeOf = (page: Page) =>
   page.evaluateHandle((): Probe => Reflect.get(window, '__passeroHome'))
 
@@ -187,7 +178,6 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
   }, app)
   const state = () => JSON.parse(read(path.join(home, '.passero', 'state.json')) ?? '{}')
 
-  // 1. setupHome: Home files, the user's own text kept, the Router in its folder workspace.
   const terminal = { model: null, effort: null, surface: 'terminal' }
   await backend(page, 'setupHome', {
     repo: { kind: 'existing', repoId: '', path: home },
@@ -212,7 +202,6 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
   expect(state().router.workspaceId).toMatch(/^folder:/)
   expect(state().router.address).toMatch(/^term_/)
 
-  // 2. createProject: projects/<name>/ files, its own folder workspace, the Lead started there.
   await backend(page, 'createProject', {
     name: '语音评估',
     glyph: { icon: 'wave', color: '#4fb67a' },
@@ -236,7 +225,6 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
   expect(lead.workspaceId).not.toBe(state().router.workspaceId)
   expect(lead.terminal).toMatch(/^term_/)
 
-  // 3. The stub Lead's worker-start makes a Worker; its ask becomes a decision card on the Project.
   const items = async (): Promise<Item[]> => {
     await backend(page, 'refreshItems')
     return (await probeOf(page)).evaluate((p) => Object.values(p.store.getState().items))
@@ -251,7 +239,6 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
   expect(asked?.ask?.recommended).toBe(1)
   const id = asked!.id
 
-  // 4. Picking answers the Worker directly; the Worker reports and the item waits for review.
   await act(page, 'pick', id)
   const answered = await until(async () => {
     const file = fs.readdirSync(logDir).find((n) => n.startsWith('ask-'))
@@ -266,14 +253,12 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
   note('review', reviewed)
   expect(reviewed?.summary).toContain('AISHELL-3')
 
-  // 5. The Lead's Run mailbox gets one line saying the user answered; the idle Lead is woken to read it.
   const mail = await backend(page, 'rpc', 'orchestration.inbox', { limit: 30 })
   note('mail', mail)
   expect(JSON.stringify(mail)).toContain(
     '"subject":"用户替你回答了 Worker「选评估用哪个数据集」：AISHELL-3"'
   )
 
-  // 6. Resolve and reopen move the item between done and review.
   await act(page, 'resolve', id)
   await page.waitForTimeout(1500)
   expect((await items()).find((i) => i.id === id)?.status).toBe('done')
@@ -281,7 +266,6 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
   await page.waitForTimeout(1500)
   expect((await items()).find((i) => i.id === id)?.status).toBe('review')
 
-  // 7. Archive stops the Lead and keeps its files; reopen starts it again in the same folder.
   const leadTabs = () =>
     page.evaluate(
       (ws) =>
@@ -302,7 +286,6 @@ test('home backend', async ({ orcaPage: page, electronApp }) => {
   expect(state().projects['语音评估'].terminal).toMatch(/^term_/)
   expect(await leadTabs()).toBe(1)
 
-  // 8. Reading the Home repo back fills the page store from the files and state.json alone.
   await backend(page, 'loadHome')
   const loaded = await (
     await probeOf(page)

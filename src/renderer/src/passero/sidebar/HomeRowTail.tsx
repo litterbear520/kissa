@@ -4,7 +4,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import { countRunning, countWaiting, itemsFor, useHomeStore } from '@/passero/projects/store'
 import type { OwnerKey } from '@/passero/projects/model'
 
-/** What a Router or Project row shows at its end: a spinner while a Worker runs, then how many wait on you. */
 export function HomeRowTail({
   owner,
   unread = false

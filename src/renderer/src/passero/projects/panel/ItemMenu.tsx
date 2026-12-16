@@ -15,14 +15,12 @@ import type { WorkItem } from '../model'
 import { homeActions } from '../store'
 import { useLiveProjects } from './panel-parts'
 
-/** An item's ⋯ menu: resolve or reopen, and for a Router Worker, move it into a Project. */
 export function ItemMenu({
   item,
   hp,
   iconSize = 14
 }: {
   item: WorkItem
-  /** The trigger's look, as panel.css data-hp words. */
   hp: string
   iconSize?: number
 }): React.JSX.Element {

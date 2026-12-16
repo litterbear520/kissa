@@ -203,7 +203,6 @@ function Sidebar({
   const sidebarSectionDragSensors = useSidebarSectionDragSensors()
   // One reading with the workspace shortcut, which must know a Projects fold applies before Bots mounts.
   const botsShown = useAppStore((s) => !setScoped && selectSidebarBotsShown(s))
-  // Passero: Router, Projects and Recent stay when the repository list folds, so it always folds.
   const projectsCollapsed = useAppStoreKey('collapsedGroups', (collapsedGroups) =>
     collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
   )

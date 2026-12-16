@@ -13,10 +13,8 @@ import { itemsFor, liveProjects, useHomeStore } from '../store'
 import './panel.css'
 
 const MINUTE = 60_000
-// A brand name, drawn as QQ's own lettered tile.
 const QQ_MARK = 'QQ'
 
-/** "现在", "3分钟", "2小时", "昨天", "3天": the prototype's short relative times. */
 export function useAgo(): (at: number) => string {
   const t = useTranslate()
   const now = useNow(MINUTE)
@@ -39,7 +37,6 @@ export function useAgo(): (at: number) => string {
   }
 }
 
-/** The items a page lists: the Router's own plus every live Project's, or one Project's. */
 export function usePageItems(owner: OwnerKey): WorkItem[] {
   const items = useHomeStore((s) => s.items)
   const workers = useHomeStore((s) => s.workers)
@@ -55,7 +52,6 @@ export function useLiveProjects(): Project[] {
   return useMemo(() => liveProjects({ projects }), [projects])
 }
 
-/** "Router", "Router · repo", or the Project's name, with its mark. */
 export function OwnerLine({ item }: { item: WorkItem }): React.JSX.Element {
   const label = useOwnerLabel(item)
   const project = useOwnerProject(item.owner)
@@ -81,7 +77,6 @@ export function useOwnerLabel(item: WorkItem): string {
   return item.kind === 'router-ask' || !item.repo ? 'Router' : `Router · ${item.repo}`
 }
 
-/** A Worker's agent logo; the Router's own question shows the Router's mark. */
 export function AgentMark({
   item,
   size = 13
@@ -100,7 +95,6 @@ export function AgentMark({
   )
 }
 
-/** A chat's or connector's source: a brand mark, QQ's lettered tile, the clock for automations, home for the main chat. */
 export function SourceMark({ source, size }: { source: string; size: number }): React.JSX.Element {
   if (source === 'qq') {
     return (

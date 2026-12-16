@@ -55,7 +55,6 @@ const IDLE_MS = 30_000
 
 const links = new Map<string, Link>()
 const answered = new Set<string>()
-// 已解决 lives in the Home repo's .passero/state.json, so every device that talks to this host agrees.
 const isResolved = (id: string): boolean => currentRecord().resolved.includes(id)
 let applying = false
 
@@ -97,7 +96,6 @@ function statusOf(w: WorkerRow, asking: boolean): ItemStatus {
   if (/succeed|complete/.test(outcome) || w.workerState === 'completed') {
     return isResolved(w.dispatchId) ? 'done' : 'review'
   }
-  // A Worker working again (the user sent it more) is open again, so a later finish asks for review anew.
   if (w.workerState === 'working' && isResolved(w.dispatchId)) {
     void confirm(w.dispatchId, false)
   }
@@ -160,7 +158,6 @@ function itemOf(
     surface: handle?.startsWith('term_') ? 'terminal' : 'chat',
     todo: [],
     messages: [],
-    // A pick the user made stays shown while its answer travels.
     ask: ask ?? (prior?.ask?.picked != null ? prior.ask : null),
     file: null,
     session: w.resource?.worktreeId
@@ -249,7 +246,6 @@ function confirm(id: string, done: boolean): Promise<void> {
   return updateRecord((r) => withResolved(r, id, done))
 }
 
-// The page acts through homeActions; this turns a pick into a reply and resolve or reopen into state.json.
 export function installItemsFeed(): () => void {
   const unsubscribe = useHomeStore.subscribe((s, prev) => {
     if (applying || s.items === prev.items) {

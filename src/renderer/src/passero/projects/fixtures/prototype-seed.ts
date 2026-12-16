@@ -1,5 +1,3 @@
-// The data the Router/Projects prototype (super-agent docs/html/passero-home-1216) shows, so screenshots of the real
-// app and of the prototype show the same things. Only the UI check loads it.
 import type { ConversationEntry, Project, RouterConfig, WorkItem } from '../model'
 import { useHomeStore } from '../store'
 import { prototypeConversations } from './prototype-seed-conversations'

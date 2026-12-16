@@ -1,5 +1,3 @@
-// Seeds the real app with the Router/Projects prototype's data (super-agent docs/html/passero-home-1216) for the
-// home drivers: five repos, the Router's and two Leads' terminals, the Workers' workspaces and the page store.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -29,7 +27,6 @@ export type HomeProbe = {
 
 const REPOS = ['super-agent', 'passero', 'cst-ros', 'littlebear-api', 'Blog']
 
-/** Puts the stubs on PATH and pins color and scale, for test.use. */
 export const HOME_APP_OPTIONS = {
   launchEnv: { PATH: [stubDir, process.env.PATH ?? ''].join(path.delimiter) },
   orcaAppExtraArgs: ['--force-color-profile=srgb', '--force-device-scale-factor=1'],
@@ -92,7 +89,6 @@ async function addRepos(page: Page): Promise<Seeded> {
   )
 }
 
-/** A terminal tab in a workspace that runs a stub; returns its tab id once its pane is up. */
 let stubCount = 0
 async function openStub(page: Page, worktreeId: string, command: string): Promise<string> {
   const id = `home-tab-${++stubCount}`
@@ -110,7 +106,6 @@ async function openStub(page: Page, worktreeId: string, command: string): Promis
   )
 }
 
-/** Each Worker runs in its own workspace of its repo, as orchestration workers do. */
 async function addWorktrees(page: Page, seeded: Seeded): Promise<Record<string, string>> {
   return page.evaluate(
     async ({ list, repoIdByName }) => {
@@ -133,7 +128,6 @@ async function addWorktrees(page: Page, seeded: Seeded): Promise<Record<string, 
   )
 }
 
-/** Seeds the app and returns the page probes the drivers act through. */
 export async function seedHome(page: Page, electronApp: ElectronApplication) {
   await sizeWindow(electronApp)
   await page.evaluate(() => localStorage.setItem('orca.workspaceBoardMovedHintSeen.v1', 'true'))
@@ -229,7 +223,6 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
     { router, lead1, lead2, workers, ws }
   )
 
-  // Prompts the app raises on its own (setup scripts) are not part of any screen.
   await page.evaluate(() => {
     const s = window.__store!.getState()
     for (const repo of s.repos ?? []) {
@@ -252,8 +245,6 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
       home.actions.setRightTab(x)
     }, t)
 
-  /** Starts a Worker's stub terminal in its workspace and points the page's tab at it. Started right before it
-   *  is shown: stubs started earlier in other workspaces drew blank once shown. */
   const startWorker = async (id: string) => {
     const w = WORKERS.find((x) => x.id === id)!
     const worktreeId = workers[id]!.worktreeId

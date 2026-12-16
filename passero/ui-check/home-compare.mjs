@@ -1,9 +1,5 @@
 #!/usr/bin/env node
-// Builds the side-by-side page: each prototype screen next to the real app's shot of the same screen.
 // Usage: node passero/ui-check/home-compare.mjs <prototype shots dir> <app shots dir> <out dir> [title]
-// The feature maps (FEATURE-MAP.md under src/renderer/src/passero/sidebar and projects) follow the screens.
-// Shots pair by name: <name>.png in the prototype dir, passero-<name>.png in the app dir. Images go to
-// <out dir>/shots/ (kept out of git); a recording at <out dir>/shots/home-tour.mp4 shows above the screens.
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -40,7 +36,6 @@ const NAMES = {
   '25-ws-page': '工作区页'
 }
 
-// Prototype screens the app does not have on purpose, with the reason shown in place of a shot.
 const NOTES = {
   '17-rmenu': '没有这个菜单：页面顶栏只留一个 ⋯（窗格的），Router 的设置在齿轮里',
   '25-ws-page': '原型这一屏是空白页，不对照'
@@ -72,7 +67,6 @@ const MAPS = [
   'src/renderer/src/passero/projects/FEATURE-MAP.md'
 ]
 
-// Headings, paragraphs and pipe tables: all the feature maps use.
 function markdown(text) {
   const out = []
   let table = null

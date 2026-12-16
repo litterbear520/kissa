@@ -1,7 +1,5 @@
 import { create } from 'zustand'
 
-// Passero's own sidebar choices that upstream settings have no field for. Section folds live in the
-// upstream collapsedGroups set (PASSERO_SECTION_KEYS), which is saved with the window state.
 const TREE_KEY = 'passero.sidebar.projectTree'
 
 export const PASSERO_SECTION_KEYS = {
@@ -9,7 +7,6 @@ export const PASSERO_SECTION_KEYS = {
   recent: 'passero-recent'
 } as const
 
-/** The fold key of one Project's worker list in tree mode. */
 export function projectTreeFoldKey(projectId: string): string {
   return `passero-project-tree:${projectId}`
 }

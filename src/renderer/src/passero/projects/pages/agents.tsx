@@ -1,7 +1,6 @@
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 
-// The agents that run a Lead in both chat and terminal, in the prototype's order.
 export const LEAD_AGENTS = ['claude', 'codex', 'antigravity'] as const
 
 const AGENT_NAMES: Record<string, string> = {
@@ -13,7 +12,6 @@ const AGENT_NAMES: Record<string, string> = {
   pi: 'Pi'
 }
 
-// Effort names stay in English in every language, as the model picker shows them.
 const EFFORT_NAMES: Record<string, string> = {
   minimal: 'Minimal',
   low: 'Low',

@@ -23,7 +23,6 @@ type MenuAction = {
   separatorBefore?: boolean
 }
 
-/** A Project row's ⋯: pin, mark unread, rename, settings, archive and delete, each with its letter key. */
 export function ProjectSidebarMenu({
   project,
   open,

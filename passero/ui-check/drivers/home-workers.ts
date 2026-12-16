@@ -1,4 +1,3 @@
-// The prototype's Workers that run in a workspace of their own (super-agent docs/html/passero-home-1216).
 const a = (t: string) => `● ${t}`
 
 export type WorkerSeed = {

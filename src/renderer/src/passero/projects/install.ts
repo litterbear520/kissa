@@ -18,7 +18,6 @@ export function installHome(): () => void {
   const disposeSync = installHomeSync()
   const disposeFeed = installItemsFeed()
   void loadHome().catch((error: unknown) => console.warn('[passero] Home repo not read:', error))
-  // The UI check fills the page with the prototype's data and points the Router and Leads at seeded tabs.
   if (e2eConfig.exposeStore && typeof window !== 'undefined') {
     Object.assign(window, {
       __passeroHome: {

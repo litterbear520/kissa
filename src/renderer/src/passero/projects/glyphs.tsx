@@ -3,7 +3,6 @@ import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinn
 import type { GlyphIcon, ItemStatus, ProjectGlyph as Glyph } from './model'
 import './projects.css'
 
-// The prototype's own line icons (24px box, 1.6 stroke), so a Project's mark reads the same as there.
 const GLYPH_PATHS: Record<GlyphIcon, React.ReactNode> = {
   wave: <path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" />,
   bird: <path d="M4 19c3-1 5-3 6-6l2-5a4 4 0 0 1 7 1l2 1-2 1v2a6 6 0 0 1-6 6H8z" />,
@@ -48,7 +47,6 @@ export const GLYPH_CHOICES: Glyph[] = [
 
 const GLYPH_SIZES = { sm: [18, 12], lg: [26, 15], xl: [34, 18] } as const
 
-/** A Project's mark: its icon in its color on a faint square of the same color. */
 export function ProjectGlyph({
   glyph,
   size = 'sm'
@@ -80,7 +78,6 @@ export function ProjectGlyph({
   )
 }
 
-/** The Router's mark: three nodes fanning out from one, on the accent square. */
 export function RouterGlyph({ size = 20 }: { size?: number }): React.JSX.Element {
   const icon = Math.round(size * 0.62)
   return (
@@ -108,7 +105,6 @@ export function RouterGlyph({ size = 20 }: { size?: number }): React.JSX.Element
   )
 }
 
-/** An item's state: decide is a half-filled amber circle, review a ring with a dot, run the spinner, done a check. */
 export function ItemStatusIcon({
   status,
   size = 14,

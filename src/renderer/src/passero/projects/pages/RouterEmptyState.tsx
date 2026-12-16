@@ -10,7 +10,6 @@ import { AgentMark, LEAD_AGENTS, agentName } from './agents'
 import { SurfaceToggle } from './NewProjectDialog'
 import './pages.css'
 
-// The Home repo holds router/ and projects/<name>/; an existing registered repo or a new one by name.
 export type HomeRepoChoice =
   | { kind: 'existing'; repoId: string; path: string }
   | { kind: 'new'; name: string }
@@ -19,7 +18,6 @@ export type SetupHomeArgs = { repo: HomeRepoChoice; agent: string; surface: Surf
 
 type HomeSetupModule = { setupHome: (args: SetupHomeArgs) => Promise<void> }
 
-// Lazy and optional: backend/home-setup.ts lands on another branch; until then the glob is empty.
 const HOME_SETUP = import.meta.glob<HomeSetupModule>('../backend/home-setup.ts')
 
 async function setupHome(args: SetupHomeArgs): Promise<void> {
@@ -30,7 +28,6 @@ async function setupHome(args: SetupHomeArgs): Promise<void> {
   await (await load()).setupHome(args)
 }
 
-// null when the Router is set up, else the reason it is not.
 async function setupError(args: SetupHomeArgs): Promise<string | null> {
   try {
     await setupHome(args)
@@ -42,7 +39,6 @@ async function setupError(args: SetupHomeArgs): Promise<string | null> {
 
 type RepoPick = { kind: 'existing'; repoId: string } | { kind: 'new' } | null
 
-/** The Router page before a Router exists: pick the Home repo, the Router's agent and surface, then start. */
 export function RouterEmptyState({
   initialPick = null
 }: {

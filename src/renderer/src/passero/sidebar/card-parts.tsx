@@ -5,7 +5,6 @@ import { WorkspaceNewChatButton } from './WorkspaceNewChatButton'
 
 const part = cardElement<WorktreeCardController>
 
-/** A line row's leading mark: home for the main worktree, a folder for folder workspaces, else a branch. */
 function WorkspaceGlyph({ card }: { card: WorktreeCardController }): React.JSX.Element {
   const Icon = card.isFolder ? Folder : card.worktree.isMainWorktree ? House : GitBranch
   return <Icon className="size-[13px] shrink-0 text-muted-foreground" strokeWidth={1.75} />

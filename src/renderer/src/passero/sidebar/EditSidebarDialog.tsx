@@ -18,7 +18,6 @@ import { setProjectTree, useSidebarPrefs } from './sidebar-prefs'
 
 const ICON_CLASS = 'size-4 shrink-0 text-muted-foreground'
 
-/** Which page entries are their own sidebar rows, and whether Projects list their Workers. */
 export function EditSidebarDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
   const t = useTranslate()
   const settings = useAppStoreKey('settings')

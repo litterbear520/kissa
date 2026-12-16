@@ -54,7 +54,6 @@ export function useWorktreeCardFoundation({
   const drawnCardStyle = selectDrawnWorktreeCardStyle({ settings, worktreeCardsIntroChoice })
   const newCardStyle = isNewWorktreeCardStyle(drawnCardStyle) && !compactLine
   const newCardStyleV2 = drawnCardStyle === 'v2' && !compactLine
-  // Passero's line rows are their own layout, so the Compact card setting does not apply to them.
   const lineCard = drawnCardStyle === 'line' && !compactLine
   const compactWorktreeCards = compactLine || (!lineCard && settings?.compactWorktreeCards === true)
   const cardDetails = useMemo(

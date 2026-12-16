@@ -4,7 +4,6 @@ import { RouterEmptyState } from './pages/RouterEmptyState'
 import { HomeDialogs } from './pages/HomeDialogs'
 import { useHomeStore } from './store'
 
-/** Passero: the Projects list and the Router's first-run setup cover the workspace area; dialogs float above all. */
 export function HomePageHost(): React.JSX.Element {
   const route = useHomeStore((s) => s.route)
   const hasRouter = useHomeStore((s) => s.router?.session != null)

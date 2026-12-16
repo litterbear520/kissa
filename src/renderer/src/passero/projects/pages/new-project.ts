@@ -11,11 +11,9 @@ export type NewProjectDraft = {
 }
 
 function launch(agent: string, effort: string, surface: Surface): LaunchConfig {
-  // model null: the agent's own default model.
   return { agent, model: null, effort, surface }
 }
 
-/** A new Project as the dialog creates it: pinned, on KVM, the Lead and Worker on the agent picked. */
 export function buildProject(draft: NewProjectDraft, id: string, ciName: string | null): Project {
   return {
     id,

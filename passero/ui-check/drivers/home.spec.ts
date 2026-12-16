@@ -1,5 +1,3 @@
-// UI check driver "home": the Router and Projects pages with the prototype's data, one shot per prototype screen
-// (names match super-agent docs/html/passero-home-1216 shots so the side-by-side page pairs them).
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -16,7 +14,6 @@ test.use(HOME_APP_OPTIONS)
 async function shot(page: Page, name: string): Promise<void> {
   await page.mouse.move(720, 880)
   await page.waitForTimeout(1500)
-  // Prompts the app raises on its own (theme matching, setup scripts) are not part of any screen.
   await page
     .getByRole('button', { name: /^(不用了|No thanks)$/ })
     .click({ timeout: 300 })

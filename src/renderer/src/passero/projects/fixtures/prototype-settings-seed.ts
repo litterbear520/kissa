@@ -1,4 +1,3 @@
-// The settings dialog's numbers as the Router/Projects prototype shows them; only the UI check loads it.
 import type { OwnerKey } from '../model'
 import { useHomeStore, workersOf } from '../store'
 import { useSettingsStore, type UsageRow } from '../pages/settings-state'
@@ -16,7 +15,6 @@ function usageOf(owner: OwnerKey, leadAgent: string): UsageRow[] {
   ]
 }
 
-/** Call after loadPrototypeSeed(): the usage rows name the seeded Workers. */
 export function loadPrototypeSettingsSeed(now = Date.now()): void {
   const { router, projects } = useHomeStore.getState()
   const usage: Partial<Record<OwnerKey, UsageRow[]>> = {

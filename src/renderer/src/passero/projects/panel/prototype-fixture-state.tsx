@@ -1,4 +1,3 @@
-// Shared by this folder's fixtures: the prototype's data and language, and a way to open a Radix menu.
 import type React from 'react'
 import { i18n, loadRendererUiLanguage } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
@@ -34,7 +33,6 @@ export async function pressFirst(selector: string): Promise<void> {
   el?.dispatchEvent(
     new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' })
   )
-  // Lets the open state paint before the shot.
   await new Promise((resolve) => setTimeout(resolve, 200))
 }
 

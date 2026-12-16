@@ -127,7 +127,6 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
       createNonSecureContextUuid(),
       ci
     )
-    // With a Home repo the Project gets its folder, workspace and Lead; without one it lives on the page only.
     if (currentHomePath()) {
       void createProject(project).catch((error: unknown) =>
         toast.error(t('passero.homeBackend.createFailed', 'Could not open this Project'), {

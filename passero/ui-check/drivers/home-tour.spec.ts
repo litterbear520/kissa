@@ -1,6 +1,4 @@
-// A walk through the Router and Projects pages by clicking, for the recording that goes with the side-by-side page.
-// Frames land in TOUR_FRAMES (frame-00001.png…); ffmpeg joins them at 8 fps. Playwright's own video recording
-// keeps the hidden first window from loading on macOS.
+// Frames, not Playwright's own video recording: that keeps the hidden first window from loading on macOS.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -13,7 +11,6 @@ test.use(HOME_APP_OPTIONS)
 const FRAMES = process.env.TOUR_FRAMES ?? path.join(os.tmpdir(), 'home-tour-frames')
 const pause = (page: Page, ms = 1400) => page.waitForTimeout(ms)
 
-/** Shoots the window every 125 ms until stopped. */
 function recordFrames(page: Page): () => Promise<void> {
   fs.mkdirSync(FRAMES, { recursive: true })
   let frame = 0
