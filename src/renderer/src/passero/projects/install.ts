@@ -1,5 +1,5 @@
 import { e2eConfig } from '@/app-shell/startup/e2e-config'
-import { installHomeRouteGuard } from './navigation'
+import { goHome, installHomeRouteGuard, openWorkerTab } from './navigation'
 import { homeActions, useHomeStore } from './store'
 
 export function installHome(): () => void {
@@ -10,6 +10,8 @@ export function installHome(): () => void {
     testWindow.__passeroHome = {
       store: useHomeStore,
       actions: homeActions,
+      goHome,
+      openWorkerTab,
       loadPrototypeSeed: async (now?: number) =>
         (await import('./prototype-seed')).loadPrototypeSeed(now)
     }
