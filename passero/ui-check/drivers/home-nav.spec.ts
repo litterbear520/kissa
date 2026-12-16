@@ -16,7 +16,11 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.mouse.move(720, 880)
   await page.waitForTimeout(1200)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
-  await capture(page, { path: path.join(SHOT_DIR, `${PREFIX}-nav-${name}.png`) }, { keepTimes: true })
+  await capture(
+    page,
+    { path: path.join(SHOT_DIR, `${PREFIX}-nav-${name}.png`) },
+    { keepTimes: true }
+  )
 }
 
 type Seen = {
@@ -37,7 +41,9 @@ function seen(page: Page): Promise<Seen> {
     const group = wt
       ? (s.groupsByWorktree[wt] ?? []).find((g) => g.id === s.activeGroupIdByWorktree[wt])
       : null
-    const tab = group ? (s.unifiedTabsByWorktree[wt!] ?? []).find((t) => t.id === group.activeTabId) : null
+    const tab = group
+      ? (s.unifiedTabsByWorktree[wt!] ?? []).find((t) => t.id === group.activeTabId)
+      : null
     const on = document.querySelector('[data-hp-page-tab="on"]')
     return {
       route: route ? (route.kind === 'project' ? `project:${route.id}` : route.kind) : null,
