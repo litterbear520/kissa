@@ -195,14 +195,6 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
     },
     WORKERS.filter((w) => !SHOWN.has(w.id)).map((w) => ({ ...workers[w.id]!, title: w.title }))
   )
-  // Visit each live Worker's workspace once so its terminal starts and prints before any shot.
-  for (const id of SHOWN) {
-    await page.evaluate(
-      (wt) => window.__store!.getState().setActiveWorktree(wt),
-      workers[id]!.worktreeId
-    )
-    await page.waitForTimeout(900)
-  }
   await page.waitForTimeout(1500)
   await page.evaluate(
     (list) => {
