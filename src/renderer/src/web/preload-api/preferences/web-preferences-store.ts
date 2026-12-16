@@ -247,8 +247,7 @@ export async function syncRuntimeBackedSettings(
         // Host-gated settings are written only to the host whose support was checked.
         const result =
           typeof runtimeUpdates.nativeChatAutoContinueAfterUsageLimit === 'boolean' ||
-          typeof runtimeUpdates.worktreeCardDetailsRow === 'boolean' ||
-          typeof runtimeUpdates.experimentalWorktreeCardV2 === 'boolean'
+          cardPreferences.hostGated(runtimeUpdates)
             ? await chatSettings.call<SettingsResult>(
                 requestedEnvironment,
                 'settings.update',
@@ -272,6 +271,7 @@ export async function syncRuntimeBackedSettings(
         if (requireActiveEnvironmentOrNull()?.id !== requestedEnvironment.id) {
           delete runtimeSettings.worktreeCardDetailsRow
           delete runtimeSettings.experimentalWorktreeCardV2
+          delete runtimeSettings.passeroWorktreeCardLine
           delete runtimeSettings.worktreeCardStyleInSettings
           delete runtimeSettings.experimentalNewWorktreeCardStyle
         }

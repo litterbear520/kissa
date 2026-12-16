@@ -5,6 +5,7 @@ type CardStyleSettings = Pick<
   Partial<GlobalSettings>,
   | 'experimentalNewWorktreeCardStyle'
   | 'experimentalWorktreeCardV2'
+  | 'passeroWorktreeCardLine'
   | 'worktreeCardStyleInSettings'
   | 'worktreeCardDetailsRow'
   | 'compactWorktreeCards'
@@ -21,6 +22,8 @@ export function read(
       typeof host.worktreeCardDetailsRow === 'boolean' ? environmentId : null
     webRuntimeState.worktreeCardV2RuntimeEnvironmentId =
       typeof host.experimentalWorktreeCardV2 === 'boolean' ? environmentId : null
+    webRuntimeState.worktreeCardLineRuntimeEnvironmentId =
+      typeof host.passeroWorktreeCardLine === 'boolean' ? environmentId : null
   }
   return {
     ...(environmentStillActive && typeof host.worktreeCardDetailsRow === 'boolean'
@@ -39,6 +42,8 @@ export function read(
             typeof host.experimentalWorktreeCardV2 === 'boolean'
               ? host.experimentalWorktreeCardV2
               : false,
+          // Why: a host without One line draws its saved upstream style, so absent means not line.
+          passeroWorktreeCardLine: host.passeroWorktreeCardLine === true,
           worktreeCardStyleInSettings:
             typeof host.worktreeCardStyleInSettings === 'boolean'
               ? host.worktreeCardStyleInSettings
@@ -64,6 +69,19 @@ export function updates(patch: CardStyleSettings, environmentId: string): CardSt
     ...(typeof patch.experimentalWorktreeCardV2 === 'boolean' &&
     webRuntimeState.worktreeCardV2RuntimeEnvironmentId === environmentId
       ? { experimentalWorktreeCardV2: patch.experimentalWorktreeCardV2 }
+      : {}),
+    ...(typeof patch.passeroWorktreeCardLine === 'boolean' &&
+    webRuntimeState.worktreeCardLineRuntimeEnvironmentId === environmentId
+      ? { passeroWorktreeCardLine: patch.passeroWorktreeCardLine }
       : {})
   }
+}
+
+/** Card preferences only the host that reported them may receive. */
+export function hostGated(patch: CardStyleSettings): boolean {
+  return [
+    patch.worktreeCardDetailsRow,
+    patch.experimentalWorktreeCardV2,
+    patch.passeroWorktreeCardLine
+  ].some((value) => typeof value === 'boolean')
 }

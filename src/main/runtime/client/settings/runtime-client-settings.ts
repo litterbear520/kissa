@@ -115,6 +115,7 @@ export class RuntimeClientSettingsController {
       githubProjects: settings.githubProjects,
       experimentalNewWorktreeCardStyle: settings.experimentalNewWorktreeCardStyle === true,
       experimentalWorktreeCardV2: settings.experimentalWorktreeCardV2 === true,
+      passeroWorktreeCardLine: settings.passeroWorktreeCardLine !== false,
       worktreeCardStyleInSettings: settings.worktreeCardStyleInSettings === true,
       worktreeCardDetailsRow: settings.worktreeCardDetailsRow !== false,
       compactWorktreeCards: settings.compactWorktreeCards === true,
