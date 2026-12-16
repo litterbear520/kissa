@@ -255,6 +255,16 @@ export const RULES = [
     onConflict: 'The launcher build script changed; keep the version resource naming Passero.'
   },
   {
+    id: 'cli-launcher-user-data',
+    why: "The CLI launchers start the desktop's Bun runtime from Passero's data folder, never from official Orca's.",
+    files: ['native/windows-cli-launcher/src/main.rs', 'resources/darwin/bin/orca', 'resources/linux/bin/orca-ide'],
+    find: /base\.join\("(?:Orca|orca)"\)|"\$HOME\/Library\/Application Support\/(?:Orca|orca)"|"\$\{XDG_CONFIG_HOME:-\$HOME\/\.config\}\/(?:Orca|orca)"/g,
+    replace: (match) =>
+      match.replace(/(?:Orca|orca)(?="\)?$)/, (name) => (name === 'Orca' ? IDENTITY.productName : IDENTITY.packageName)),
+    expect: { exact: 6 },
+    onConflict: "A launcher changed where it finds the desktop's data folder; every candidate must be Passero's."
+  },
+  {
     id: 'protocol-registration',
     why: 'Windows registers passero:// at launch and must never take orca:// from Orca.',
     files: ['src/main/startup/open-routing/orca-protocol-registration.ts'],
@@ -1204,6 +1214,7 @@ export const HOME_NAME_ALLOW = [
     reason: 'Inside Passero\'s own data: its userData folder, ~/.passero (bots, MCP host lists), the Codex homes and history store it keeps under userData, and the agent overlays it builds there.',
     files: [
       'config/nsis/*',
+      'native/windows-cli-launcher/src/main.rs',
       'src/cli/plugins/authoring/*',
       'src/cli/runtime/serve/startup/*',
       'src/cli/specs/*',
@@ -1274,7 +1285,7 @@ export const HOME_NAME_ALLOW = [
       'orca-extension-api-token', 'orca-original-manifest', 'orca-original-worker', 'orca-content-script-api', 'orca-background',
       'orca-uninstalled', 'orca-claude-statusline-', 'orca-claude-statusline-last-',
       'orca-checkout-identity', 'orca-diagnostic-bundle-previews', 'orca-antigravity-prompts', 'orca-browser-', '.orca-web-client-files',
-      '.orca-profile-merge', '.orca-legacy-copy'
+      '.orca-profile-merge', '.orca-legacy-copy', '.orca-memories-migration'
     ]
   },
   {
