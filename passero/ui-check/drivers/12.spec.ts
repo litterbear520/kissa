@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { steadyPage, test } from './fixture'
+import { failCheck, steadyPage, test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -125,6 +125,7 @@ async function check(page: Page, label: string, fn: () => Promise<string>): Prom
   try {
     notes.push(`${label}: ${await fn()}`)
   } catch (error) {
+    failCheck(label, error)
     notes.push(`${label}: ERROR ${String(error).split('\n').slice(0, 3).join(' / ')}`)
     await shot(page, `err-${label.replace(/\W+/g, '-')}`).catch(() => undefined)
   }
@@ -183,10 +184,10 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
   await web.evaluate(async () => window.__store!.getState().fetchAllWorktrees())
   await web.waitForTimeout(1500)
   const webFresh = await worktreeIdByPath(web, 'fresh-web')
-  const webFresh2 = await worktreeIdByPath(web, 'fresh-web-2')
   if (!webFresh) {
     throw new Error('the web client lists no fresh-web workspace')
   }
+  const webFresh2 = await worktreeIdByPath(web, 'fresh-web-2')
   notes.push(`web ids: fresh-web=${webFresh} fresh-web-2=${webFresh2} main=${mainId}`)
   web.on('console', (msg) => {
     const text = msg.text()
@@ -301,6 +302,9 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
   })
   await check(web, 'web: + add file or image (workspace with no session yet)', async () => {
     await plus().click()
+    if (await itemOff(/添加文件或图片/)) {
+      return 'disabled (greyed out)'
+    }
     const chooser = web.waitForEvent('filechooser', { timeout: 3000 }).then(
       () => 'file chooser opened',
       () => 'no file chooser'
@@ -415,6 +419,9 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
       }
     })
     await plus().click()
+    if (await itemOff(/添加文件或图片/)) {
+      return 'disabled (greyed out)'
+    }
     await web.getByRole('menuitem', { name: /添加文件或图片/ }).click()
     await web.waitForTimeout(1000)
     notes.push(

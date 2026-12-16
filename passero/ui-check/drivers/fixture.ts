@@ -76,9 +76,38 @@ export async function steadyPage(page: Page): Promise<void> {
   await page.evaluate(SEEN_HINTS)
 }
 
-export const test = orcaTest.extend({
+// compare.mjs reads these annotation types from each test's results into summary.json.
+export const SKIPPED_SHOT = 'ui-check skipped shot'
+export const FAILED_CHECK = 'ui-check failed check'
+
+const firstLine = (error: unknown): string =>
+  String(error)
+    .split('\n')
+    .find((line) => line.trim()) ?? ''
+
+/** Records a shot this runner cannot take and why. */
+export function skipShot(shot: string, why: string): void {
+  test.info().annotations.push({ type: SKIPPED_SHOT, description: `${shot}: ${why}` })
+}
+
+/** Records a step that threw; the driver goes on shooting and the test fails at its end. */
+export function failCheck(label: string, error: unknown): void {
+  test.info().annotations.push({ type: FAILED_CHECK, description: `${label}: ${firstLine(error)}` })
+}
+
+export const test = orcaTest.extend<{ settleChecks: void }>({
   electronApp: async ({ electronApp }, provideFixture) => {
     await steadyApp(electronApp)
     await provideFixture(electronApp)
-  }
+  },
+  settleChecks: [
+    async ({}, provideFixture, testInfo) => {
+      await provideFixture()
+      const failed = testInfo.annotations.filter((a) => a.type === FAILED_CHECK)
+      if (failed.length > 0) {
+        throw new Error(`failed checks: ${failed.map((a) => a.description).join('; ')}`)
+      }
+    },
+    { auto: true }
+  ]
 })

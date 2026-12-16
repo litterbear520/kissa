@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { test } from './fixture'
+import { skipShot, test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -14,6 +14,7 @@ import { capture } from './capture'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots05')
 const STUB = path.join(process.cwd(), 'tests', 'e2e', 'fixtures', 'structured-pi-stub.cjs')
+const CLAUDE_STUB = path.join(process.cwd(), 'passero', 'ui-check', 'drivers', 'claude-model-list-stub.cjs')
 const notes: string[] = []
 
 function createPiStubBin(): { binDir: string; wrapperPath: string } {
@@ -25,6 +26,12 @@ function createPiStubBin(): { binDir: string; wrapperPath: string } {
   const cmd = `"${process.execPath}" "${STUB}" "${path.join(dir, 'pi.jsonl')}" "${path.join(dir, 'sessions')}"`
   fs.writeFileSync(wrapperPath, `#!/bin/sh\nexec ${cmd} "$@"\n`)
   fs.chmodSync(wrapperPath, 0o755)
+  // The same Claude models on every runner, whether or not a real claude is installed.
+  fs.writeFileSync(
+    path.join(binDir, 'claude'),
+    `#!/bin/sh\nexec "${process.execPath}" "${CLAUDE_STUB}" "$@"\n`,
+    { mode: 0o755 }
+  )
   return { binDir, wrapperPath }
 }
 
@@ -94,6 +101,10 @@ async function runningAnimations(page: Page): Promise<string[]> {
     })
   )
 }
+
+const TOP_EFFORT = { claude: 'Max', codex: 'Ultra', antigravity: 'Extra high' } as const
+const topLevel = (label: keyof typeof TOP_EFFORT): string =>
+  TOP_EFFORT[label].toLowerCase().replace(' ', '')
 
 async function browse(page: Page, agent: RegExp): Promise<boolean> {
   const tab = picker(page).getByRole('tab', { name: agent })
@@ -207,10 +218,12 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
     [/^Codex$/, 'codex'],
     [/^Antigravity$/, 'antigravity']
   ] as const) {
-    // On Linux CI no Claude, Codex or Antigravity CLI is installed, so the picker has no tab for them and these
-    // shots are skipped on both versions; stub CLIs bring the tab but no model list.
+    // Claude comes from the stub; Codex and Antigravity need their real CLIs, which a CI runner lacks.
     if (!(await browse(page, agent))) {
       notes.push(`${label}: no tab`)
+      for (const name of [`${label}-browsed`, `${label}-${topLevel(label)}`]) {
+        skipShot(`passero-${name}.png`, `the model picker has no ${agent.source.slice(1, -1)} tab`)
+      }
       continue
     }
     const rows = await picker(page).locator('[cmdk-item]').allInnerTexts()
@@ -234,12 +247,14 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
       `${label}: rows=${rows.map((r) => r.trim()).join(' / ')} slider=${levels} modes=${modes.join(',') || 'none'}`
     )
     await shot(page, `${label}-browsed`)
-    const top = label === 'codex' ? 'Ultra' : label === 'claude' ? 'Max' : 'Extra high'
+    const top = TOP_EFFORT[label]
     const reached = await effortTo(page, top)
     notes.push(`${label}: slider to ${top} -> ${reached}`)
     if (reached) {
       await page.mouse.move(700, 200)
-      await shot(page, `${label}-${top.toLowerCase().replace(' ', '')}`)
+      await shot(page, `${label}-${topLevel(label)}`)
+    } else {
+      skipShot(`passero-${label}-${topLevel(label)}.png`, `the ${label} effort slider is missing or off`)
     }
     if (label === 'claude' && reached === 'Max') {
       notes.push(`animations open at Max: ${(await runningAnimations(page)).join(' ')}`)
@@ -259,8 +274,7 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
   }
   await openPicker(page)
   notes.push(`before pending: ${await listBox()}`)
-  // The pending switch, Claude at Max in 1280 and Claude at High in light need the Claude tab, which needs a Claude
-  // CLI with its model list; Linux CI has none, so these three are skipped there on both versions.
+  // The pending switch, Claude at Max in 1280 and Claude at High in light need the Claude tab.
   if (await browse(page, /^Claude$/)) {
     await picker(page).getByRole('option').first().click()
     await page.waitForTimeout(1200)
@@ -293,6 +307,9 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
     await closePicker(page)
   } else {
     notes.push('claude: no tab, skipped picker-pending, picker-1280 and picker-light')
+    for (const name of ['picker-pending', 'picker-1280', 'picker-light']) {
+      skipShot(`passero-${name}.png`, 'the model picker has no Claude tab')
+    }
     await closePicker(page)
   }
 

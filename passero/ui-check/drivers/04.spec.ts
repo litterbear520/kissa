@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'
-import { test } from './fixture'
+import { failCheck, test } from './fixture'
 import {
   ensureTerminalVisible,
   waitForActiveWorktree
@@ -249,6 +249,7 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
     try {
       notes.push(`${label}: ${await fn()}`)
     } catch (error) {
+      failCheck(label, error)
       const where = await page.evaluate(() => {
         const st = window.__store!.getState()
         return `active=${st.activeWorktreeId} view=${st.activeView} focus=${document.activeElement?.tagName}`

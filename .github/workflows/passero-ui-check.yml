@@ -394,6 +394,7 @@ jobs:
             jq -r '"same \(.screenshots.counts.same), changed \(.screenshots.counts.changed), new \(.screenshots.counts.new), gone \(.screenshots.counts.gone), unstable \(.screenshots.counts.unstable); goldens passed \(.goldens.passed), failed \(.goldens.failed | length), flaky \(.goldens.flaky | length), skipped \(.goldens.skipped)"' "$summary"
             echo
             jq -r '.drivers[] | "- driver \(.key): \(.state)\(if .note then " (\(.note))" else "" end)"' "$summary"
+            jq -r '.drivers[] | .key as $k | .skippedShots[]? | "- not shot \($k) \(.name): \(.why)"' "$summary"
             jq -r '.screenshots.changed[] | "- changed \(.key) \(.name) \(.ratio) in \(.sheet): \(.state // "")"' "$summary"
             jq -r '.screenshots.unstable[] | "- unstable \(.key) \(.name) in \(.sheet // "no sheet"): \(.state // "")"' "$summary"
             jq -r '.goldens.flaky[] | "- flaky golden \(.title) (\(.file)): failed once, passed when run again"' "$summary"

@@ -134,7 +134,11 @@ function writeSheet(file, rows) {
   fs.writeFileSync(file, PNG.sync.write(sheet))
 }
 
-/** One driver's state from its shoot.sh records: failed, skipped (every test skipped) or passed. */
+// Annotation type drivers/fixture.ts's skipShot() records.
+const SKIPPED_SHOT = 'ui-check skipped shot'
+
+/** One driver's state from its shoot.sh records: failed, skipped (every test skipped) or passed, with the
+ *  shots it recorded as not taken. */
 function driverState(key, dir) {
   const files = fs.existsSync(dir) ? fs.readdirSync(dir) : []
   const read = (pattern) =>
@@ -146,10 +150,17 @@ function driverState(key, dir) {
   }
   const exit = runs.find((r) => r.exit !== 0)?.exit ?? 0
   const tests = []
+  const skippedShots = new Map()
   const walk = (suite) => {
     for (const spec of suite.specs ?? []) {
       for (const t of spec.tests ?? []) {
         const last = t.results?.at(-1)
+        for (const a of [...(t.annotations ?? []), ...(last?.annotations ?? [])]) {
+          if (a.type === SKIPPED_SHOT && a.description) {
+            const [name, ...why] = a.description.split(': ')
+            skippedShots.set(name, why.join(': '))
+          }
+        }
         tests.push({
           title: spec.title,
           status: last?.status ?? 'skipped',
@@ -167,15 +178,18 @@ function driverState(key, dir) {
   const failed = tests.filter((t) => t.status !== 'passed' && t.status !== 'skipped')
   const skipped = tests.filter((t) => t.status === 'skipped')
   const firstLine = (text) => (text ?? '').split('\n').find((l) => l.trim()) ?? ''
+  const shots = skippedShots.size
+    ? { skippedShots: [...skippedShots].sort().map(([name, why]) => ({ name, why })) }
+    : {}
   if (exit !== 0 || failed.length > 0) {
     const why = failed.map((t) => `${t.title}: ${firstLine(t.error)}`.slice(0, 300)).join('; ')
-    return { key, state: 'failed', note: why || `exit ${exit}, see run-*.log` }
+    return { key, state: 'failed', note: why || `exit ${exit}, see run-*.log`, ...shots }
   }
   if (tests.length > 0 && skipped.length === tests.length) {
-    return { key, state: 'skipped', note: skipped.map((t) => t.title).join('; ') }
+    return { key, state: 'skipped', note: skipped.map((t) => t.title).join('; '), ...shots }
   }
   const note = skipped.length ? `skipped: ${skipped.map((t) => t.title).join('; ')}` : undefined
-  return { key, state: 'passed', ...(note ? { note } : {}) }
+  return { key, state: 'passed', ...(note ? { note } : {}), ...shots }
 }
 
 function goldenTests(report) {
@@ -447,9 +461,11 @@ function main() {
   const failedDrivers = drivers.filter((d) => d.state === 'failed')
   const failed = failedDrivers.length + summary.goldens.failed.length
   const flaky = summary.goldens.flaky.length
+  const notShot = drivers.reduce((sum, d) => sum + (d.skippedShots?.length ?? 0), 0)
   summary.description =
     `${counts.changed} changed, ${counts.new} new, ${counts.gone ? `${counts.gone} gone, ` : ''}` +
-    `${counts.unstable} unstable, ${failed} failed${flaky ? `, ${flaky} flaky` : ''}`
+    `${counts.unstable} unstable, ${failed} failed${flaky ? `, ${flaky} flaky` : ''}` +
+    `${notShot ? `, ${notShot} not shot` : ''}`
   summary.failures = [
     ...failedDrivers.map((d) => `driver ${d.key}`),
     ...summary.goldens.failed.map((g) => `golden ${g.title}`)
