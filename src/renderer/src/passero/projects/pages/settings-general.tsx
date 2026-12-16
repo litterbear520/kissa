@@ -3,10 +3,17 @@ import { Archive, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { ProjectGlyph } from '../glyphs'
-import type { Project, RouterConfig } from '../model'
+import { projectKey, type Project, type RouterConfig } from '../model'
 import { homeActions } from '../store'
 import { closeHomeDialog } from '../dialog-requests'
-import { LaunchRow, SettingBlock, SettingRow, SwitchRow } from './settings-controls'
+import {
+  LaunchRow,
+  SaveError,
+  SettingBlock,
+  SettingRow,
+  SwitchRow,
+  useCommitOnBlur
+} from './settings-controls'
 import { useSettingsStore } from './settings-state'
 
 const INSTRUCTIONS_MAX = 32768
@@ -16,6 +23,16 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
   const t = useTranslate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const update = (patch: Partial<Project>): void => homeActions.updateProject(project.id, patch)
+  const owner = projectKey(project.id)
+  const worktreeId = project.leadSession?.worktreeId ?? null
+  const name = useCommitOnBlur<HTMLInputElement>(project.name, (next) => {
+    if (next.trim()) {
+      update({ name: next.trim() })
+    }
+  })
+  const instructions = useCommitOnBlur<HTMLTextAreaElement>(project.instructions, (next) =>
+    update({ instructions: next })
+  )
   return (
     <>
       <h4>{t('passero.projectPages.general', 'General')}</h4>
@@ -23,18 +40,23 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
         <div data-hp="namebox" className="w-[260px]">
           <ProjectGlyph glyph={project.glyph} size="lg" />
           <input
-            value={project.name}
+            {...name}
             aria-label={t('passero.projectPages.name', 'Name')}
-            onChange={(e) => update({ name: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                e.currentTarget.blur()
+              }
+            }}
           />
         </div>
       </SettingRow>
+      <SaveError owner={owner} field="name" />
       <SettingBlock
         label={t('passero.projectPages.instructions', 'Instructions')}
         aside={
           <span data-hp="cnt">
             {t('passero.projectPages.instructionsCount', 'AGENTS.md · {{used}} / {{max}}', {
-              used: count.format(project.instructions.length),
+              used: count.format(instructions.value.length),
               max: count.format(INSTRUCTIONS_MAX)
             })}
           </span>
@@ -44,18 +66,28 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
           data-hp="inp"
           rows={6}
           maxLength={INSTRUCTIONS_MAX}
-          value={project.instructions}
+          {...instructions}
           aria-label={t('passero.projectPages.instructions', 'Instructions')}
-          onChange={(e) => update({ instructions: e.target.value })}
         />
+        <SaveError owner={owner} field="instructions" />
       </SettingBlock>
-      <LaunchRow label={t('passero.projectPages.lead', 'Lead')} launch={project.lead} locked />
+      <LaunchRow
+        label={t('passero.projectPages.lead', 'Lead')}
+        launch={project.lead}
+        worktreeId={worktreeId}
+        locked
+        onLaunch={(lead) => update({ lead })}
+      />
+      <SaveError owner={owner} field="lead" />
       <LaunchRow
         label={t('passero.projectPages.workerDefault', 'Worker default')}
         launch={project.worker}
+        worktreeId={worktreeId}
         locked={false}
+        onLaunch={(worker) => update({ worker })}
         onSurface={(surface) => update({ worker: { ...project.worker, surface } })}
       />
+      <SaveError owner={owner} field="worker" />
       <SwitchRow
         owner={`project:${project.id}`}
         name="resumeAfterLimit"
@@ -141,7 +173,14 @@ export function RouterGeneral({ router }: { router: RouterConfig }): React.JSX.E
           </SettingBlock>
         </>
       )}
-      <LaunchRow label={t('passero.projectPages.router', 'Router')} launch={router.lead} locked />
+      <LaunchRow
+        label={t('passero.projectPages.router', 'Router')}
+        launch={router.lead}
+        worktreeId={router.session?.worktreeId ?? null}
+        locked
+        onLaunch={(lead) => homeActions.updateRouter({ lead })}
+      />
+      <SaveError owner="router" field="lead" />
     </>
   )
 }

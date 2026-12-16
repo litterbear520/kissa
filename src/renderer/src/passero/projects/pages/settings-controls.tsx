@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react'
-import { ChevronDown, Lock } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { CircleAlert, Lock } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import type { LaunchConfig, OwnerKey, Surface } from '../model'
-import { AgentMark, agentName, effortName } from './agents'
+import { LaunchPicker } from './launch-picker'
+import { saveKey, type SavedField } from '../home-feedback'
+import { useHomeStore } from '../store'
 import { setSwitch, switchOn, useSettingsStore, type SettingSwitch } from './settings-state'
 import { SurfaceToggle } from './NewProjectDialog'
 
@@ -85,24 +87,22 @@ export function SwitchRow({
 export function LaunchRow({
   label,
   launch,
+  worktreeId,
   locked,
+  onLaunch,
   onSurface
 }: {
   label: string
   launch: LaunchConfig
+  worktreeId: string | null
   locked: boolean
+  onLaunch: (launch: LaunchConfig) => void
   onSurface?: (surface: Surface) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const name = [agentName(launch.agent), launch.model].filter(Boolean).join(' · ')
   return (
     <SettingRow label={label}>
-      <button type="button" data-hp="mpick">
-        <AgentMark agent={launch.agent} size={14} />
-        {name}
-        {launch.effort && <span data-hp="lv">{effortName(launch.effort)}</span>}
-        <ChevronDown size={12} />
-      </button>
+      <LaunchPicker launch={launch} worktreeId={worktreeId} onChange={onLaunch} />
       <SurfaceToggle value={launch.surface} onChange={onSurface} locked={locked} iconSize={12} />
       {locked && (
         <Lock
@@ -115,10 +115,49 @@ export function LaunchRow({
   )
 }
 
+/** A failed write of this field, as the backend reported it. */
+export function SaveError({
+  owner,
+  field
+}: {
+  owner: OwnerKey
+  field: SavedField
+}): React.JSX.Element | null {
+  const message = useHomeStore((s) => s.saveErrors[saveKey(owner, field)])
+  return message ? (
+    <div data-hp="save-err" role="alert">
+      <CircleAlert size={13} />
+      {message}
+    </div>
+  ) : null
+}
+
 export function formatTokens(tokens: number, zh: boolean): string {
   return zh ? `${(tokens / 10000).toFixed(1)}万` : `${(tokens / 1000).toFixed(0)}K`
 }
 
 export function formatKb(bytes: number): string {
   return `${Math.round(bytes / 1024)} KB`
+}
+
+/** Edits stay local until the field loses focus, so each change is one write, not one per key. */
+export function useCommitOnBlur<E extends HTMLInputElement | HTMLTextAreaElement>(
+  value: string,
+  commit: (next: string) => void
+): {
+  value: string
+  onChange: (e: React.ChangeEvent<E>) => void
+  onBlur: () => void
+} {
+  const [draft, setDraft] = useState<string | null>(null)
+  return {
+    value: draft ?? value,
+    onChange: (e) => setDraft(e.target.value),
+    onBlur: () => {
+      if (draft !== null && draft !== value) {
+        commit(draft)
+      }
+      setDraft(null)
+    }
+  }
 }

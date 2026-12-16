@@ -3,14 +3,16 @@ import { ArrowUp, ExternalLink, FileText, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
-import type { OwnerKey, Project, RouterConfig } from '../model'
+import { projectKey, type OwnerKey, type Project, type RouterConfig } from '../model'
 import { homeActions } from '../store'
 import {
+  SaveError,
   SettingBlock,
   SettingRow,
   SettingSwitchControl,
   SwitchRow,
-  formatKb
+  formatKb,
+  useCommitOnBlur
 } from './settings-controls'
 import { useSettingsStore } from './settings-state'
 
@@ -140,6 +142,10 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
   const [note, setNote] = useState('')
   const [openedAt] = useState(() => Date.now())
   const updatedAt = useSettingsStore((s) => s.memoryUpdatedAt[`project:${project.id}`])
+  const owner = projectKey(project.id)
+  const goal = useCommitOnBlur<HTMLTextAreaElement>(project.goal, (next) =>
+    homeActions.updateProject(project.id, { goal: next })
+  )
   const remember = (): void => {
     const text = note.trim()
     if (text) {
@@ -154,7 +160,7 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
         label={t('passero.projectPages.initialGoal', 'Initial goal')}
         aside={
           <span data-hp="cnt">
-            {count.format(project.goal.length)} / {count.format(GOAL_MAX)}
+            {count.format(goal.value.length)} / {count.format(GOAL_MAX)}
           </span>
         }
       >
@@ -162,10 +168,10 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
           data-hp="inp"
           rows={3}
           maxLength={GOAL_MAX}
-          value={project.goal}
+          {...goal}
           aria-label={t('passero.projectPages.initialGoal', 'Initial goal')}
-          onChange={(e) => homeActions.updateProject(project.id, { goal: e.target.value })}
         />
+        <SaveError owner={owner} field="goal" />
       </SettingBlock>
       <SettingBlock
         label={t('passero.projectPages.autoMemory', 'Automatic memory')}
@@ -191,6 +197,7 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
             {m}
           </div>
         ))}
+        <SaveError owner={owner} field="memory" />
       </SettingBlock>
       <div data-hp="composer">
         <textarea

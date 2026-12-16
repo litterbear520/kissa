@@ -12,24 +12,8 @@ const AGENT_NAMES: Record<string, string> = {
   pi: 'Pi'
 }
 
-const EFFORT_NAMES: Record<string, string> = {
-  minimal: 'Minimal',
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-  xhigh: 'Extra high',
-  max: 'Max',
-  ultra: 'Ultra',
-  persistent: 'Persistent',
-  ultracode: 'Ultracode'
-}
-
 export function agentName(agent: string): string {
   return AGENT_NAMES[agent] ?? agent
-}
-
-export function effortName(effort: string): string {
-  return EFFORT_NAMES[effort] ?? effort
 }
 
 export function AgentMark({ agent, size }: { agent: string; size: number }): React.JSX.Element {

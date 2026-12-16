@@ -7,11 +7,19 @@ export type NewProjectDraft = {
   glyph: ProjectGlyph
   agent: string
   surface: Surface
+  /** Null follows the Lead's agent and surface. */
+  worker: LaunchConfig | null
   files: ProjectFile[]
 }
 
 function launch(agent: string, effort: string, surface: Surface): LaunchConfig {
   return { agent, model: null, effort, surface }
+}
+
+export function workerOf(
+  draft: Pick<NewProjectDraft, 'agent' | 'surface' | 'worker'>
+): LaunchConfig {
+  return draft.worker ?? launch(draft.agent, 'high', draft.surface)
 }
 
 export function buildProject(draft: NewProjectDraft, id: string, ciName: string | null): Project {
@@ -25,7 +33,7 @@ export function buildProject(draft: NewProjectDraft, id: string, ciName: string 
     hosts: ['kvm'],
     lead: launch(draft.agent, 'medium', draft.surface),
     leadSession: null,
-    worker: launch(draft.agent, 'high', draft.surface),
+    worker: workerOf(draft),
     automations: [],
     subscriptions: ciName ? [{ source: 'github', name: ciName, enabled: false }] : [],
     memory: [],

@@ -6,12 +6,13 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useShallow } from '@/store/shallow'
 import { GLYPH_CHOICES, ProjectGlyph } from '../glyphs'
-import type { ProjectFile, Surface } from '../model'
+import type { LaunchConfig, ProjectFile, Surface } from '../model'
 import { homeActions, type NewProjectPrefill } from '../store'
 import { closeHomeDialog } from '../dialog-requests'
 import { AgentMark, LEAD_AGENTS, agentName } from './agents'
 import { CloseButton, HomeDialogShell } from './dialog-shell'
-import { buildProject, fileOf } from './new-project'
+import { buildProject, fileOf, workerOf } from './new-project'
+import { LaunchPicker } from './launch-picker'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import { toast } from 'sonner'
 import { currentHomePath } from '../backend/home-state'
@@ -111,6 +112,8 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
   })
   const [agent, setAgent] = useState<string>('claude')
   const [surface, setSurface] = useState<Surface>('chat')
+  const [worker, setWorker] = useState<LaunchConfig | null>(null)
+  const workerShown = workerOf({ agent, surface, worker })
   const [files, setFiles] = useState<ProjectFile[]>([])
   const repoChoices = [...knownRepos, ...repos.filter((r) => !knownRepos.includes(r))]
   const ready = name.trim().length > 0
@@ -123,7 +126,7 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
       ? t('passero.projectPages.ciOf', 'CI on the default branch of {{repo}}', { repo: repos[0] })
       : null
     const project = buildProject(
-      { name, goal, repos, glyph: GLYPH_CHOICES[glyph], agent, surface, files },
+      { name, goal, repos, glyph: GLYPH_CHOICES[glyph], agent, surface, worker, files },
       createNonSecureContextUuid(),
       ci
     )
@@ -237,6 +240,15 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
         ))}
         <span data-hp="pg-grow" />
         <SurfaceToggle value={surface} onChange={setSurface} />
+      </div>
+      <div data-hp="fl">{t('passero.projectPages.workerDefault', 'Worker default')}</div>
+      <div data-hp="row">
+        <LaunchPicker launch={workerShown} worktreeId={null} onChange={setWorker} />
+        <span data-hp="pg-grow" />
+        <SurfaceToggle
+          value={workerShown.surface}
+          onChange={(next) => setWorker({ ...workerShown, surface: next })}
+        />
       </div>
       <div data-hp="foot">
         <Button type="button" variant="outline" size="sm" onClick={closeHomeDialog}>
