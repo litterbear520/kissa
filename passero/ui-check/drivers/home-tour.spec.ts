@@ -47,7 +47,7 @@ async function click(page: Page, text: string | RegExp, scope = 'body'): Promise
 
 test('home tour', async ({ orcaPage: page, electronApp }) => {
   test.setTimeout(600_000)
-  const { go } = await seedHome(page, electronApp)
+  const { go, startWorker } = await seedHome(page, electronApp)
   await page.evaluate(() => window.__store!.getState().setRightSidebarOpen?.(true))
   await go({ kind: 'router' })
   await page
@@ -69,12 +69,14 @@ test('home tour', async ({ orcaPage: page, electronApp }) => {
   await items.click()
   await pause(page)
 
+  await startWorker('w11')
   await click(page, 'cst-ros 语音评估')
   await click(page, '选评估用哪个数据集', panel)
   await click(page, /^AISHELL-3 抽 500 条/)
   await pause(page, 1500)
   await click(page, 'cst-ros 语音评估', '[data-tab-group-strip-id]')
 
+  await startWorker('w22')
   await click(page, 'Passero 开发')
   await click(page, '修 Windows 打包签名', panel)
   await pause(page, 1500)

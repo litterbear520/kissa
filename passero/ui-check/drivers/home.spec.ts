@@ -33,7 +33,7 @@ async function shot(page: Page, name: string): Promise<void> {
 
 test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   test.setTimeout(600_000)
-  const { go, openWorker, rightTab } = await seedHome(page, electronApp)
+  const { go, openWorker, rightTab, startWorker } = await seedHome(page, electronApp)
   await page.evaluate(() => window.__store!.getState().setRightSidebarOpen?.(true))
   await go({ kind: 'router' })
   await shot(page, '01-router-items')
@@ -52,15 +52,18 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   await go({ kind: 'project', id: 'p2' })
   await shot(page, '07-project-term-lead')
   await go({ kind: 'project', id: 'p1' })
+  await startWorker('w11')
   await openWorker('w11')
   await shot(page, '08-worker-decide')
   await page.evaluate(() => {
     const home: HomeProbe = Reflect.get(window, '__passeroHome')
     home.closePageTab('project:p1', 'w11')
   })
+  await startWorker('w12')
   await openWorker('w12')
   await shot(page, '09-worker-review')
   await go({ kind: 'project', id: 'p2' })
+  await startWorker('w22')
   await openWorker('w22')
   await shot(page, '10-worker-terminal')
   await go({ kind: 'projects' })

@@ -153,18 +153,14 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
   const lead1 = await openStub(page, ws['cst-ros']!, LEAD1)
   const lead2 = await openStub(page, ws.passero!, LEAD2)
   const worktrees = await addWorktrees(page, seeded)
-  // Only the Workers a screen opens get a live terminal: every live terminal holds a WebGL context, and past a
-  // dozen of them the renderer drops old ones and their panes draw blank. Every Worker's sidebar row is a record
-  // without a terminal that carries its agent status: a status on a live stub terminal hides what it prints.
-  const SHOWN = new Set(['w11', 'w12', 'w22'])
+  // Every Worker's sidebar row is a record without a terminal that carries its agent status: a status on a live
+  // stub terminal hides what it prints. A Worker gets its live terminal when a screen opens it (startWorker).
   const ROW_LEAF = '00000000-0000-4000-8000-000000000001'
   const workers: Record<string, { tab: string | null; worktreeId: string; row: string }> = {}
   for (const w of WORKERS) {
     const worktreeId = worktrees[w.id]!
     workers[w.id] = {
-      tab: SHOWN.has(w.id)
-        ? await openStub(page, worktreeId, workerStub(w.id, w.title, w.lines))
-        : null,
+      tab: null,
       worktreeId,
       row: `home-row-${w.id}`
     }
@@ -256,5 +252,23 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
       home.actions.setRightTab(x)
     }, t)
 
-  return { go, openWorker, rightTab }
+  /** Starts a Worker's stub terminal in its workspace and points the page's tab at it. Started right before it
+   *  is shown: stubs started earlier in other workspaces drew blank once shown. */
+  const startWorker = async (id: string) => {
+    const w = WORKERS.find((x) => x.id === id)!
+    const worktreeId = workers[id]!.worktreeId
+    const tab = await openStub(page, worktreeId, workerStub(w.id, w.title, w.lines))
+    await page.waitForTimeout(1200)
+    await page.evaluate(
+      ({ id, worktreeId, tab }) => {
+        const home: HomeProbe = Reflect.get(window, '__passeroHome')
+        const s = home.store.getState()
+        home.store.setState({
+          items: { ...s.items, [id]: { ...s.items[id]!, session: { worktreeId, tabId: tab, hostId: null } } }
+        })
+      },
+      { id, worktreeId, tab }
+    )
+  }
+  return { go, openWorker, rightTab, startWorker }
 }
