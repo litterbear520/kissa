@@ -15,6 +15,7 @@ import {
   useCommitOnBlur
 } from './settings-controls'
 import { useSettingsStore } from './settings-state'
+import { fillMemoryFromWorkers, openHomePath } from '../backend/home-actions'
 
 const GOAL_MAX = 8000
 const count = new Intl.NumberFormat('en-US')
@@ -105,7 +106,12 @@ export function RouterMemory({ router }: { router: RouterConfig }): React.JSX.El
             {t('passero.projectPages.memoryFiles', '{{count}} files', { count: facts.memoryFiles })}{' '}
             · {formatKb(facts.memoryBytes)}
           </span>
-          <Button type="button" variant="outline" size="xs">
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => openHomePath('router', 'memory', 'MEMORY.md')}
+          >
             <ExternalLink />
             {t('passero.projectPages.open', 'Open')}
           </Button>
@@ -177,7 +183,12 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
         label={t('passero.projectPages.autoMemory', 'Automatic memory')}
         aside={
           <span className="ml-auto">
-            <Button type="button" variant="outline" size="xs">
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => fillMemoryFromWorkers(project.id)}
+            >
               {t('passero.projectPages.memoryFromWorkers', 'Fill memory from all Workers')}
             </Button>
           </span>
@@ -220,6 +231,7 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
             type="button"
             data-hp="send"
             aria-label={t('passero.projectPages.remember', 'Remember')}
+            disabled={!note.trim()}
             onClick={remember}
           >
             <ArrowUp size={15} />

@@ -1,4 +1,5 @@
 import type React from 'react'
+import { useState } from 'react'
 import {
   Brain,
   ChartNoAxesColumn,
@@ -19,6 +20,8 @@ import { projectIdOf, type OwnerKey, type Project, type ProjectFile, type WorkIt
 import { countRunning, countWaiting, useHomeStore } from '../store'
 import { showPageTab } from '../navigation'
 import { panelActions } from './panel-actions'
+import { openHomeSettings } from '../dialog-requests'
+import { openHomePath, uploadProjectFiles } from '../backend/home-actions'
 import { PanelSwitch, SourceMark, useAgo, useOwnerLabel, usePageItems } from './panel-parts'
 
 type ChatRow = { source: string; name: string; updatedAt: number; workers: number; main: boolean }
@@ -37,6 +40,8 @@ export function ChatsTab({ owner }: { owner: OwnerKey }): React.JSX.Element {
   const own = useHomeStore(
     (s) => s.workers[owner]?.filter((id) => s.items[id]?.kind === 'worker').length ?? 0
   )
+  const convShown = useHomeStore((s) => (s.activeTab[owner] ?? 'conv') === 'conv')
+  const [query, setQuery] = useState('')
   const main: ChatRow = {
     source: 'home',
     name: t('passero.homePanel.mainChat', 'Main chat'),
@@ -59,18 +64,24 @@ export function ChatsTab({ owner }: { owner: OwnerKey }): React.JSX.Element {
           : []
       )
     : (router?.chats ?? []).map((c) => ({ ...c, workers: 0, main: false }))
+  const shown = [main, ...rest].filter((row) => !query || row.name.includes(query))
   return (
     <div className="scrollbar-sleek" data-hp="body">
       <div data-hp="search">
         <Search size={13} />
-        <input placeholder={t('passero.homePanel.searchChats', 'Search chats and Workers')} />
+        <input
+          value={query}
+          placeholder={t('passero.homePanel.searchChats', 'Search chats and Workers')}
+          onChange={(e) => setQuery(e.target.value)}
+        />
       </div>
-      {[main, ...rest].map((row) => (
+      {shown.map((row) => (
         <div
           key={row.name}
           data-hp="it"
           role="button"
           tabIndex={0}
+          aria-current={row.main && convShown ? 'page' : undefined}
           onClick={row.main ? () => showPageTab(owner, 'conv') : undefined}
           onKeyDown={
             row.main
@@ -190,14 +201,16 @@ export function ConnectorsTab({ owner }: { owner: OwnerKey }): React.JSX.Element
 function ContextCard({
   icon: Icon,
   title,
-  value
+  value,
+  onOpen
 }: {
   icon: typeof File
   title: string
   value: string
+  onOpen: () => void
 }): React.JSX.Element {
   return (
-    <button type="button" data-hp="ctx">
+    <button type="button" data-hp="ctx" onClick={onOpen}>
       <b>
         <Icon size={14} />
         {title}
@@ -207,10 +220,21 @@ function ContextCard({
   )
 }
 
-function FileRow({ file }: { file: ProjectFile }): React.JSX.Element {
+function FileRow({ file, at }: { file: ProjectFile; at: string[] }): React.JSX.Element {
   const ago = useAgo()
+  const open = (): void => openHomePath(...at, file.name)
   return (
-    <div data-hp="f" role="button" tabIndex={0}>
+    <div
+      data-hp="f"
+      role="button"
+      tabIndex={0}
+      onClick={open}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          open()
+        }
+      }}
+    >
       <File size={14} />
       <span>{file.name}</span>
       {file.updatedAt ? <span data-hp="tm">{ago(file.updatedAt)}</span> : null}
@@ -232,20 +256,27 @@ export function FilesTab({ owner }: { owner: OwnerKey }): React.JSX.Element {
             file: 'AGENTS.md'
           })}
           value={project.instructions.split('\n')[0]}
+          onOpen={() => openHomeSettings('general', project.id)}
         />
-        <ContextCard icon={Star} title={t('passero.homePanel.goal', 'Goal')} value={project.goal} />
+        <ContextCard
+          icon={Star}
+          title={t('passero.homePanel.goal', 'Goal')}
+          value={project.goal}
+          onOpen={() => openHomeSettings('memory', project.id)}
+        />
         <ContextCard
           icon={Brain}
           title={t('passero.homePanel.memoryFile', 'Memory · {{file}}', { file: 'MEMORY.md' })}
           value={project.memory.join(' · ')}
+          onOpen={() => openHomeSettings('memory', project.id)}
         />
         {filesHeading}
         {project.files.map((f) => (
-          <FileRow key={f.name} file={f} />
+          <FileRow key={f.name} file={f} at={['projects', project.id, 'files']} />
         ))}
         <div data-hp="drop">
           <Upload size={18} />
-          <button type="button" data-hp="btn">
+          <button type="button" data-hp="btn" onClick={() => uploadProjectFiles(project.id)}>
             {t('passero.homePanel.upload', 'Upload files')}
           </button>
         </div>
@@ -258,11 +289,13 @@ export function FilesTab({ owner }: { owner: OwnerKey }): React.JSX.Element {
         icon={File}
         title={t('passero.homePanel.instructions', 'Instructions')}
         value={router?.instructionsFile ?? ''}
+        onOpen={() => openHomeSettings('general', null)}
       />
       <ContextCard
         icon={Users}
         title={t('passero.homePanel.role', 'Role')}
         value={router?.role ?? ''}
+        onOpen={() => openHomeSettings('general', null)}
       />
       <ContextCard
         icon={Brain}
@@ -270,10 +303,11 @@ export function FilesTab({ owner }: { owner: OwnerKey }): React.JSX.Element {
         value={t('passero.homePanel.memoryCount', 'MEMORY.md · {{count}} files', {
           count: router?.memoryFiles ?? 0
         })}
+        onOpen={() => openHomeSettings('memory', null)}
       />
       {filesHeading}
       {(router?.files ?? []).map((f) => (
-        <FileRow key={f.name} file={f} />
+        <FileRow key={f.name} file={f} at={['router']} />
       ))}
     </div>
   )
