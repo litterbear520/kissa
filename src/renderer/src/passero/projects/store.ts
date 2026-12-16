@@ -3,6 +3,7 @@ import {
   ITEM_GROUPS,
   projectKey,
   type ConversationEntry,
+  type GlyphIcon,
   type ItemStatus,
   type OwnerKey,
   type Project,
@@ -28,6 +29,7 @@ export type SettingsSection =
 // What the Router's "open as Project" flow hands the New Project dialog; moveWorkerId moves that Worker in on create.
 export type NewProjectPrefill = {
   name?: string
+  glyph?: GlyphIcon
   goal?: string
   repos?: string[]
   moveWorkerId?: string
@@ -262,6 +264,20 @@ export const homeActions = {
       route: { kind: 'project', id: project.id },
       rightTab: 'items'
     }))
+  },
+  removeProject(projectId: string): void {
+    useHomeStore.setState((s) => {
+      const key = projectKey(projectId)
+      const gone = new Set(s.workers[key] ?? [])
+      const workers = { ...s.workers }
+      delete workers[key]
+      return {
+        projects: s.projects.filter((p) => p.id !== projectId),
+        workers,
+        items: Object.fromEntries(Object.entries(s.items).filter(([id]) => !gone.has(id))),
+        route: s.route?.kind === 'project' && s.route.id === projectId ? { kind: 'router' } : s.route
+      }
+    })
   },
   updateProject(projectId: string, patch: Partial<Project>): void {
     useHomeStore.setState((s) => ({

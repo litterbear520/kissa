@@ -4,6 +4,7 @@ import type { ConversationEntry, Project, RouterConfig, WorkItem } from './model
 import { useHomeStore } from './store'
 import { prototypeConversations } from './prototype-seed-conversations'
 import { prototypeItems } from './prototype-seed-items'
+import { loadPrototypeSettingsSeed } from './pages/prototype-settings-seed'
 
 export function prototypeSeed(now = Date.now()): {
   router: RouterConfig
@@ -100,4 +101,5 @@ export function loadPrototypeSeed(now = Date.now()): void {
     conversations: seed.conversations,
     route: { kind: 'router' }
   })
+  loadPrototypeSettingsSeed(now)
 }
