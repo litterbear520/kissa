@@ -73,6 +73,12 @@ jobs:
           PUBLISH: ${{ vars.KISSA_SYNC_PUBLISHES == 'true' }}
         run: gh workflow run passero-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f "publish=$PUBLISH"
 
+      - name: Start the Passero UI check
+        if: steps.merge.outputs.state == 'merged'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run passero-ui-check.yml --repo "$GITHUB_REPOSITORY" --ref main
+
       - name: Keep upstream workflows off
         env:
           GH_TOKEN: ${{ github.token }}
