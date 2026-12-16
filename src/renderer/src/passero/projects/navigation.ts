@@ -15,7 +15,12 @@ function reveal(ref: SessionRef): void {
   try {
     const executionHostId = (ref.hostId ?? null) as ExecutionHostId | null
     if (ref.tabId) {
-      revealTerminalPane({ worktreeId: ref.worktreeId, tabId: ref.tabId, leafId: null, executionHostId })
+      revealTerminalPane({
+        worktreeId: ref.worktreeId,
+        tabId: ref.tabId,
+        leafId: null,
+        executionHostId
+      })
     } else {
       activateAndRevealWorktree(ref.worktreeId, executionHostId ? { executionHostId } : undefined)
     }
