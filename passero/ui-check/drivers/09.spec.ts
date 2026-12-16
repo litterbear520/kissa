@@ -22,11 +22,12 @@ const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'ui-shots-09')
 const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
 
 // Usage chips show only for agents found on PATH; these stand in for claude and codex, which CI does not have.
+// A version above any release keeps the status bar from offering a CLI update when its network check answers.
 const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shots-09-bin-'))
 for (const name of ['claude', 'codex']) {
   fs.writeFileSync(
     path.join(stubDir, name),
-    '#!/bin/sh\n[ "$1" = --version ] && echo 1.0.0 && exit 0\nsleep 600\n',
+    '#!/bin/sh\n[ "$1" = --version ] && echo 99.0.0 && exit 0\nsleep 600\n',
     { mode: 0o755 }
   )
 }
