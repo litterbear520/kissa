@@ -99,7 +99,8 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
   )
   const [homeFreeFolders, homeFreeGroups] = useWithoutHomeFolders(
     folderWorkspaces,
-    args.projectGroups
+    args.projectGroups,
+    repos
   )
   const { scopedFolderWorkspaces, scopedProjectGroups } = useMemo(
     () =>
