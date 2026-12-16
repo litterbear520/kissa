@@ -212,7 +212,13 @@ const WORKERS: WorkerSeed[] = [
     title: '选评估用哪个数据集',
     agent: 'claude',
     state: 'waiting',
-    lines: [a('先列步骤，再一步一步做。'), '  ✔ 列出能用的数据', '  ✔ 估每份数据跑一遍的时间', '  ◻ 等你选数据', '  ◻ 跑第一轮']
+    lines: [
+      a('先列步骤，再一步一步做。'),
+      '  ✔ 列出能用的数据',
+      '  ✔ 估每份数据跑一遍的时间',
+      '  ◻ 等你选数据',
+      '  ◻ 跑第一轮'
+    ]
   },
   {
     id: 'w12',
@@ -334,7 +340,10 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   const workers: Record<string, { tab: string; worktreeId: string }> = {}
   for (const w of WORKERS) {
     const worktreeId = worktrees[w.id]!
-    workers[w.id] = { tab: await openStub(page, worktreeId, workerStub(w.id, w.title, w.lines)), worktreeId }
+    workers[w.id] = {
+      tab: await openStub(page, worktreeId, workerStub(w.id, w.title, w.lines)),
+      worktreeId
+    }
   }
   // Visit each Worker's workspace once so its terminal starts and prints before any shot.
   for (const w of Object.values(workers)) {
@@ -342,24 +351,27 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
     await page.waitForTimeout(700)
   }
   await page.waitForTimeout(1500)
-  await page.evaluate((list) => {
-    const store = window.__store!
-    for (const w of list) {
-      const leaf = store.getState().terminalLayoutsByTabId[w.tab]?.activeLeafId
-      if (!leaf) {
-        continue
+  await page.evaluate(
+    (list) => {
+      const store = window.__store!
+      for (const w of list) {
+        const leaf = store.getState().terminalLayoutsByTabId[w.tab]?.activeLeafId
+        if (!leaf) {
+          continue
+        }
+        store
+          .getState()
+          .setAgentStatus(
+            `${w.tab}:${leaf}`,
+            { state: w.state, prompt: w.title, agentType: w.agent },
+            w.agent,
+            undefined,
+            { worktreeId: w.worktreeId }
+          )
       }
-      store
-        .getState()
-        .setAgentStatus(
-          `${w.tab}:${leaf}`,
-          { state: w.state, prompt: w.title, agentType: w.agent },
-          w.agent,
-          undefined,
-          { worktreeId: w.worktreeId }
-        )
-    }
-  }, WORKERS.map((w) => ({ ...w, ...workers[w.id]! })))
+    },
+    WORKERS.map((w) => ({ ...w, ...workers[w.id]! }))
+  )
 
   await page.evaluate(
     ({ router, lead1, lead2, workers, ws }) => {
@@ -475,7 +487,12 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   await page.locator('[data-passero-row-more]').first().click()
   await shot(page, '15-pmenu')
   await escape()
-  await page.locator('[data-tab-group-strip-id] button[aria-label]').filter({ has: page.locator('svg.lucide-plus') }).first().click().catch(() => undefined)
+  await page
+    .locator('[data-tab-group-strip-id] button[aria-label]')
+    .filter({ has: page.locator('svg.lucide-plus') })
+    .first()
+    .click()
+    .catch(() => undefined)
   await shot(page, '16-tplus')
   await escape()
   await page.getByText('更多', { exact: true }).first().click()
@@ -492,7 +509,10 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   })
   await page.getByText('passero', { exact: true }).first().scrollIntoViewIfNeeded()
   await shot(page, '20-repos-open')
-  await page.getByRole('button', { name: /^(添加视图|Add view)$/ }).first().click()
+  await page
+    .getByRole('button', { name: /^(添加视图|Add view)$/ })
+    .first()
+    .click()
   await shot(page, '22-rplus')
   await escape()
 })
