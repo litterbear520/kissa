@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url'
 
 const NODE_TESTS = 'passero/**/*.test.mjs'
 const UNIT_FILES = 'config/scripts/ci/unit-selection/dependency-graph/ci-unit-files.mjs'
+const FAILED_FILES_REPORTER = new URL('./failed-test-files-reporter.mjs', import.meta.url).href
 const VITEST = ['node_modules/vitest/vitest.mjs', 'run', '--config', 'config/vitest.config.ts']
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/
 
@@ -52,15 +53,6 @@ export function filesChangedSinceMergePoint(root) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean)
 }
 
-// node --test loads this module as a reporter: one line per failed test, naming its file.
-export default async function* failedTestFiles(source) {
-  for await (const { type, data } of source) {
-    if (type === 'test:fail' && data.file && !data.todo) {
-      yield `${data.file}\n`
-    }
-  }
-}
-
 function readLines(path) {
   return existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean) : []
 }
@@ -69,18 +61,20 @@ function readVitestFailures(path) {
   if (!existsSync(path)) {
     return []
   }
-  const { testResults = [] } = JSON.parse(readFileSync(path, 'utf8'))
+  const { testResults } = JSON.parse(readFileSync(path, 'utf8'))
   return testResults.filter(({ status }) => status === 'failed').map(({ name }) => name)
 }
 
-// Returns the failed test files, or the command itself when it failed without naming a file.
-function run(root, args, readFailures) {
-  console.log(`\n$ node ${args.join(' ')}`)
-  if (spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' }).status === 0) {
+function runTests(root, args, files, readFailedFiles) {
+  if (files.length === 0) {
     return []
   }
-  const files = [...new Set(readFailures().map((file) => relative(root, file)))].sort()
-  return files.length > 0 ? files : [`node ${args[0]}`]
+  console.log(`\n$ node ${[...args, ...files].join(' ')}`)
+  if (spawnSync(process.execPath, [...args, ...files], { cwd: root, stdio: 'inherit' }).status === 0) {
+    return []
+  }
+  const failed = [...new Set(readFailedFiles().map((file) => relative(root, file)))].sort()
+  return failed.length > 0 ? failed : [`node ${args[0]} (failed without naming a test file)`]
 }
 
 function report(title, failures) {
@@ -108,33 +102,24 @@ async function main(root, args) {
     const nodeFailed = join(out, 'node-failed.txt')
     const vitestJson = join(out, 'vitest.json')
     const failures = [
-      ...(plan.node.length === 0
-        ? []
-        : run(
-            root,
-            [
-              '--test',
-              '--test-reporter=spec',
-              '--test-reporter-destination=stdout',
-              `--test-reporter=${import.meta.url}`,
-              `--test-reporter-destination=${nodeFailed}`,
-              ...plan.node
-            ],
-            () => readLines(nodeFailed)
-          )),
-      ...(plan.vitest.length === 0
-        ? []
-        : run(
-            root,
-            [
-              ...VITEST,
-              '--reporter=default',
-              '--reporter=json',
-              `--outputFile.json=${vitestJson}`,
-              ...plan.vitest
-            ],
-            () => readVitestFailures(vitestJson)
-          )),
+      ...runTests(
+        root,
+        [
+          '--test',
+          '--test-reporter=spec',
+          '--test-reporter-destination=stdout',
+          `--test-reporter=${FAILED_FILES_REPORTER}`,
+          `--test-reporter-destination=${nodeFailed}`
+        ],
+        plan.node,
+        () => readLines(nodeFailed)
+      ),
+      ...runTests(
+        root,
+        [...VITEST, '--reporter=default', '--reporter=json', `--outputFile.json=${vitestJson}`],
+        plan.vitest,
+        () => readVitestFailures(vitestJson)
+      ),
       ...plan.unrun.map((file) => `${file} (no runner collects it)`)
     ]
     if (failures.length === 0) {
