@@ -24,9 +24,24 @@ export function planTests(changedFiles, isUnitFile) {
   return plan
 }
 
-function filesChangedSinceMergePoint(root) {
+const UPSTREAM_MERGE = /^Merge upstream Orca v\S+ \([0-9a-f]+\)/
+
+// A merge by hand comes before the sync records its merge point in passero/upstream.json.
+function newestMergedUpstream(root) {
   const { mergePoint } = JSON.parse(readFileSync(join(root, 'passero', 'upstream.json'), 'utf8'))
-  const args = ['diff', '--name-only', '-z', '--no-renames', '--diff-filter=d', mergePoint, 'HEAD']
+  const args = ['log', '--first-parent', '--merges', '--format=%P%x09%s', `${mergePoint}..HEAD`]
+  for (const line of execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\n')) {
+    const [parents, subject = ''] = line.split('\t')
+    if (UPSTREAM_MERGE.test(subject)) {
+      return parents.split(' ')[1]
+    }
+  }
+  return mergePoint
+}
+
+export function filesChangedSinceMergePoint(root) {
+  const base = newestMergedUpstream(root)
+  const args = ['diff', '--name-only', '-z', '--no-renames', '--diff-filter=d', base, 'HEAD']
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean)
 }
 
