@@ -35809,6 +35809,9 @@
       "waiting": "Waiting",
       "weekTitle": "Weekly report · {{name}}",
       "workerCount": "{{count}} Workers"
+    },
+    "homeBackend": {
+      "createFailed": "Could not open this Project"
     }
   }
 }

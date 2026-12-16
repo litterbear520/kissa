@@ -13,6 +13,9 @@ import { AgentMark, LEAD_AGENTS, agentName } from './agents'
 import { CloseButton, HomeDialogShell } from './dialog-shell'
 import { buildProject, fileOf } from './new-project'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
+import { toast } from 'sonner'
+import { currentHomePath } from '../backend/home-state'
+import { createProject } from '../backend/home-projects'
 
 const DEFAULT_GLYPH = 2
 
@@ -124,9 +127,18 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
       createNonSecureContextUuid(),
       ci
     )
-    homeActions.addProject(project)
-    if (prefill?.moveWorkerId) {
-      homeActions.moveToProject(prefill.moveWorkerId, project.id)
+    // With a Home repo the Project gets its folder, workspace and Lead; without one it lives on the page only.
+    if (currentHomePath()) {
+      void createProject(project).catch((error: unknown) =>
+        toast.error(t('passero.homeBackend.createFailed', 'Could not open this Project'), {
+          description: error instanceof Error ? error.message : String(error)
+        })
+      )
+    } else {
+      homeActions.addProject(project)
+      if (prefill?.moveWorkerId) {
+        homeActions.moveToProject(prefill.moveWorkerId, project.id)
+      }
     }
     closeHomeDialog()
   }

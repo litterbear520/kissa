@@ -35798,6 +35798,9 @@
       "waiting": "等你",
       "weekTitle": "周报 · {{name}}",
       "workerCount": "{{count}} 个 Worker"
+    },
+    "homeBackend": {
+      "createFailed": "没能打开这个 Project"
     }
   }
 }
