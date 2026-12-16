@@ -54,5 +54,33 @@ export const HOOKS = [
     why: "The Router's and each Lead's folder workspace already show as the Router and Projects rows, so the 仓库 list leaves out exactly those workspaces (by id, from the Home record), and their group only once nothing else is in it. The Home repo itself stays listed as a repo.",
     onConflict:
       "Keep upstream's version, then pass the folder workspaces and project groups through useWithoutHomeFolders(folderWorkspaces, args.projectGroups, repos) before scopeFolderWorkspacesForProjectWindow, and use the two lists it returns (folders, groups) there."
+  },
+  {
+    file: 'src/main/startup/main-process-ipc-bootstrap.ts',
+    contains: [
+      "import { registerPasseroHomeHost } from '../passero/home-host'",
+      'export function registerMainProcessIpcHandlers(): void {\n  registerPasseroHomeHost()'
+    ],
+    why: "A Home needs three things the renderer's file bridge does not reach: CLAUDE.md files in the folders above the Home, the .claude/skills link to .agents/skills, and an agent's --version before a Claude Router or Lead starts. src/main/passero/home-host.ts answers them over IPC.",
+    onConflict:
+      "Keep upstream's version, then import registerPasseroHomeHost and call it first in registerMainProcessIpcHandlers."
+  },
+  {
+    file: 'src/preload/api-types.ts',
+    contains: [
+      "import type { PasseroHomeApi } from './api/passero/passero-home-bridge'",
+      '  passeroHome: PasseroHomeApi'
+    ],
+    why: 'Types window.api.passeroHome, the bridge to src/main/passero/home-host.ts.',
+    onConflict: "Keep upstream's version, then add passeroHome: PasseroHomeApi to PreloadApi."
+  },
+  {
+    file: 'src/preload/index.ts',
+    contains: [
+      "import { passeroHomeApi } from './api/passero/passero-home-bridge'",
+      '  passeroHome: passeroHomeApi'
+    ],
+    why: 'Exposes window.api.passeroHome, the bridge to src/main/passero/home-host.ts.',
+    onConflict: "Keep upstream's version, then add passeroHome: passeroHomeApi to the api object."
   }
 ]
