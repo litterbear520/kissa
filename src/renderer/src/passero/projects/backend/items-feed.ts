@@ -40,9 +40,10 @@ export async function refreshItems(): Promise<void> {
   if (!home) {
     return
   }
+  const before = currentRecord()
   const rows = await listTerminals().catch(() => null)
   if (rows) {
-    await syncLeads(rows)
+    await syncLeads(rows, before)
   }
   const list = coordinators(currentRecord())
   if (list.length === 0) {

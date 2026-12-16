@@ -122,7 +122,10 @@ export async function readWorkers(list: Coordinator[]): Promise<WorkersRead> {
 export async function questionsOf(workers: readonly HostWorker[]): Promise<Map<string, Question>> {
   const found = new Map<string, Question>()
   const byRun = new Map<string, HostWorker[]>()
-  for (const w of workers.filter((x) => x.pendingQuestion)) {
+  // An approval waits in Orca's decision gates, not in mail; only a question has a message to find.
+  const asks = (w: HostWorker) =>
+    w.pendingQuestion && (w.reasons.length === 0 || w.reasons.includes('input'))
+  for (const w of workers.filter(asks)) {
     byRun.set(w.runId, [...(byRun.get(w.runId) ?? []), w])
   }
   await Promise.all(

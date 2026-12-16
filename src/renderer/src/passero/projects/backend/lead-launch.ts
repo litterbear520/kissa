@@ -221,18 +221,16 @@ export async function launchLead(
   return terminalStart(worktreeId, row)
 }
 
-/** Where the Lead runs now, by its terminal handle or, once Orca issued the handle again, by its pane
- *  while the same agent runs there; a chat by its session's live successor. Undefined when the host
- *  cannot tell, null when it does not run. */
+/** Where the Lead runs now: a terminal by its handle, by its pane once Orca issued the handle again,
+ *  or as the only terminal in its workspace running its agent (Orca restored it, or the record lost or
+ *  never had the pane); a chat by its session's live successor. Undefined when the host cannot tell,
+ *  null when it does not run. */
 export async function locateLead(
   lead: Pick<LeadRecord, 'workspaceId' | 'launch' | 'at' | 'address'>,
   rows: readonly TerminalRow[]
 ): Promise<LeadStart | null | undefined> {
   const at = lead.at
-  if (!at) {
-    return null
-  }
-  if (at.kind === 'chat') {
+  if (at?.kind === 'chat') {
     if (!isOrcaSessionId(at.session)) {
       return null
     }
@@ -245,20 +243,21 @@ export async function locateLead(
     }
     return found?.lost ? null : undefined
   }
+  if (!at && lead.launch.surface !== 'terminal') {
+    return null
+  }
+  const live = rows.filter((r) => !r.exitCause)
+  const mine = live.filter(
+    (r) => r.worktreeId === lead.workspaceId && r.agentIdentity === lead.launch.agent
+  )
   const row =
-    rows.find((r) => r.handle === at.handle && !r.exitCause) ??
-    rows.find(
-      (r) =>
-        at.pane !== null &&
-        r.worktreeId === lead.workspaceId &&
-        paneOf(r) === at.pane &&
-        r.agentIdentity === lead.launch.agent &&
-        !r.exitCause
-    )
+    (at && live.find((r) => r.handle === at.handle)) ??
+    (at?.pane ? mine.find((r) => paneOf(r) === at.pane) : undefined) ??
+    (mine.length === 1 ? mine[0] : undefined)
   if (!row) {
     return null
   }
-  return row.handle === at.handle && paneOf(row) === at.pane && lead.address
+  return at && row.handle === at.handle && paneOf(row) === at.pane && lead.address
     ? { at, address: lead.address }
     : terminalStart(lead.workspaceId, row)
 }

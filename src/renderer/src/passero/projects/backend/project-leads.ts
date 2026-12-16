@@ -83,10 +83,15 @@ async function saveLeadAt(
   await write
 }
 
-/** Takes in where the host runs each Lead now: a closed one stops being shown as running, and one
- *  whose terminal handle Orca issued again is followed. A start or stop in between wins. */
-export async function syncLeads(rows: readonly TerminalRow[]): Promise<void> {
-  const record = currentRecord()
+/** Takes in where the host runs each Lead now, against the record read before `rows` were listed: a
+ *  closed one stops being shown as running (unless `keepMissing`, for a list taken before the window
+ *  published its panes), and one whose terminal handle Orca issued again is followed. A start or stop
+ *  in between wins. */
+export async function syncLeads(
+  rows: readonly TerminalRow[],
+  record: HomeRecord,
+  keepMissing = false
+): Promise<void> {
   const leads: [LeadName, LeadRecord][] = Object.entries(record.projects).filter(
     ([, p]) => p.workspaceId && !p.archived
   )
@@ -99,7 +104,7 @@ export async function syncLeads(rows: readonly TerminalRow[]): Promise<void> {
       const same =
         found === undefined ||
         (found === null
-          ? lead.at === null
+          ? lead.at === null || keepMissing
           : JSON.stringify(found) === JSON.stringify({ at: lead.at, address: lead.address }))
       if (!same) {
         await saveLeadAt(name, found ?? null, {}, (now) => now.at !== lead.at)
@@ -110,7 +115,7 @@ export async function syncLeads(rows: readonly TerminalRow[]): Promise<void> {
 
 /** The Lead, read at the host again before a start, so a running one is never started twice. */
 async function runningLead(lead: LeadRecord): Promise<LeadStart | null> {
-  const rows = await listTerminals().catch(() => [])
+  const rows = await listTerminals()
   return (await locateLead(lead, rows)) ?? null
 }
 
@@ -141,7 +146,10 @@ export function startLead(name: LeadName, prompt = firstPrompt(name), restart = 
     if (!lead?.workspaceId || (name !== null && currentRecord().projects[name]?.archived)) {
       return
     }
-    const running = await runningLead(lead)
+    const running = await runningLead(lead).catch((error: unknown) => {
+      leadDidNotStart(name, error, () => void startLead(name, prompt, restart))
+      throw error
+    })
     if (running && !restart) {
       await saveLeadAt(name, running)
       return
@@ -204,7 +212,12 @@ async function reopenLead(name: string): Promise<void> {
   if (!rec?.workspaceId) {
     return
   }
-  const running = rec.archived ? null : await runningLead(rec)
+  const running = rec.archived
+    ? null
+    : await runningLead(rec).catch((error: unknown) => {
+        leadDidNotStart(name, error, () => void reopenProject(name))
+        throw error
+      })
   if (running) {
     return
   }

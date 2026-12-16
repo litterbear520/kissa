@@ -115,8 +115,8 @@ async function createHomeSkeleton(home: string, worker: LaunchConfig, repos: Rep
   await makeDir(joinPath(home, 'projects'))
 }
 
-/** CLAUDE.md files keep Claude from reading AGENTS.md: the ones Passero wrote go, the user's and those
- *  above the Home are named. */
+/** CLAUDE.md files keep Claude from reading AGENTS.md: the ones Passero wrote in router/ and projects/
+ *  go; the user's, the Home's own (an existing repo may have committed it) and those above are named. */
 async function checkClaudeFiles(home: string, projects: string[], above: boolean): Promise<void> {
   const own = [
     home,
@@ -127,7 +127,7 @@ async function checkClaudeFiles(home: string, projects: string[], above: boolean
   for (const dir of own) {
     const path = joinPath(dir, 'CLAUDE.md')
     const text = await readText(path)
-    if (text !== null && isClaudePointer(text)) {
+    if (text !== null && dir !== home && isClaudePointer(text)) {
       await removeFile(path).catch((error: unknown) =>
         console.warn('[passero] CLAUDE.md not removed:', error)
       )
@@ -209,7 +209,11 @@ export async function setupHome(input: SetupHomeInput): Promise<void> {
   }))
   // The Router page shows only once its agent runs; a failed start leaves the setup page and its error.
   if (kept?.at) {
-    await syncLeads(await listTerminals().catch(() => []))
+    const before = currentRecord()
+    const rows = await listTerminals().catch(() => null)
+    if (rows) {
+      await syncLeads(rows, before)
+    }
   }
   const running = currentRecord().router
   if (!running?.at) {
@@ -261,7 +265,11 @@ async function readHome(): Promise<boolean> {
       names.map((n): [string, ProjectRecord] => [n, r.projects[n] ?? blankProject()])
     )
   }))
-  await syncLeads(await listTerminals().catch(() => []))
+  const before = currentRecord()
+  const rows = await listTerminals().catch(() => null)
+  if (rows) {
+    await syncLeads(rows, before, true)
+  }
   await checkClaudeFiles(home, names, false)
   await dropRepoIds([
     [joinPath(home, 'AGENTS.md'), OTHER_REPOS],

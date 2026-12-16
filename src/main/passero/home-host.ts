@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron'
-import { lstat, mkdir, symlink } from 'node:fs/promises'
+import { lstat, mkdir, realpath, symlink } from 'node:fs/promises'
 import path from 'node:path'
 import { isFullTrustRendererSender } from '../ipc/renderer-requests/main-renderer-sender-trust'
 import {
@@ -46,7 +46,8 @@ async function linkSharedSkills(home: string): Promise<PasseroSkillsLink> {
   const link = path.join(home, '.claude', 'skills')
   await mkdir(shared, { recursive: true })
   if (await exists(link)) {
-    return { linked: true }
+    const [to, want] = await Promise.all([realpath(link).catch(() => null), realpath(shared)])
+    return to === want ? { linked: true } : { linked: false, reason: `${link} already exists` }
   }
   await mkdir(path.dirname(link), { recursive: true })
   try {
