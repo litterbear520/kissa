@@ -4,7 +4,6 @@ import path from 'node:path'
 import { WORKERS } from './home-workers'
 import { LEAD1, LEAD2, ROUTER, stubDir, work, workerStub } from './home-stubs'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { waitForActiveWorktree } from '../../../tests/e2e/desktop/renderer-probes/store'
 import type {
   HomeRoute,
   RightTab,
@@ -30,6 +29,8 @@ const REPOS = ['super-agent', 'passero', 'cst-ros', 'littlebear-api', 'Blog']
 export const HOME_APP_OPTIONS = {
   launchEnv: { PATH: [stubDir, process.env.PATH ?? ''].join(path.delimiter) },
   orcaAppExtraArgs: ['--force-color-profile=srgb', '--force-device-scale-factor=1'],
+  // The prototype's sidebar lists only its own five repos, not the e2e harness's seeded one.
+  seedTestRepo: false,
   screenshot: 'off' as const,
   trace: 'off' as const
 }
@@ -106,37 +107,46 @@ async function openStub(page: Page, worktreeId: string, command: string): Promis
   )
 }
 
-async function addWorktrees(page: Page, seeded: Seeded): Promise<Record<string, string>> {
-  return page.evaluate(
-    async ({ list, repoIdByName }) => {
-      const store = window.__store!
-      const out: Record<string, string> = {}
-      for (const w of list) {
-        const repoId = repoIdByName[w.repo]!
-        await store.getState().createWorktree(repoId, w.branch, undefined, 'skip')
-        await store.getState().fetchWorktrees(repoId, { forceFresh: true })
-        const rows = store.getState().worktreesByRepo[repoId] ?? []
-        const row = rows.find((r) => r.path.endsWith(w.branch) || r.branch?.endsWith(w.branch))
-        if (!row) {
-          throw new Error(`worktree ${w.branch} missing in ${rows.map((r) => r.path).join(', ')}`)
-        }
-        out[w.id] = row.id
+// The prototype's three Bots (core.js BOTS), each made through the app's own bots.create.
+const BOTS = [
+  { name: '巧克力', avatar: 'mascot:A1', avatarColor: '#5a4636' },
+  { name: '香草', avatar: 'mascot:E1', avatarColor: '#4d5a4a' },
+  { name: '草莓', avatar: 'mascot:A1', avatarColor: '#5a3644' }
+]
+
+async function addBots(page: Page): Promise<void> {
+  // Newest first in the sidebar, so the last made shows first.
+  await page.evaluate(async (bots) => {
+    for (const bot of bots.toReversed()) {
+      const response = await window.api.runtime.call({
+        method: 'bots.create',
+        params: { ...bot, agent: 'claude' }
+      })
+      if (!response || typeof response !== 'object' || !('result' in response)) {
+        throw new Error(`bots.create failed: ${JSON.stringify(response)}`)
       }
-      return out
-    },
-    { list: WORKERS, repoIdByName: seeded.repoIdByName }
-  )
+    }
+  }, BOTS)
 }
 
 export async function seedHome(page: Page, electronApp: ElectronApplication) {
   await sizeWindow(electronApp)
   await page.evaluate(() => localStorage.setItem('orca.workspaceBoardMovedHintSeen.v1', 'true'))
   await page.reload()
-  await waitForActiveWorktree(page)
+  await page.waitForFunction(() => window.__store?.getState().workspaceSessionReady === true)
+  // The prototype's terminal type and padding (app.css .tui: 12.5px, line-height 1.6, padding 14px 18px).
   await page.evaluate(async () => {
-    await window
-      .__store!.getState()
-      .updateSettings({ uiLanguage: 'zh', theme: 'dark', terminalGpuAcceleration: 'off' })
+    await window.__store!.getState().updateSettings({
+      uiLanguage: 'zh',
+      theme: 'dark',
+      terminalGpuAcceleration: 'off',
+      terminalFontSize: 12,
+      terminalLineHeight: 1.45,
+      terminalFontWeight: 400,
+      terminalPaddingX: 18,
+      terminalPaddingY: 14
+    })
+    window.__store!.getState().setRightSidebarWidth(330)
   })
   await page
     .getByRole('button', { name: /^(不用了|No thanks)$/ })
@@ -148,7 +158,17 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
   const router = await openStub(page, ws['super-agent']!, ROUTER)
   const lead1 = await openStub(page, ws['cst-ros']!, LEAD1)
   const lead2 = await openStub(page, ws.passero!, LEAD2)
-  const worktrees = await addWorktrees(page, seeded)
+  // The prototype's Workers have no branches: each sits under its repo's main workspace.
+  const worktrees = Object.fromEntries(WORKERS.map((w) => [w.id, ws[w.repo]!]))
+  await addBots(page)
+  // Folded as in the prototype (core.js repoOpen): only littlebear-api and Blog open.
+  await page.evaluate(
+    (ids) => {
+      const s = window.__store!.getState()
+      s.setCollapsedGroups(new Set([...s.collapsedGroups, ...ids.map((id) => `repo:${id}`)]))
+    },
+    ['super-agent', 'passero', 'cst-ros'].map((n) => seeded.repoIdByName[n]!)
+  )
   // Every Worker's sidebar row is a record without a terminal that carries its agent status: a status on a live
   // stub terminal hides what it prints. A Worker gets its live terminal when a screen opens it (startWorker).
   const ROW_LEAF = '00000000-0000-4000-8000-000000000001'
@@ -254,7 +274,7 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
   const startWorker = async (id: string) => {
     const w = WORKERS.find((x) => x.id === id)!
     const worktreeId = workers[id]!.worktreeId
-    const tab = await openStub(page, worktreeId, workerStub(w.id, w.title, w.lines))
+    const tab = await openStub(page, worktreeId, workerStub(w.id, w.screen!))
     await page.waitForTimeout(1200)
     await page.evaluate(
       ({ id, worktreeId, tab }) => {
