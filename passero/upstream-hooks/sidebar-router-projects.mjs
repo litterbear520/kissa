@@ -147,11 +147,23 @@ export const HOOKS = [
     contains: [
       'const headerGapTrim = useLineRowHeaderTrim()',
       '- headerGapTrim',
-      '? -headerGapTrim'
+      '? -headerGapTrim',
+      'scrollPaddingStart: getWorktreeSidebarRevealTopInset(hasHostHeaders) - headerGapTrim'
     ],
-    why: 'With line rows, the first workspace sits straight under its repository header, without the 6px gap.',
+    why: "With line rows, the first workspace sits straight under its repository header, without the 6px gap. A reveal leaves no gap under the pinned header either: with the 6px it stopped short of handing the pinned slot to the revealed row's own header, so the previous header covered it.",
     onConflict:
-      "Keep upstream's version, then subtract useLineRowHeaderTrim() from header rows' measured and estimated sizes."
+      "Keep upstream's version, then subtract useLineRowHeaderTrim() from header rows' measured and estimated sizes and from scrollPaddingStart."
+  },
+  {
+    file: 'src/renderer/src/components/sidebar/worktree-list/navigation/worktree-sidebar-reveal.ts',
+    contains: [
+      "import { lineRowHeaderTrimIn } from '@/passero/sidebar/line-rows'",
+      ') - lineRowHeaderTrimIn(container)',
+      'WORKTREE_REVEAL_TOP_CLEARANCE -\n            lineRowHeaderTrimIn(container)'
+    ],
+    why: "Upstream's reveal clearance is its 6px gap under a repository header, which line rows trim. Keeping it put the first workspace of a repository 34px below the top while its header sits 32px above it, so the reveal stopped short of the sticky hand-off and the previous repository header stayed pinned over this one.",
+    onConflict:
+      "Keep upstream's version, then subtract lineRowHeaderTrimIn(container) from every reveal inset built from WORKTREE_REVEAL_TOP_CLEARANCE (the pinned-header inset and the sticky-header bottom plus clearance)."
   },
   {
     file: 'src/renderer/src/components/sidebar/workspace-card/template/use-worktree-card-style-labels.ts',
