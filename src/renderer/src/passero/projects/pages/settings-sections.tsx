@@ -137,6 +137,7 @@ export function RouterMemory({ router }: { router: RouterConfig }): React.JSX.El
 export function ProjectMemory({ project }: { project: Project }): React.JSX.Element {
   const t = useTranslate()
   const [note, setNote] = useState('')
+  const [openedAt] = useState(() => Date.now())
   const updatedAt = useSettingsStore((s) => s.memoryUpdatedAt[`project:${project.id}`])
   const remember = (): void => {
     const text = note.trim()
@@ -180,7 +181,7 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
           <span>MEMORY.md</span>
           {updatedAt !== undefined && (
             <span className="hp-faint ml-auto text-2xs">
-              {formatUiRelativeTime(updatedAt - Date.now())}
+              {formatUiRelativeTime(updatedAt - openedAt)}
             </span>
           )}
         </div>
