@@ -88,12 +88,15 @@ jobs:
           PUBLISH: ${{ vars.KISSA_SYNC_PUBLISHES == 'true' }}
         run: gh workflow run passero-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f "publish=$PUBLISH"
 
+      # A failed start shows in the Summary; it must not skip turning upstream workflows off below.
       - name: Start the Passero UI check
         id: ui-check
         if: steps.merge.outputs.state == 'merged' && !inputs.dry_run
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run passero-ui-check.yml --repo "$GITHUB_REPOSITORY" --ref main
+          SHA: ${{ steps.merge.outputs.sha }}
+        run: gh workflow run passero-ui-check.yml --repo "$GITHUB_REPOSITORY" --ref main -f "ref=$SHA"
 
       - name: Keep upstream workflows off
         env:

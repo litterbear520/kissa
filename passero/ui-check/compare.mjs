@@ -184,6 +184,7 @@ function goldenTests(report) {
     for (const spec of suite.specs ?? []) {
       for (const t of spec.tests ?? []) {
         tests.push({
+          id: `${spec.id}/${t.projectId ?? ''}`,
           title: spec.title,
           file: spec.file,
           status: t.results?.at(-1)?.status ?? 'skipped'
@@ -213,8 +214,8 @@ function goldenCounts(file, rerunFile) {
   }
   const tests = goldenTests(report)
   const rerun = goldenTests(rerunFile ? readJson(rerunFile) : null)
-  const passedAgain = (t) =>
-    rerun.some((r) => r.file === t.file && r.title === t.title && r.status === 'passed')
+  // Two describe blocks can hold same-titled tests on one line; Playwright's spec id tells them apart.
+  const passedAgain = (t) => rerun.some((r) => r.id === t.id && r.status === 'passed')
   const broken = tests.filter((t) => t.status !== 'passed' && t.status !== 'skipped')
   const pick = ({ title, file }) => ({ title, file })
   return {
@@ -337,6 +338,16 @@ function main() {
       driver.note = [driver.note, `baseline run failed: ${baseDriver.note}`]
         .filter(Boolean)
         .join('; ')
+    }
+    const refAgainDir = values['ref-again'] && path.join(values['ref-again'], key)
+    if (refAgainDir && fs.existsSync(refAgainDir)) {
+      const again = driverState(key, refAgainDir)
+      if (again.state === 'failed') {
+        driver.state = 'failed'
+        driver.note = [driver.note, `shooting ref again failed: ${again.note}`]
+          .filter(Boolean)
+          .join('; ')
+      }
     }
     drivers.push(driver)
     const refShots = pngsIn(refDir)

@@ -128,7 +128,7 @@
     "passero-details.png": "详情打开",
     "passero-top-left.png": "左上角标题栏那一行：不再显示 Orca 字样，侧栏开关和前进后退保留",
     "passero-top-left-app-name-on.png": "设置里打开“显示标题栏应用名称”后，左上角的 Orca 字样回来",
-    "passero-status-bar-usage.png": "状态栏只留图标和值：有两家用量、浮动终端按钮放在状态栏",
+    "passero-status.png": "状态栏只留图标和值：有两家用量、浮动终端按钮放在状态栏",
     "passero-status-empty.png": "状态栏没有用量数据时（只有 Antigravity 的 --）",
     "passero-status-verbose.png": "状态栏用量切到详细显示：每家图标、进度条、百分比和重置倒计时，悬停用量按钮写“已用”",
     "passero-status-usage.png": "状态栏有用量时的整窗",
