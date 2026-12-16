@@ -43,24 +43,23 @@ function localRepos(home: string): RepoPointer[] {
     .map((r) => ({ name: r.displayName, path: r.path, repoId: r.id }))
 }
 
+/** The Home repo as Orca registered it: Orca reads and writes files only under a registered repo's own path,
+ *  which is the canonical one (on macOS /var/… is registered as /private/var/…). */
 async function homeRepoPath(home: SetupHomeInput['home']): Promise<string> {
   const store = useAppStore.getState()
-  if ('repoPath' in home) {
-    if (!store.repos.some((r) => r.path === home.repoPath)) {
-      const added = await window.api.repos.add({ path: home.repoPath, kind: 'git' })
-      if ('error' in added) {
-        throw new Error(added.error)
-      }
-    }
-    await store.fetchRepos({ runtimeEnvironmentId: null })
-    return home.repoPath
+  const known = 'repoPath' in home ? store.repos.find((r) => r.path === home.repoPath) : null
+  if (known) {
+    return known.path
   }
-  const created = await window.api.repos.create({ ...home, kind: 'git' })
-  if ('error' in created) {
-    throw new Error(created.error)
+  const result =
+    'repoPath' in home
+      ? await window.api.repos.add({ path: home.repoPath, kind: 'git' })
+      : await window.api.repos.create({ ...home, kind: 'git' })
+  if ('error' in result) {
+    throw new Error(result.error)
   }
   await store.fetchRepos({ runtimeEnvironmentId: null })
-  return created.repo.path
+  return result.repo.path
 }
 
 const ignoresState = (text: string) =>
