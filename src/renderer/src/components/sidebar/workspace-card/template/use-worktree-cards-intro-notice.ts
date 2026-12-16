@@ -111,7 +111,8 @@ export function useWorktreeCardsIntroNotice(): WorktreeCardsIntroNoticeState | n
       canSwitchCardStyle === null ||
       isPairedWebClientWindow() ||
       hiddenByRailPage ||
-      proactiveSurfaceBusy
+      proactiveSurfaceBusy ||
+      savedStyle === 'line'
     ) {
       return
     }
@@ -208,7 +209,7 @@ export function useWorktreeCardsIntroNotice(): WorktreeCardsIntroNoticeState | n
     }
   }, [minimalDisplayOpen, savedStyle, canSwitchCardStyle])
 
-  if (savedStyle === null || hiddenByRailPage || proactiveSurfaceBusy) {
+  if (savedStyle === null || savedStyle === 'line' || hiddenByRailPage || proactiveSurfaceBusy) {
     return null
   }
   if (savedStyle === 'v2') {

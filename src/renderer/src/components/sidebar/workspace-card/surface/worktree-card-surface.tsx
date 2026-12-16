@@ -96,6 +96,8 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
             ? 'py-1.5'
             : 'pt-1.25 pb-1.5',
         newCardStyleV2 && !frame.statusLane && 'pr-2',
+        // Passero line rows: the row sets its own 28px height, sessions follow with no gap.
+        card.lineCard && 'py-0',
         flushSurface && 'w-[calc(100%-0.25rem)]',
         // Navigation updates the live attribute before React; it must own the complete active style.
         isLineageDropTarget
@@ -117,6 +119,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
       data-worktree-card-marker={isWindowMarker ? 'true' : undefined}
       data-worktree-owner-window={windowMarkerOwnerKey ?? undefined}
       data-worktree-card-v2={newCardStyleV2 ? '' : undefined}
+      data-worktree-card-line={card.lineCard ? '' : undefined}
       data-worktree-card-single-line={titleOnlyCard || undefined}
       data-worktree-card-active={
         !isWindowMarker && isActiveSurface && !isLineageDropTarget

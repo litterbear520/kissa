@@ -17,3 +17,228 @@
 [data-passero-session-done] {
   color: var(--passero-session-done, var(--muted-foreground));
 }
+
+/* Router row, Project rows and tree rows, sized from the Router/Projects prototype's sidebar. */
+[data-passero-router-row],
+[data-passero-project-row],
+[data-passero-tree-row] {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  border-radius: 7px;
+  padding: 0 8px;
+  color: var(--worktree-sidebar-foreground);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.12s;
+}
+
+[data-passero-router-row] {
+  height: 34px;
+  margin: 2px 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+[data-passero-project-row] {
+  position: relative;
+  height: 30px;
+  font-size: 13px;
+}
+
+[data-passero-tree-row] {
+  height: 27px;
+  padding-left: 30px;
+  font-size: 12.5px;
+}
+
+[data-passero-tree-row][data-resolved] {
+  color: var(--muted-foreground);
+}
+
+:is([data-passero-router-row], [data-passero-project-row], [data-passero-tree-row]):hover,
+[data-passero-project-row][data-menu-open] {
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 4.5%, transparent);
+}
+
+:is([data-passero-router-row], [data-passero-project-row], [data-passero-tree-row]):focus-visible {
+  box-shadow: inset 0 0 0 1.5px var(--worktree-sidebar-ring);
+}
+
+:is(
+  [data-passero-router-row],
+  [data-passero-project-row],
+  [data-passero-tree-row]
+)[aria-current='page'] {
+  background: var(--worktree-sidebar-active, var(--worktree-sidebar-accent));
+}
+
+[data-passero-row-tail] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-passero-waiting-count] {
+  display: inline-flex;
+  min-width: 17px;
+  height: 17px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  padding: 0 5px;
+  background: color-mix(in srgb, var(--passero-session-waiting) 16%, transparent);
+  color: color-mix(in srgb, var(--passero-session-waiting) 82%, white);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-passero-unread-dot] {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-blue-500);
+}
+
+[data-passero-project-tail] {
+  display: inline-flex;
+}
+
+[data-passero-row-more] {
+  display: none;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-right: -2px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+
+[data-passero-row-more]:hover {
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent);
+  color: var(--worktree-sidebar-foreground);
+}
+
+:is(
+    [data-passero-project-row]:hover,
+    [data-passero-project-row]:focus-within,
+    [data-passero-project-row][data-menu-open]
+  )
+  [data-passero-row-more] {
+  display: inline-flex;
+}
+
+:is(
+    [data-passero-project-row]:hover,
+    [data-passero-project-row]:focus-within,
+    [data-passero-project-row][data-menu-open]
+  )
+  [data-passero-project-tail] {
+  display: none;
+}
+
+[data-passero-tree-fold] {
+  display: inline-flex;
+  margin: 0 -4px 0 -2px;
+  color: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
+}
+
+[data-passero-tree-fold] svg {
+  transition: transform 0.15s;
+}
+
+/* Section headers always show their fold arrow, as in the prototype. */
+[data-sidebar-section-header] [data-sidebar-section-title] + span {
+  opacity: 1;
+}
+
+[data-passero-edit-row] {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  gap: 9px;
+  border-radius: 7px;
+  padding: 0 9px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+[data-passero-edit-row]:hover {
+  background: var(--accent);
+}
+
+[data-passero-edit-row][data-fixed] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+[data-passero-edit-row][data-fixed]:hover {
+  background: none;
+}
+
+/* Line workspace rows (Card style One line): a 28px row, 12.5px title, sessions straight under it. */
+[data-worktree-card-line] [data-worktree-card-hover-trigger] > div:first-child {
+  min-height: 28px;
+}
+
+[data-worktree-card-line] [data-worktree-title-inline-rename] {
+  font-size: 12.5px;
+}
+
+[data-worktree-card-line] [data-worktree-card-hover-trigger] > div:first-child {
+  padding-left: 15px;
+  border-radius: 7px;
+}
+
+[data-worktree-card-line] [data-compact-agent-list] {
+  margin-top: 0;
+  padding-left: 21px;
+  gap: 0;
+}
+
+/* A line card paints only its own row on hover or while open; its sessions paint their own rows. */
+:is(.dark, :root) [data-worktree-card-surface][data-worktree-card-line] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-worktree-card-line]:not([data-worktree-card-active])
+  [data-worktree-card-hover-trigger]
+  > div:first-child:hover {
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 4.5%, transparent);
+}
+
+[data-worktree-card-line][data-worktree-card-active]
+  [data-worktree-card-hover-trigger]
+  > div:first-child {
+  background: var(--worktree-sidebar-accent);
+}
+
+/* Nav rows are 30px with no gap between them, as in the prototype. */
+[data-contextual-tour-target='sidebar-navigation'] {
+  gap: 0;
+  line-height: 18px;
+}
+
+[data-passero-projects-section] > div:last-child {
+  gap: 0;
+}
+
+[data-passero-menu-key] {
+  border-radius: 4px;
+  padding: 1px 5px;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  font-family: inherit;
+  font-size: 10.5px;
+  letter-spacing: normal;
+}

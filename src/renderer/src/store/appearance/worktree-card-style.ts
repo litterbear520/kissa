@@ -1,9 +1,9 @@
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { AppState } from '../types'
 
-export type WorktreeCardStyle = 'classic' | 'v1' | 'v2'
+export type WorktreeCardStyle = 'line' | 'classic' | 'v1' | 'v2'
 
-export const WORKTREE_CARD_STYLES: readonly WorktreeCardStyle[] = ['classic', 'v1', 'v2']
+export const WORKTREE_CARD_STYLES: readonly WorktreeCardStyle[] = ['line', 'classic', 'v1', 'v2']
 
 export function isWorktreeCardStyle(value: string): value is WorktreeCardStyle {
   return WORKTREE_CARD_STYLES.some((style) => style === value)
@@ -14,11 +14,19 @@ export type DrawnWorktreeCardStyleState = Pick<AppState, 'settings' | 'worktreeC
 export function selectSavedWorktreeCardStyle(
   settings:
     | Partial<
-        Pick<GlobalSettings, 'experimentalNewWorktreeCardStyle' | 'experimentalWorktreeCardV2'>
+        Pick<
+          GlobalSettings,
+          | 'experimentalNewWorktreeCardStyle'
+          | 'experimentalWorktreeCardV2'
+          | 'passeroWorktreeCardLine'
+        >
       >
     | null
     | undefined
 ): WorktreeCardStyle {
+  if (settings?.passeroWorktreeCardLine !== false) {
+    return 'line'
+  }
   if (settings?.experimentalNewWorktreeCardStyle !== true) {
     return 'classic'
   }
@@ -39,9 +47,14 @@ export function selectDrawnWorktreeCardStyle(
   return selectSavedWorktreeCardStyle(state.settings)
 }
 
+/** Whether a style is one of the experimental cards (v1 or v2); Passero's line rows are classic underneath. */
+export function isNewWorktreeCardStyle(style: WorktreeCardStyle): boolean {
+  return style === 'v1' || style === 'v2'
+}
+
 /** Whether the sidebar draws either experimental card style (v1 or v2). */
 export function selectDrawsNewWorktreeCards(state: DrawnWorktreeCardStyleState): boolean {
-  return selectDrawnWorktreeCardStyle(state) !== 'classic'
+  return isNewWorktreeCardStyle(selectDrawnWorktreeCardStyle(state))
 }
 
 /** Whether the sidebar draws Minimal (v2) cards. */
@@ -58,6 +71,7 @@ export function isWorktreeCardStyleInSettings(
           | 'worktreeCardStyleInSettings'
           | 'experimentalNewWorktreeCardStyle'
           | 'experimentalWorktreeCardV2'
+          | 'passeroWorktreeCardLine'
         >
       >
     | null
@@ -72,11 +86,22 @@ export function isWorktreeCardStyleInSettings(
 
 export function worktreeCardStyleSettingsPatch(
   style: WorktreeCardStyle
-): Pick<GlobalSettings, 'experimentalNewWorktreeCardStyle' | 'experimentalWorktreeCardV2'> {
+): Pick<
+  GlobalSettings,
+  'experimentalNewWorktreeCardStyle' | 'experimentalWorktreeCardV2' | 'passeroWorktreeCardLine'
+> {
+  if (style === 'line') {
+    return { passeroWorktreeCardLine: true }
+  }
   if (style === 'classic') {
-    return { experimentalNewWorktreeCardStyle: false, experimentalWorktreeCardV2: false }
+    return {
+      experimentalNewWorktreeCardStyle: false,
+      experimentalWorktreeCardV2: false,
+      passeroWorktreeCardLine: false
+    }
   }
   return {
+    passeroWorktreeCardLine: false,
     experimentalNewWorktreeCardStyle: true,
     experimentalWorktreeCardV2: style === 'v2'
   }

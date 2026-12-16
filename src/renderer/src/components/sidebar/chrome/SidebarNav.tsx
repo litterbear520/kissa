@@ -21,6 +21,8 @@ import { useCurrentWindowProjectClaim } from '@/lib/workspace/ownership/window-o
 import { findProjectWindowRepo } from '@/lib/workspace/creation/project-window-create-target'
 import { appStoreActions } from '@/store/actions'
 import { NewSessionNavRow } from '@/passero/sidebar/NewSessionNavRow'
+import { RouterNavRow } from '@/passero/sidebar/RouterNavRow'
+import { NavMoreRow } from '@/passero/sidebar/NavMoreRow'
 
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
@@ -53,9 +55,6 @@ export function shouldShowAgentDashboardButton(
   return settings?.experimentalAgentDashboardPopout === true
 }
 
-const AgentDashboardSidebarEntry = lazyWithRetry(
-  () => import('../../dashboard/sidebar/AgentDashboardSidebarEntry')
-)
 const LazySidebarTaskNavButton = lazyWithRetry(
   () =>
     import('./SidebarTaskNavButton').then((module) => ({
@@ -87,9 +86,6 @@ const SidebarNav = React.memo(function SidebarNav({
   const openModal = appStoreActions.openModal
   const updateSettings = appStoreActions.updateSettings
   const activeView = useAppStoreKey('activeView')
-  const showAgentDashboardButton = useAppStoreKey('settings', (settings) =>
-    shouldShowAgentDashboardButton(settings)
-  )
   const showAutomationsButton = useAppStoreKey('settings', (settings) =>
     shouldShowAutomationsButton(settings)
   )
@@ -130,6 +126,7 @@ const SidebarNav = React.memo(function SidebarNav({
       className="flex flex-col gap-0.5 px-2 pt-2 pb-1"
       data-contextual-tour-target="sidebar-navigation"
     >
+      {projectScoped ? null : <RouterNavRow />}
       <NewSessionNavRow />
       <button
         type="button"
@@ -269,11 +266,6 @@ const SidebarNav = React.memo(function SidebarNav({
               <HideSidebarMenu onHide={hideAutomationsButton} />
             </ContextMenu>
           ) : null}
-          {showAgentDashboardButton ? (
-            <React.Suspense fallback={null}>
-              <AgentDashboardSidebarEntry />
-            </React.Suspense>
-          ) : null}
           {showMobileButton && !appRailVisible ? (
             <ContextMenu>
               <ContextMenuTrigger asChild>
@@ -344,6 +336,7 @@ const SidebarNav = React.memo(function SidebarNav({
               <HideSidebarMenu onHide={hideMobileButton} />
             </ContextMenu>
           ) : null}
+          <NavMoreRow />
         </>
       )}
     </div>

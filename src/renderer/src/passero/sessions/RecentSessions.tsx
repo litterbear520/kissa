@@ -27,6 +27,10 @@ import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-va
 import { isAiVaultSessionEmpty } from '../../../../shared/ai-vault/session-display/ai-vault-session-filters'
 import { SessionState } from '../sidebar/SessionRow'
 import { openSessionsPage } from './sessions-page'
+import { SidebarSectionHeader } from '@/components/sidebar/SidebarSectionHeader'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { appStoreActions } from '@/store/actions'
+import { PASSERO_SECTION_KEYS } from '../sidebar/sidebar-prefs'
 import './passero-sessions.css'
 
 const RECENT_COUNT = 4
@@ -37,6 +41,9 @@ const updatedAtOf = (session: AiVaultSession): string => session.updatedAt ?? se
 export function RecentSessions(): React.JSX.Element {
   const t = useTranslate()
   const pageOpen = useAppStore((s) => s.activeView === 'sessions')
+  const collapsed = useAppStoreKey('collapsedGroups', (groups) =>
+    groups.has(PASSERO_SECTION_KEYS.recent)
+  )
   const { workspaceId, worktree } = useAiVaultPanelWorkspace(undefined)
   const repos = useRepos()
   const allWorktrees = useAllWorktrees()
@@ -120,26 +127,44 @@ export function RecentSessions(): React.JSX.Element {
     }
   }
 
+  const title = t('passero.sidebar.recent', 'Recent')
   return (
-    <div data-passero-recent="">
-      <div data-passero-recent-heading="">{t('passero.sidebar.recent', 'Recent')}</div>
-      {recent.map((session) => (
-        <RecentSessionRow
-          key={session.id}
-          session={session}
-          liveState={panes.getSessionLiveState(session)}
-          onOpen={() => open(session)}
-        />
-      ))}
-      <button
-        type="button"
-        data-passero-recent-row="view-all"
-        aria-current={pageOpen ? 'page' : undefined}
-        onClick={openSessionsPage}
-      >
-        <History className="size-3.5 shrink-0" strokeWidth={1.75} />
-        <span className="min-w-0 flex-1 truncate">{t('passero.sidebar.viewAll', 'View all')}</span>
-      </button>
+    <div className="flex shrink-0 flex-col">
+      <SidebarSectionHeader
+        title={title}
+        sectionId="passero-recent"
+        actions={null}
+        fold={{
+          collapsed,
+          label: collapsed
+            ? t('sidebar.projectsSection.expand', 'Expand {{title}}', { title })
+            : t('sidebar.projectsSection.collapse', 'Collapse {{title}}', { title }),
+          onToggle: () => appStoreActions.toggleCollapsedGroup(PASSERO_SECTION_KEYS.recent)
+        }}
+      />
+      {collapsed ? null : (
+        <div data-passero-recent="">
+          {recent.map((session) => (
+            <RecentSessionRow
+              key={session.id}
+              session={session}
+              liveState={panes.getSessionLiveState(session)}
+              onOpen={() => open(session)}
+            />
+          ))}
+          <button
+            type="button"
+            data-passero-recent-row="view-all"
+            aria-current={pageOpen ? 'page' : undefined}
+            onClick={openSessionsPage}
+          >
+            <History className="size-3.5 shrink-0" strokeWidth={1.75} />
+            <span className="min-w-0 flex-1 truncate">
+              {t('passero.sidebar.viewAll', 'View all')}
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   )
 }

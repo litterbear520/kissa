@@ -53,6 +53,7 @@ async function setSettings(page: Page, settings: Partial<GlobalSettings>): Promi
 }
 
 const cardStyle = (style: 'v2' | 'v1' | 'classic') => ({
+  passeroWorktreeCardLine: false,
   experimentalNewWorktreeCardStyle: style !== 'classic',
   experimentalWorktreeCardV2: style === 'v2'
 })
@@ -171,7 +172,7 @@ test('ui shots 02', async ({ orcaPage: page, electronApp }) => {
   // 280px down the sidebar: the project header and its session rows.
   const box = (await sidebar.boundingBox())!
   const header = (await sidebar
-    .getByText(/^(项目|Projects)$/)
+    .getByText(/^(仓库|Repositories)$/)
     .first()
     .boundingBox())!
   notes.push(`projects header at sidebar+${Math.round(header.y - box.y)}`)

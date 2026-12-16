@@ -170,9 +170,11 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   await waitForActiveWorktree(page)
   await setTheme(page, 'dark')
   await page.evaluate(async () => {
-    await window
-      .__store!.getState()
-      .updateSettings({ experimentalNewWorktreeCardStyle: true, experimentalWorktreeCardV2: true })
+    await window.__store!.getState().updateSettings({
+      passeroWorktreeCardLine: false,
+      experimentalNewWorktreeCardStyle: true,
+      experimentalWorktreeCardV2: true
+    })
   })
   const decline = page.getByRole('button', { name: /^(不用了|No thanks)$/ })
   await decline.click({ timeout: 8000 }).catch(() => undefined)

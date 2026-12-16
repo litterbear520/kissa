@@ -19,6 +19,7 @@ import type { RenderRow } from '../listing/render-row'
 import { getWorktreeSidebarRevealTopInset } from '../navigation/worktree-sidebar-reveal'
 import type { ProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import { createSidebarSmoothReveal } from './sidebar-smooth-reveal'
+import { useLineRowHeaderTrim } from '@/passero/sidebar/line-rows'
 
 export type WorktreeListVirtualizer = ReturnType<typeof useWorktreeListVirtualizer>
 
@@ -85,6 +86,7 @@ export function useWorktreeListVirtualizer(args: {
     },
     [getExpectedVirtualRowKey]
   )
+  const headerGapTrim = useLineRowHeaderTrim()
   const measureCurrentVirtualRowElement = useCallback(
     (
       element: HTMLDivElement,
@@ -110,11 +112,13 @@ export function useWorktreeListVirtualizer(args: {
         index !== null &&
         (renderRows[index]?.type === 'header' || renderRows[index]?.type === 'host-header')
       ) {
-        return estimateRenderRowSize(
-          renderRows,
-          index,
-          firstHeaderIndex,
-          activeStickyRef.current.groupIndex
+        return (
+          estimateRenderRowSize(
+            renderRows,
+            index,
+            firstHeaderIndex,
+            activeStickyRef.current.groupIndex
+          ) - headerGapTrim
         )
       }
       const row = index === null ? undefined : renderRows[index]
@@ -130,7 +134,7 @@ export function useWorktreeListVirtualizer(args: {
       const box = entry?.borderBoxSize?.[0]
       return Math.round(box ? box.blockSize : element.offsetHeight) + 6
     },
-    [firstHeaderIndex, isCurrentVirtualRowElement, renderRows]
+    [firstHeaderIndex, headerGapTrim, isCurrentVirtualRowElement, renderRows]
   )
 
   const [smoothScrollRevision, onRetired] = useReducer((revision: number) => revision + 1, 0)
@@ -152,7 +156,9 @@ export function useWorktreeListVirtualizer(args: {
         ) +
         (renderRows[index]?.type === 'item' || renderRows[index]?.type === 'folder-workspace'
           ? frame.before + frame.closing + frame.after
-          : 0)
+          : renderRows[index]?.type === 'header' || renderRows[index]?.type === 'host-header'
+            ? -headerGapTrim
+            : 0)
       )
     },
     measureElement: measureCurrentVirtualRowElement,
