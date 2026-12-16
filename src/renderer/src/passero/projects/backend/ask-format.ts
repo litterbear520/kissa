@@ -41,7 +41,7 @@ function cardOf(question: string, context: string[], lines: string[]): Ask {
     question,
     ...(context.length ? { context: context.join('\n') } : {}),
     options: parsed.map((o) => o.option),
-    recommended: recommended < 0 ? null : recommended,
+    recommended: recommended === -1 ? null : recommended,
     picked: null
   }
 }

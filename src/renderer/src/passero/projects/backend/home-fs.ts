@@ -28,15 +28,6 @@ export async function writeIfMissing(path: string, content: string): Promise<voi
   }
 }
 
-/** Rewrites a file through `edit`, and leaves it untouched when nothing changed. */
-export async function editText(path: string, edit: (text: string) => string): Promise<void> {
-  const before = (await readText(path)) ?? ''
-  const after = edit(before)
-  if (after !== before) {
-    await writeText(path, after)
-  }
-}
-
 export async function makeDir(path: string): Promise<void> {
   if (!(await exists(path))) {
     await window.api.fs.createDir({ dirPath: path })
@@ -48,4 +39,17 @@ export async function listDir(path: string): Promise<{ name: string; isDirectory
     return []
   }
   return window.api.fs.readDir({ dirPath: path })
+}
+
+/** Writes `fresh` into a missing file, or rewrites the user's existing file through `edit`. */
+export async function writeOrEdit(
+  path: string,
+  fresh: string,
+  edit: (text: string) => string
+): Promise<void> {
+  const before = await readText(path)
+  const after = before === null ? fresh : edit(before)
+  if (after !== before) {
+    await writeText(path, after)
+  }
 }

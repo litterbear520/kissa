@@ -18,11 +18,11 @@ export const MEMORY_START = '# 记忆\n\n'
 function sectionAt(text: string, heading: string): { start: number; end: number } | null {
   const lines = text.split('\n')
   const start = lines.findIndex((l) => l.trim() === `## ${heading}`)
-  if (start < 0) {
+  if (start === -1) {
     return null
   }
   const next = lines.findIndex((l, i) => i > start && /^#{1,2} /.test(l))
-  return { start, end: next < 0 ? lines.length : next }
+  return { start, end: next === -1 ? lines.length : next }
 }
 
 /** The body of `## heading`, up to the next `#`/`##` heading; null when the file has no such section. */

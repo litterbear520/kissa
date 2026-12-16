@@ -1,100 +1,40 @@
-// The Home repo behind the Router and Project pages: setting it up, opening Projects, and reading it back into the
-// page store. The repo's files are the source of truth; .passero/state.json adds only what they cannot show.
+// Making a repo the Home repo and starting the Router in its router/ folder, and reading the Home repo back into the
+// page store when Passero starts. The repo's files are the source of truth; state.json adds what they cannot show.
 import { useAppStore } from '@/store'
-import type { LaunchConfig, Project, ProjectGlyph, RouterConfig, SessionRef } from '../model'
-import { homeActions, useHomeStore } from '../store'
-import { editText, joinPath, listDir, makeDir, readText, writeIfMissing, writeText } from './home-fs'
+import type { LaunchConfig, RouterConfig } from '../model'
+import { useHomeStore } from '../store'
+import { joinPath, listDir, makeDir, readText, writeIfMissing, writeOrEdit } from './home-fs'
+import { parseHomeRecord, type LeadRecord, type ProjectRecord } from './home-record'
 import {
-  DEFAULT_LAUNCH,
-  EMPTY_RECORD,
-  parseHomeRecord,
-  serializeHomeRecord,
-  type HomeRecord,
-  type LeadRecord,
-  type ProjectRecord
-} from './home-record'
+  currentRecord,
+  rememberHomePath,
+  savedHomePath,
+  sessionOf,
+  statePath,
+  updateRecord,
+  useHome
+} from './home-state'
 import {
   CLAUDE_POINTER,
-  GOAL,
-  INSTRUCTIONS,
-  LEAD_ROLE,
   MEMORY_START,
   OTHER_REPOS,
-  REPOS,
   ROUTER_ROLE,
   addSectionIfAbsent,
   homeAgentsFile,
-  leadFirstPrompt,
-  leadResumePrompt,
-  leadRole,
-  projectAgentsFile,
-  readSection,
-  repoNamesIn,
   repoPointerLines,
   routerAgentsFile,
   routerFirstPrompt,
   routerRole,
-  upsertSection,
   type RepoPointer
 } from './home-texts'
+import { blankProject, readProject } from './home-projects'
 import {
   folderWorkspace,
   hasAgentTab,
   homeGroupId,
   launchLead,
-  refreshAddress,
-  stopLead
+  refreshAddress
 } from './lead-launch'
-
-const HOME_PATH_KEY = 'passero.home.repoPath'
-
-let homePath: string | null = null
-let record: HomeRecord = EMPTY_RECORD
-let saving: Promise<void> = Promise.resolve()
-
-export function currentHomePath(): string | null {
-  return homePath
-}
-
-export function currentRecord(): HomeRecord {
-  return record
-}
-
-function savedHomePath(): string | null {
-  try {
-    return localStorage.getItem(HOME_PATH_KEY)
-  } catch {
-    return null
-  }
-}
-
-function rememberHomePath(path: string): void {
-  try {
-    localStorage.setItem(HOME_PATH_KEY, path)
-  } catch {
-    // The path is re-asked on the Router page's empty state.
-  }
-}
-
-const statePath = (home: string) => joinPath(home, '.passero', 'state.json')
-
-/** Applies a change to the record and writes it; writes run one at a time in call order. */
-function update(change: (r: HomeRecord) => HomeRecord): Promise<void> {
-  record = change(record)
-  const home = homePath
-  const text = serializeHomeRecord(record)
-  saving = saving.then(async () => {
-    if (home) {
-      await makeDir(joinPath(home, '.passero'))
-      await writeText(statePath(home), text)
-    }
-  })
-  return saving
-}
-
-function sessionOf(lead: LeadRecord | null): SessionRef | null {
-  return lead?.workspaceId ? { worktreeId: lead.workspaceId, tabId: lead.tabId, hostId: null } : null
-}
 
 function localRepos(home: string): RepoPointer[] {
   return useAppStore
@@ -103,64 +43,58 @@ function localRepos(home: string): RepoPointer[] {
     .map((r) => ({ name: r.displayName, path: r.path, repoId: r.id }))
 }
 
-function pointersFor(names: string[]): RepoPointer[] {
-  const repos = useAppStore.getState().repos
-  return names.flatMap((key) => {
-    const repo = repos.find((r) => r.id === key || r.displayName === key || r.path === key)
-    return repo ? [{ name: repo.displayName, path: repo.path, repoId: repo.id }] : []
-  })
-}
-
-async function registerRepo(path: string): Promise<void> {
-  const store = useAppStore.getState()
-  if (!store.repos.some((r) => r.path === path)) {
-    const added = await window.api.repos.add({ path, kind: 'git' })
-    if ('error' in added) {
-      throw new Error(added.error)
-    }
-  }
-  await store.fetchRepos({ runtimeEnvironmentId: null })
-}
-
 async function homeRepoPath(home: SetupHomeInput['home']): Promise<string> {
+  const store = useAppStore.getState()
   if ('repoPath' in home) {
-    await registerRepo(home.repoPath)
+    if (!store.repos.some((r) => r.path === home.repoPath)) {
+      const added = await window.api.repos.add({ path: home.repoPath, kind: 'git' })
+      if ('error' in added) {
+        throw new Error(added.error)
+      }
+    }
+    await store.fetchRepos({ runtimeEnvironmentId: null })
     return home.repoPath
   }
   const created = await window.api.repos.create({ ...home, kind: 'git' })
   if ('error' in created) {
     throw new Error(created.error)
   }
-  await useAppStore.getState().fetchRepos({ runtimeEnvironmentId: null })
+  await store.fetchRepos({ runtimeEnvironmentId: null })
   return created.repo.path
 }
 
+const ignoresState = (text: string) =>
+  text.split('\n').some((l) => l.trim() === '.passero/' || l.trim() === '.passero')
+
 async function writeHomeFiles(home: string, worker: LaunchConfig, repos: RepoPointer[]) {
-  const agents = joinPath(home, 'AGENTS.md')
-  if ((await readText(agents)) === null) {
-    await writeText(agents, homeAgentsFile(repos))
-  } else {
-    await editText(agents, (t) =>
-      addSectionIfAbsent(t, OTHER_REPOS, repoPointerLines(repos) || '（还没有）')
-    )
-  }
+  const pointers = repoPointerLines(repos) || '（还没有）'
+  await writeOrEdit(joinPath(home, 'AGENTS.md'), homeAgentsFile(repos), (t) =>
+    addSectionIfAbsent(t, OTHER_REPOS, pointers)
+  )
   await writeIfMissing(joinPath(home, 'CLAUDE.md'), CLAUDE_POINTER)
-  await editText(joinPath(home, '.gitignore'), (t) =>
-    t.split('\n').some((l) => l.trim() === '.passero/' || l.trim() === '.passero')
-      ? t
-      : `${t}${t && !t.endsWith('\n') ? '\n' : ''}.passero/\n`
+  await writeOrEdit(joinPath(home, '.gitignore'), '.passero/\n', (t) =>
+    ignoresState(t) ? t : `${t}${t && !t.endsWith('\n') ? '\n' : ''}.passero/\n`
   )
   const router = joinPath(home, 'router')
   await makeDir(joinPath(router, 'memory'))
-  const routerAgents = joinPath(router, 'AGENTS.md')
-  if ((await readText(routerAgents)) === null) {
-    await writeText(routerAgents, routerAgentsFile(worker))
-  } else {
-    await editText(routerAgents, (t) => addSectionIfAbsent(t, ROUTER_ROLE, routerRole(worker)))
-  }
+  await writeOrEdit(joinPath(router, 'AGENTS.md'), routerAgentsFile(worker), (t) =>
+    addSectionIfAbsent(t, ROUTER_ROLE, routerRole(worker))
+  )
   await writeIfMissing(joinPath(router, 'CLAUDE.md'), CLAUDE_POINTER)
   await writeIfMissing(joinPath(router, 'memory', 'MEMORY.md'), MEMORY_START)
   await makeDir(joinPath(home, 'projects'))
+}
+
+function showRouter(lead: LeadRecord & { worker: LaunchConfig }): void {
+  const prior = useHomeStore.getState().router
+  const router: RouterConfig = {
+    lead: lead.launch,
+    session: sessionOf(lead),
+    channels: prior?.channels ?? [],
+    automations: prior?.automations ?? [],
+    views: prior?.views ?? ['report']
+  }
+  useHomeStore.setState({ router })
 }
 
 export type SetupHomeInput = {
@@ -176,205 +110,24 @@ export type SetupHomeInput = {
 /** Makes a repo the Home repo and starts the Router in its router/ folder. Running it again starts nothing twice. */
 export async function setupHome(input: SetupHomeInput): Promise<void> {
   const home = await homeRepoPath(input.home)
-  homePath = home
+  useHome(home, parseHomeRecord(await readText(statePath(home))))
   rememberHomePath(home)
-  record = parseHomeRecord(await readText(statePath(home)))
   const worker = input.worker ?? { ...input.lead, surface: 'terminal' }
   await writeHomeFiles(home, worker, input.repos ?? localRepos(home))
-  const workspaceId = await folderWorkspace(
-    await homeGroupId(home),
-    joinPath(home, 'router'),
-    'Router'
-  )
-  const known = record.router?.workspaceId === workspaceId ? record.router : null
+  const groupId = await homeGroupId(home)
+  const workspaceId = await folderWorkspace(groupId, joinPath(home, 'router'), 'Router')
+  const prior = currentRecord().router
+  const known = prior?.workspaceId === workspaceId ? prior : null
   const running = known && hasAgentTab(workspaceId) ? await refreshAddress(known) : null
   const base = { workspaceId, launch: input.lead, worker }
+  // The page owns the workspace before the agent opens it, so the page stays.
   showRouter({ ...base, address: null, terminal: null, tabId: null })
   const lead = running
     ? { ...running, ...base }
     : { ...base, ...(await launchLead(workspaceId, input.lead, routerFirstPrompt())) }
-  await update((r) => ({ ...r, router: lead }))
+  await updateRecord((r) => ({ ...r, router: lead }))
   showRouter(lead)
 }
-
-function showRouter(lead: LeadRecord & { worker: LaunchConfig }): void {
-  const prior = useHomeStore.getState().router
-  const router: RouterConfig = {
-    lead: lead.launch,
-    session: sessionOf(lead),
-    channels: prior?.channels ?? [],
-    automations: prior?.automations ?? [],
-    views: prior?.views ?? ['report']
-  }
-  useHomeStore.setState({ router })
-}
-
-export type CreateProjectInput = {
-  name: string
-  glyph: ProjectGlyph
-  goal: string
-  instructions?: string
-  /** Repo ids, names or paths, as Orca lists them. */
-  repos: string[]
-  lead: LaunchConfig
-  worker: LaunchConfig
-}
-
-/** The folder name a Project gets under projects/; null when the name cannot be a folder. */
-export function projectFolderName(name: string): string | null {
-  const folder = name.trim()
-  return folder && !/[/\\]/.test(folder) && !folder.startsWith('.') ? folder : null
-}
-
-function projectOf(name: string, rec: ProjectRecord, agents: string, extra: Partial<Project>): Project {
-  return {
-    id: name,
-    name,
-    glyph: rec.glyph,
-    goal: readSection(agents, GOAL) ?? '',
-    instructions: readSection(agents, INSTRUCTIONS) ?? '',
-    repos: repoNamesIn(readSection(agents, REPOS)),
-    hosts: [],
-    lead: rec.launch,
-    leadSession: sessionOf(rec),
-    worker: rec.worker,
-    automations: [],
-    subscriptions: [],
-    memory: [],
-    files: [],
-    pinned: rec.pinned,
-    archived: rec.archived,
-    unread: false,
-    ...extra
-  }
-}
-
-/** Opens a Project: its folder under projects/, its own workspace, and its Lead, which speaks first. */
-export async function createProject(input: CreateProjectInput): Promise<string> {
-  const home = homePath
-  const name = projectFolderName(input.name)
-  if (!home || !name) {
-    throw new Error(home ? `“${input.name}” cannot be a folder name` : 'No Home repo yet')
-  }
-  const folder = joinPath(home, 'projects', name)
-  const repos = pointersFor(input.repos)
-  await makeDir(joinPath(folder, 'memory'))
-  await makeDir(joinPath(folder, 'files'))
-  const agentsPath = joinPath(folder, 'AGENTS.md')
-  const text = { name, goal: input.goal, instructions: input.instructions ?? '', repos }
-  if ((await readText(agentsPath)) === null) {
-    await writeText(agentsPath, projectAgentsFile(text, input.worker))
-  } else {
-    await editText(agentsPath, (t) => upsertSection(t, LEAD_ROLE, leadRole(name, input.worker)))
-  }
-  await writeIfMissing(joinPath(folder, 'CLAUDE.md'), CLAUDE_POINTER)
-  await writeIfMissing(joinPath(folder, 'memory', 'MEMORY.md'), MEMORY_START)
-  const workspaceId = await folderWorkspace(await homeGroupId(home), folder, name)
-  const rec: ProjectRecord = {
-    workspaceId,
-    launch: input.lead,
-    address: null,
-    terminal: null,
-    tabId: null,
-    glyph: input.glyph,
-    worker: input.worker,
-    pinned: false,
-    archived: false,
-    createdAt: Date.now()
-  }
-  const agents = (await readText(agentsPath)) ?? ''
-  homeActions.addProject(projectOf(name, rec, agents, {}))
-  const started = { ...rec, ...(await launchLead(workspaceId, input.lead, leadFirstPrompt(name))) }
-  await update((r) => ({ ...r, projects: { ...r.projects, [name]: started } }))
-  homeActions.updateProject(name, { leadSession: sessionOf(started) })
-  return name
-}
-
-async function setLeadRunning(name: string, archived: boolean): Promise<void> {
-  const rec = record.projects[name]
-  if (!rec?.workspaceId || rec.archived === archived) {
-    return
-  }
-  // Recorded before any await, so a second call for the same change finds it done.
-  const stopped = { ...rec, archived, address: null, terminal: null, tabId: null }
-  const saved = update((r) => ({ ...r, projects: { ...r.projects, [name]: stopped } }))
-  if (archived) {
-    stopLead(rec)
-    return saved
-  }
-  const started = { ...stopped, ...(await launchLead(rec.workspaceId, rec.launch, leadResumePrompt(name))) }
-  await update((r) => ({ ...r, projects: { ...r.projects, [name]: started } }))
-  homeActions.updateProject(name, { leadSession: sessionOf(started) })
-}
-
-/** Archiving stops the Lead and keeps every file; reopening starts it again in the same folder. */
-export function archiveProject(name: string): Promise<void> {
-  homeActions.setArchived(name, true)
-  return setLeadRunning(name, true)
-}
-
-export function reopenProject(name: string): Promise<void> {
-  homeActions.setArchived(name, false)
-  return setLeadRunning(name, false)
-}
-
-/** Keeps the record in step with what the page changes itself: pin, glyph, launch choices, archive. */
-export function installHomeSync(): () => void {
-  return useHomeStore.subscribe((s, prev) => {
-    if (!homePath || s.projects === prev.projects) {
-      return
-    }
-    for (const p of s.projects) {
-      const rec = record.projects[p.id]
-      if (!rec) {
-        continue
-      }
-      if (p.archived !== rec.archived) {
-        void setLeadRunning(p.id, p.archived)
-      }
-      if (
-        p.pinned !== rec.pinned ||
-        p.glyph !== rec.glyph ||
-        p.lead !== rec.launch ||
-        p.worker !== rec.worker
-      ) {
-        void update((r) => ({
-          ...r,
-          projects: {
-            ...r.projects,
-            [p.id]: { ...rec, pinned: p.pinned, glyph: p.glyph, launch: p.lead, worker: p.worker }
-          }
-        }))
-      }
-    }
-  })
-}
-
-async function readProject(home: string, name: string, rec: ProjectRecord): Promise<Project> {
-  const folder = joinPath(home, 'projects', name)
-  const agents = (await readText(joinPath(folder, 'AGENTS.md'))) ?? ''
-  const memory = ((await readText(joinPath(folder, 'memory', 'MEMORY.md'))) ?? '')
-    .split('\n')
-    .map((l) => /^\s*[-*]\s+(.+)$/.exec(l)?.[1]?.trim())
-    .filter((l): l is string => Boolean(l))
-  const files = (await listDir(joinPath(folder, 'files')))
-    .filter((f) => !f.isDirectory && !f.name.startsWith('.'))
-    .map((f) => ({ name: f.name, kind: f.name.split('.').pop() ?? '' }))
-  return projectOf(name, rec, agents, { memory, files })
-}
-
-const blankProject = (): ProjectRecord => ({
-  workspaceId: '',
-  launch: DEFAULT_LAUNCH,
-  address: null,
-  terminal: null,
-  tabId: null,
-  glyph: { icon: 'box', color: '#3fb6a8' },
-  worker: DEFAULT_LAUNCH,
-  pinned: false,
-  archived: false,
-  createdAt: 0
-})
 
 /** Reads the Home repo this computer uses into the page store; false when none is set up yet. */
 export async function loadHome(): Promise<boolean> {
@@ -382,25 +135,20 @@ export async function loadHome(): Promise<boolean> {
   if (!home || (await readText(joinPath(home, 'AGENTS.md'))) === null) {
     return false
   }
-  homePath = home
-  record = parseHomeRecord(await readText(statePath(home)))
-  const router = record.router ? await refreshAddress(record.router) : null
+  useHome(home, parseHomeRecord(await readText(statePath(home))))
+  const saved = currentRecord()
+  const router = saved.router ? await refreshAddress(saved.router) : null
   const names = (await listDir(joinPath(home, 'projects')))
     .filter((e) => e.isDirectory && !e.name.startsWith('.'))
     .map((e) => e.name)
   const projects: Record<string, ProjectRecord> = {}
   for (const name of names) {
-    const rec = record.projects[name] ?? blankProject()
-    projects[name] =
-      rec.workspaceId && !rec.archived ? { ...rec, ...(await refreshAddress(rec)) } : rec
+    const rec = saved.projects[name] ?? blankProject()
+    projects[name] = rec.workspaceId && !rec.archived ? await refreshAddress(rec) : rec
   }
-  await update((r) => ({
-    ...r,
-    router,
-    projects
-  }))
-  if (record.router) {
-    showRouter(record.router)
+  await updateRecord((r) => ({ ...r, router, projects }))
+  if (router) {
+    showRouter(router)
   }
   const list = await Promise.all(names.map((n) => readProject(home, n, projects[n])))
   useHomeStore.setState({

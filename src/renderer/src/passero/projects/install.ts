@@ -1,7 +1,8 @@
 import { e2eConfig } from '@/app-shell/startup/e2e-config'
 import { goHome, installHomeRouteGuard, openWorkerTab } from './navigation'
 import { homeActions, useHomeStore } from './store'
-import { installHomeSync, loadHome } from './backend/home-setup'
+import { loadHome } from './backend/home-setup'
+import { installHomeSync } from './backend/home-projects'
 
 export function installHome(): () => void {
   const disposeGuard = installHomeRouteGuard()
@@ -19,6 +20,8 @@ export function installHome(): () => void {
         (await import('./prototype-seed')).loadPrototypeSeed(now),
       backend: async () => ({
         ...(await import('./backend/home-setup')),
+        ...(await import('./backend/home-projects')),
+        ...(await import('./backend/home-state')),
         ...(await import('./backend/lead-launch'))
       })
     }
