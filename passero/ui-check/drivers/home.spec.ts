@@ -43,8 +43,12 @@ const ROUTER = tui('router-stub', [
   a('改好了：第 3 节“推里”改成“推理”，“上下问”改成“上下文”。预览已经更新，等你验收。'),
   w('改博客错字'),
   u(`${E}36m<channel source="passero">${E}0m cst-ros 那边评估做到哪了`),
-  a('语音评估：在做 2 件，等你 2 件。“选数据集”要你拿主意，“报告 v1”写好了等你看。第二轮对照跑到 312/500。'),
-  a('充值对到 14:00，有 2 笔支付回调没到账。这是这周第三次了，我想把对账开成一个 Project，选项在下面。'),
+  a(
+    '语音评估：在做 2 件，等你 2 件。“选数据集”要你拿主意，“报告 v1”写好了等你看。第二轮对照跑到 312/500。'
+  ),
+  a(
+    '充值对到 14:00，有 2 笔支付回调没到账。这是这周第三次了，我想把对账开成一个 Project，选项在下面。'
+  ),
   w('查今天的充值')
 ])
 const LEAD2 = tui('lead-passero-stub', [
@@ -121,7 +125,9 @@ async function addRepos(page: Page): Promise<Seeded> {
       const repoIdByName: Record<string, string> = {}
       const mainWorktree: Record<string, string> = {}
       for (const name of names) {
-        const repo = store.getState().repos.find((r) => r.displayName === name || r.path.endsWith(`/${name}`))
+        const repo = store
+          .getState()
+          .repos.find((r) => r.displayName === name || r.path.endsWith(`/${name}`))
         if (!repo) {
           throw new Error(`repo ${name} missing`)
         }
@@ -217,7 +223,10 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
           router: { ...s.router, session: ref(ws['super-agent'], router) },
           projects: s.projects.map((p: { id: string }) => ({
             ...p,
-            leadSession: ref(p.id === 'p1' ? ws['cst-ros'] : ws.passero, p.id === 'p1' ? lead1 : lead2)
+            leadSession: ref(
+              p.id === 'p1' ? ws['cst-ros'] : ws.passero,
+              p.id === 'p1' ? lead1 : lead2
+            )
           })),
           items
         })
@@ -226,10 +235,8 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
     { router, lead1, lead2, workers, ws }
   )
 
-  const go = (route: object) =>
-    page.evaluate((r) => window.__passeroHome.goHome(r), route)
-  const openWorker = (id: string) =>
-    page.evaluate((x) => window.__passeroHome.openWorkerTab(x), id)
+  const go = (route: object) => page.evaluate((r) => window.__passeroHome.goHome(r), route)
+  const openWorker = (id: string) => page.evaluate((x) => window.__passeroHome.openWorkerTab(x), id)
   const rightTab = (t: string) =>
     page.evaluate((x) => window.__passeroHome.actions.setRightTab(x), t)
 

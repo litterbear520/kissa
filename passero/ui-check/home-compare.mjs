@@ -41,7 +41,10 @@ const NAMES = {
 fs.mkdirSync(path.join(outDir, 'proto'), { recursive: true })
 fs.mkdirSync(path.join(outDir, 'app'), { recursive: true })
 const rows = []
-for (const file of fs.readdirSync(protoDir).filter((f) => f.endsWith('.png')).sort()) {
+for (const file of fs
+  .readdirSync(protoDir)
+  .filter((f) => f.endsWith('.png'))
+  .sort()) {
   const name = file.replace(/\.png$/, '')
   const app = path.join(appDir, `passero-${name}.png`)
   fs.copyFileSync(path.join(protoDir, file), path.join(outDir, 'proto', file))
@@ -52,7 +55,8 @@ for (const file of fs.readdirSync(protoDir).filter((f) => f.endsWith('.png')).so
   rows.push({ name, label: NAMES[name] ?? name, hasApp })
 }
 
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const esc = (s) =>
+  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
@@ -84,4 +88,6 @@ ${rows
 </body></html>
 `
 fs.writeFileSync(path.join(outDir, 'index.html'), html)
-console.log(`${rows.filter((r) => r.hasApp).length}/${rows.length} screens paired → ${path.join(outDir, 'index.html')}`)
+console.log(
+  `${rows.filter((r) => r.hasApp).length}/${rows.length} screens paired → ${path.join(outDir, 'index.html')}`
+)
