@@ -61,26 +61,11 @@ export function selectDrawsWorktreeCardV2(state: DrawnWorktreeCardStyleState): b
   return selectDrawnWorktreeCardStyle(state) === 'v2'
 }
 
-/** Existing profiles always see the Card style switcher; new profiles stay on Minimal unless moved off v2. */
+/** Passero offers One line as the default, so every profile keeps the Card style switcher. */
 export function isWorktreeCardStyleInSettings(
-  settings:
-    | Partial<
-        Pick<
-          GlobalSettings,
-          | 'worktreeCardStyleInSettings'
-          | 'experimentalNewWorktreeCardStyle'
-          | 'experimentalWorktreeCardV2'
-          | 'passeroWorktreeCardLine'
-        >
-      >
-    | null
-    | undefined
+  settings: Partial<GlobalSettings> | null | undefined
 ): boolean {
-  // Why: another writer (e.g. an older paired client) can move a new profile off v2; keep a way back.
-  return (
-    settings?.worktreeCardStyleInSettings === true ||
-    (settings != null && selectSavedWorktreeCardStyle(settings) !== 'v2')
-  )
+  return settings != null
 }
 
 export function worktreeCardStyleSettingsPatch(
