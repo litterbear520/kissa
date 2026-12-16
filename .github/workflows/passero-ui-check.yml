@@ -84,24 +84,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Balanced on one pass's measured seconds (run 49724408280); 17's two files go to different shards.
+        # Balanced on one pass's measured seconds (run 49724408280), so the worst case of every test shot twice
+        # per version still ends near 25 minutes; 17, 17-more and 21 go out test by test (shoot.sh's file~word).
         include:
-          - shard: a
-            keys: 17/17
-          - shard: b
-            keys: 21 02
-          - shard: c
-            keys: 17/17-more 05
-          - shard: d
-            keys: 10 20 01
-          - shard: e
-            keys: 16 07 merge-01-04
-          - shard: f
-            keys: 14 11 09
-          - shard: g
-            keys: 12 06 13
-          - shard: h
-            keys: 04 03 08
+          - { shard: a, keys: '10' }
+          - { shard: b, keys: '17/17-more~item6' }
+          - { shard: c, keys: '21/21~item1' }
+          - { shard: d, keys: '16' }
+          - { shard: e, keys: '14' }
+          - { shard: f, keys: '17/17~item1' }
+          - { shard: g, keys: '12' }
+          - { shard: h, keys: '04 17/17~item3' }
+          - { shard: i, keys: '17/17~items 05' }
+          - { shard: j, keys: '03 01' }
+          - { shard: k, keys: '07 21/21~item2' }
+          - { shard: l, keys: '20 08' }
+          - { shard: m, keys: '06 11' }
+          - { shard: n, keys: '13 merge-01-04 21/21~item3' }
+          - { shard: o, keys: '09 02' }
+          - { shard: p, keys: '17/17-more~item5 17/17-more~item5b' }
     env:
       TZ: ${{ needs.plan.outputs.tz }}
       KEYS: ${{ matrix.keys }}
@@ -172,6 +173,46 @@ jobs:
         env:
           PASS: ref
 
+      # A shot that differs between the versions is shot again on both, on this runner, to tell a real change
+      # from one that varies run to run.
+      - name: Pick the tests to shoot again
+        id: again
+        run: |
+          units=$(node passero/ui-check/compare.mjs --pick-reruns \
+            --baseline "$RUNNER_TEMP/shots/baseline" --ref "$RUNNER_TEMP/shots/ref" | tr '\n' ' ')
+          echo "units=$units" >> "$GITHUB_OUTPUT"
+          echo "To shoot again: ${units:-none}"
+
+      - name: Shoot ref again
+        if: steps.again.outputs.units != ''
+        run: *shoot
+        env:
+          PASS: ref-again
+          KEYS: ${{ steps.again.outputs.units }}
+
+      - name: Check out the baseline again
+        if: steps.again.outputs.units != ''
+        env:
+          SHA: ${{ needs.plan.outputs.baseline }}
+        run: *switch
+
+      - uses: ./.github/actions/install-node-dependencies
+        if: steps.again.outputs.units != ''
+        with:
+          native-runtime: node
+          persist-native-cache: 'false'
+
+      - name: Build the baseline app again
+        if: steps.again.outputs.units != ''
+        run: bash passero/ui-check/build-app.sh
+
+      - name: Shoot the baseline again
+        if: steps.again.outputs.units != ''
+        run: *shoot
+        env:
+          PASS: baseline-again
+          KEYS: ${{ steps.again.outputs.units }}
+
       - name: Upload shots
         if: always()
         uses: actions/upload-artifact@v7
@@ -216,12 +257,33 @@ jobs:
 
       # Upstream's e2e.yml stays off in this repository; these are its Linux steps for the golden journeys.
       - name: Run the golden journeys
+        id: goldens
+        continue-on-error: true
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: e2e-results/goldens.json
         run: |
           xvfb-run --auto-servernum bash "$RUNNER_TEMP/ui-check/e2e-with-window-manager.sh" env SKIP_BUILD=1 \
             ORCA_E2E_FORWARD_APP_LOGS=1 ORCA_E2E_WEB_CLIENT=1 npx playwright test tests/e2e/golden-journeys/ \
             --config tests/playwright.config.ts --project=electron-headless --workers=1 --reporter=list,json
+
+      # tests/playwright.config.ts keeps retries at 0 for the first failure's trace; only the failed goldens run
+      # once more here, and the first results and traces stay in the artifact.
+      - name: Run failed goldens again
+        if: steps.goldens.outcome == 'failure'
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: e2e-results/goldens-rerun.json
+        run: |
+          mapfile -t failed < <(jq -r '.. | objects | select(has("specs")) | .specs[]
+            | select(any(.tests[]; .results[-1].status != "passed" and .results[-1].status != "skipped"))
+            | "tests/e2e/\(.file):\(.line)"' e2e-results/goldens.json | sort -u)
+          if [ "${#failed[@]}" -eq 0 ]; then
+            echo "::error::The golden run failed without a failed test in its results"
+            exit 1
+          fi
+          xvfb-run --auto-servernum bash "$RUNNER_TEMP/ui-check/e2e-with-window-manager.sh" env SKIP_BUILD=1 \
+            ORCA_E2E_FORWARD_APP_LOGS=1 ORCA_E2E_WEB_CLIENT=1 npx playwright test "${failed[@]}" \
+            --config tests/playwright.config.ts --project=electron-headless --workers=1 --reporter=list,json \
+            --output test-results-rerun
 
       - name: Upload golden results
         if: always()
@@ -231,6 +293,7 @@ jobs:
           path: |
             e2e-results/
             test-results/
+            test-results-rerun/
           retention-days: 14
           if-no-files-found: warn
 
@@ -274,7 +337,9 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           node passero/ui-check/compare.mjs --baseline "$RUNNER_TEMP/shots/baseline" --ref "$RUNNER_TEMP/shots/ref" \
+            --baseline-again "$RUNNER_TEMP/shots/baseline-again" --ref-again "$RUNNER_TEMP/shots/ref-again" \
             --out "$RUNNER_TEMP/result" --goldens "$RUNNER_TEMP/goldens/e2e-results/goldens.json" \
+            --goldens-rerun "$RUNNER_TEMP/goldens/e2e-results/goldens-rerun.json" \
             --ref-sha "$REF_SHA" --baseline-sha "$BASELINE_SHA" --baseline-tag "$BASELINE_TAG" --run "$RUN_URL"
 
       - name: Upload summary
@@ -326,10 +391,12 @@ jobs:
             echo
             echo "ref \`$SHA\`, baseline \`$(jq -r .baseline "$summary")\` $(jq -r .baselineTag "$summary")"
             echo
-            jq -r '"same \(.screenshots.counts.same), changed \(.screenshots.counts.changed), new \(.screenshots.counts.new), gone \(.screenshots.counts.gone); goldens passed \(.goldens.passed), failed \(.goldens.failed | length), skipped \(.goldens.skipped)"' "$summary"
+            jq -r '"same \(.screenshots.counts.same), changed \(.screenshots.counts.changed), new \(.screenshots.counts.new), gone \(.screenshots.counts.gone), unstable \(.screenshots.counts.unstable); goldens passed \(.goldens.passed), failed \(.goldens.failed | length), flaky \(.goldens.flaky | length), skipped \(.goldens.skipped)"' "$summary"
             echo
             jq -r '.drivers[] | "- driver \(.key): \(.state)\(if .note then " (\(.note))" else "" end)"' "$summary"
             jq -r '.screenshots.changed[] | "- changed \(.key) \(.name) \(.ratio) in \(.sheet): \(.state // "")"' "$summary"
+            jq -r '.screenshots.unstable[] | "- unstable \(.key) \(.name) in \(.sheet // "no sheet"): \(.state // "")"' "$summary"
+            jq -r '.goldens.flaky[] | "- flaky golden \(.title) (\(.file)): failed once, passed when run again"' "$summary"
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$state" = success ]
 

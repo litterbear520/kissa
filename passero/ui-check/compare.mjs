@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 // Compares the baseline and ref shots of one UI check run and writes the run's results:
 //   <out>/summary/summary.json, <out>/sheets/sheet-<n>.png (baseline | ref | difference, 3 rows each),
-//   <out>/report/index.html with every changed, new and gone shot.
-// Usage: node passero/ui-check/compare.mjs --baseline <dir> --ref <dir> --out <dir> [--goldens <playwright json>]
+//   <out>/report/index.html with every changed, new, gone and unstable shot.
+// Usage: node passero/ui-check/compare.mjs --baseline <dir> --ref <dir> --out <dir>
+//   [--baseline-again <dir> --ref-again <dir>] [--goldens <playwright json> [--goldens-rerun <json>]]
 //   [--ref-sha <sha>] [--baseline-sha <sha>] [--baseline-tag <tag>] [--run <url>]
+// A shot differing between the passes is changed only when each version shot again matches its first shot, and
+// unstable otherwise. With --pick-reruns it prints, one per line, the shoot.sh units of the tests behind every
+// differing shot, to shoot again.
 // <dir>/<key>/ holds a key's PNGs plus, per driver file, driver-<file>.json and results-<file>-<n>.json from shoot.sh.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -174,33 +178,51 @@ function driverState(key, dir) {
   return { key, state: 'passed', ...(note ? { note } : {}) }
 }
 
-function goldenCounts(file) {
-  const report = readJson(file)
-  if (!report) {
-    return { passed: 0, failed: [{ title: 'golden run left no results', file: '' }], skipped: 0 }
-  }
-  const counts = { passed: 0, failed: [], skipped: 0 }
+function goldenTests(report) {
+  const tests = []
   const walk = (suite) => {
     for (const spec of suite.specs ?? []) {
       for (const t of spec.tests ?? []) {
-        const status = t.results?.at(-1)?.status ?? 'skipped'
-        if (status === 'passed') {
-          counts.passed++
-        } else if (status === 'skipped') {
-          counts.skipped++
-        } else {
-          counts.failed.push({ title: spec.title, file: spec.file })
-        }
+        tests.push({
+          title: spec.title,
+          file: spec.file,
+          status: t.results?.at(-1)?.status ?? 'skipped'
+        })
       }
     }
     for (const child of suite.suites ?? []) {
       walk(child)
     }
   }
-  for (const suite of report.suites ?? []) {
+  for (const suite of report?.suites ?? []) {
     walk(suite)
   }
-  return counts
+  return tests
+}
+
+/** A golden that failed and then passed its one rerun is flaky; failing both times fails the check. */
+function goldenCounts(file, rerunFile) {
+  const report = readJson(file)
+  if (!report) {
+    return {
+      passed: 0,
+      failed: [{ title: 'golden run left no results', file: '' }],
+      flaky: [],
+      skipped: 0
+    }
+  }
+  const tests = goldenTests(report)
+  const rerun = goldenTests(rerunFile ? readJson(rerunFile) : null)
+  const passedAgain = (t) =>
+    rerun.some((r) => r.file === t.file && r.title === t.title && r.status === 'passed')
+  const broken = tests.filter((t) => t.status !== 'passed' && t.status !== 'skipped')
+  const pick = ({ title, file }) => ({ title, file })
+  return {
+    passed: tests.filter((t) => t.status === 'passed').length,
+    failed: broken.filter((t) => !passedAgain(t)).map(pick),
+    flaky: broken.filter(passedAgain).map(pick),
+    skipped: tests.filter((t) => t.status === 'skipped').length
+  }
 }
 
 const escapeHtml = (s) =>
@@ -220,9 +242,54 @@ function writeReport(dir, rows) {
     .join('\n')
   const html = `<!doctype html><meta charset="utf-8"><title>Passero UI check</title>
 <style>body{font:14px system-ui;margin:16px}table{border-collapse:collapse;width:100%}th{text-align:left;padding:12px 4px 4px}td{width:33%;padding:2px;vertical-align:top}img{width:100%;border:1px solid #ccc}</style>
-<p>Columns: baseline, ref, difference (red). Rows: changed, new, gone.</p>
+<p>Columns: baseline, ref, difference (red). Rows: changed, new, gone, unstable.</p>
 <table>${body}</table>\n`
   fs.writeFileSync(path.join(dir, 'index.html'), html)
+}
+
+// The status of one shot between a baseline pass and a ref pass, from the files alone.
+function shotStatus(baseDir, refDir, name) {
+  const inBase = fs.existsSync(path.join(baseDir, name))
+  const inRef = fs.existsSync(path.join(refDir, name))
+  if (!inBase || !inRef) {
+    return inRef ? 'new' : inBase ? 'gone' : 'same'
+  }
+  const { ratio } = diffImages(readPng(path.join(baseDir, name)), readPng(path.join(refDir, name)))
+  return statusOf(ratio)
+}
+
+// Two shots of one version agree when both are missing or both exist and look the same.
+function agrees(firstDir, againDir, name) {
+  return shotStatus(firstDir, againDir, name) === 'same'
+}
+
+/** The tests behind every shot that differs between the first baseline and ref passes, as shoot.sh units. */
+function pickReruns(baselineRoot, refRoot) {
+  const units = new Set()
+  for (const key of [...new Set([...keysIn(baselineRoot), ...keysIn(refRoot)])].sort()) {
+    const baseDir = path.join(baselineRoot, key)
+    const refDir = path.join(refRoot, key)
+    const shotTests = new Map()
+    for (const dir of [baseDir, refDir]) {
+      for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+        if (!/^tests-.*\.tsv$/.test(f)) {
+          continue
+        }
+        for (const line of fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean)) {
+          const [test, shot] = line.split('\t')
+          shotTests.set(shot, [...(shotTests.get(shot) ?? []), test])
+        }
+      }
+    }
+    for (const name of new Set([...pngsIn(baseDir), ...pngsIn(refDir)])) {
+      if (shotStatus(baseDir, refDir, name) !== 'same') {
+        for (const test of shotTests.get(name) ?? []) {
+          units.add(`${key}@${test}`)
+        }
+      }
+    }
+  }
+  return [...units].sort()
 }
 
 function main() {
@@ -230,14 +297,24 @@ function main() {
     options: {
       baseline: { type: 'string' },
       ref: { type: 'string' },
+      'baseline-again': { type: 'string' },
+      'ref-again': { type: 'string' },
+      'pick-reruns': { type: 'boolean', default: false },
       out: { type: 'string' },
       goldens: { type: 'string' },
+      'goldens-rerun': { type: 'string' },
       'ref-sha': { type: 'string', default: '' },
       'baseline-sha': { type: 'string', default: '' },
       'baseline-tag': { type: 'string', default: '' },
       run: { type: 'string', default: '' }
     }
   })
+  if (values['pick-reruns']) {
+    for (const unit of pickReruns(values.baseline, values.ref)) {
+      console.log(unit)
+    }
+    return
+  }
   const states = JSON.parse(
     fs.readFileSync(
       path.join(path.dirname(new URL(import.meta.url).pathname), 'states.json'),
@@ -292,22 +369,33 @@ function main() {
       } else {
         row.status = inRef ? 'new' : 'gone'
       }
+      // A difference counts only when each version shot again looks as it did the first time.
+      if (row.status !== 'same' && values['baseline-again'] && values['ref-again']) {
+        const steady =
+          agrees(baseDir, path.join(values['baseline-again'], key), name) &&
+          agrees(refDir, path.join(values['ref-again'], key), name)
+        if (!steady) {
+          row.status = 'unstable'
+        }
+      }
       rows.push(row)
     }
   }
 
-  const changed = rows.filter((r) => r.status === 'changed')
-  changed.forEach((r, i) => {
+  const sheeted = ['changed', 'unstable'].flatMap((status) =>
+    rows.filter((r) => r.status === status && r.images)
+  )
+  sheeted.forEach((r, i) => {
     r.sheet = `sheet-${Math.floor(i / SHEET_ROWS) + 1}.png`
   })
-  for (let start = 0; start < changed.length; start += SHEET_ROWS) {
-    const group = changed.slice(start, start + SHEET_ROWS)
+  for (let start = 0; start < sheeted.length; start += SHEET_ROWS) {
+    const group = sheeted.slice(start, start + SHEET_ROWS)
     writeSheet(
       path.join(out, 'sheets', group[0].sheet),
       group.map((r) => r.images)
     )
   }
-  const order = ['changed', 'new', 'gone']
+  const order = ['changed', 'new', 'gone', 'unstable']
   writeReport(
     path.join(out, 'report'),
     rows
@@ -319,10 +407,15 @@ function main() {
   )
 
   const counts = Object.fromEntries(
-    ['same', 'changed', 'new', 'gone'].map((s) => [s, rows.filter((r) => r.status === s).length])
+    ['same', 'changed', 'new', 'gone', 'unstable'].map((s) => [
+      s,
+      rows.filter((r) => r.status === s).length
+    ])
   )
   const pick = (r, ...fields) =>
     Object.fromEntries(fields.filter((f) => r[f] !== undefined).map((f) => [f, r[f]]))
+  const listed = (status, ...fields) =>
+    rows.filter((r) => r.status === status).map((r) => pick(r, ...fields))
   const summary = {
     ref: values['ref-sha'],
     baseline: values['baseline-sha'],
@@ -331,15 +424,21 @@ function main() {
     drivers,
     screenshots: {
       counts,
-      changed: changed.map((r) => pick(r, 'key', 'name', 'state', 'ratio', 'sheet')),
-      new: rows.filter((r) => r.status === 'new').map((r) => pick(r, 'key', 'name', 'state')),
-      gone: rows.filter((r) => r.status === 'gone').map((r) => pick(r, 'key', 'name', 'state'))
+      changed: listed('changed', 'key', 'name', 'state', 'ratio', 'sheet'),
+      new: listed('new', 'key', 'name', 'state'),
+      gone: listed('gone', 'key', 'name', 'state'),
+      unstable: listed('unstable', 'key', 'name', 'state', 'ratio', 'sheet')
     },
-    goldens: values.goldens ? goldenCounts(values.goldens) : { passed: 0, failed: [], skipped: 0 }
+    goldens: values.goldens
+      ? goldenCounts(values.goldens, values['goldens-rerun'])
+      : { passed: 0, failed: [], flaky: [], skipped: 0 }
   }
   const failedDrivers = drivers.filter((d) => d.state === 'failed')
   const failed = failedDrivers.length + summary.goldens.failed.length
-  summary.description = `${counts.changed} changed, ${counts.new} new, ${counts.gone ? `${counts.gone} gone, ` : ''}${failed} failed`
+  const flaky = summary.goldens.flaky.length
+  summary.description =
+    `${counts.changed} changed, ${counts.new} new, ${counts.gone ? `${counts.gone} gone, ` : ''}` +
+    `${counts.unstable} unstable, ${failed} failed${flaky ? `, ${flaky} flaky` : ''}`
   summary.failures = [
     ...failedDrivers.map((d) => `driver ${d.key}`),
     ...summary.goldens.failed.map((g) => `golden ${g.title}`)
