@@ -12,7 +12,7 @@ let saving: Promise<void> = Promise.resolve()
 export const currentHomePath = (): string | null => homePath
 export const currentRecord = (): HomeRecord => record
 
-export function useHome(path: string, read: HomeRecord): void {
+export function openHomeRecord(path: string, read: HomeRecord): void {
   homePath = path
   record = read
 }
@@ -50,5 +50,7 @@ export function updateRecord(change: (r: HomeRecord) => HomeRecord): Promise<voi
 }
 
 export function sessionOf(lead: LeadRecord | null): SessionRef | null {
-  return lead?.workspaceId ? { worktreeId: lead.workspaceId, tabId: lead.tabId, hostId: null } : null
+  return lead?.workspaceId
+    ? { worktreeId: lead.workspaceId, tabId: lead.tabId, hostId: null }
+    : null
 }

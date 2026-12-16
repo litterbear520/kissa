@@ -39,9 +39,7 @@ export async function folderWorkspace(
   name: string
 ): Promise<string> {
   const store = useAppStore.getState()
-  const existing = store.folderWorkspaces.find(
-    (w) => w.folderPath === folderPath && !w.isArchived
-  )
+  const existing = store.folderWorkspaces.find((w) => w.folderPath === folderPath && !w.isArchived)
   if (existing) {
     return `folder:${existing.id}`
   }

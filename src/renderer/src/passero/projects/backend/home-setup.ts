@@ -12,7 +12,7 @@ import {
   sessionOf,
   statePath,
   updateRecord,
-  useHome
+  openHomeRecord
 } from './home-state'
 import {
   CLAUDE_POINTER,
@@ -110,7 +110,7 @@ export type SetupHomeInput = {
 /** Makes a repo the Home repo and starts the Router in its router/ folder. Running it again starts nothing twice. */
 export async function setupHome(input: SetupHomeInput): Promise<void> {
   const home = await homeRepoPath(input.home)
-  useHome(home, parseHomeRecord(await readText(statePath(home))))
+  openHomeRecord(home, parseHomeRecord(await readText(statePath(home))))
   rememberHomePath(home)
   const worker = input.worker ?? { ...input.lead, surface: 'terminal' }
   await writeHomeFiles(home, worker, input.repos ?? localRepos(home))
@@ -135,7 +135,7 @@ export async function loadHome(): Promise<boolean> {
   if (!home || (await readText(joinPath(home, 'AGENTS.md'))) === null) {
     return false
   }
-  useHome(home, parseHomeRecord(await readText(statePath(home))))
+  openHomeRecord(home, parseHomeRecord(await readText(statePath(home))))
   const saved = currentRecord()
   const router = saved.router ? await refreshAddress(saved.router) : null
   const names = (await listDir(joinPath(home, 'projects')))

@@ -21,9 +21,20 @@ describe('Home file sections', () => {
   it('replaces only the managed section and keeps every other line of the user’s file', () => {
     const next = upsertSection(USER, 'Lead 的角色', 'new role')
     expect(next).toBe(
-      ['# Home', '', 'My own intro.', '', '## Lead 的角色', '', 'new role', '', '## Notes', '', 'mine, keep me', ''].join(
-        '\n'
-      )
+      [
+        '# Home',
+        '',
+        'My own intro.',
+        '',
+        '## Lead 的角色',
+        '',
+        'new role',
+        '',
+        '## Notes',
+        '',
+        'mine, keep me',
+        ''
+      ].join('\n')
     )
     expect(readSection(next, 'Lead 的角色')).toBe('new role')
     expect(readSection(next, 'Notes')).toBe('mine, keep me')

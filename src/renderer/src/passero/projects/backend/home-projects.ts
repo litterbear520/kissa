@@ -90,7 +90,11 @@ function projectOf(
   }
 }
 
-export async function readProject(home: string, name: string, rec: ProjectRecord): Promise<Project> {
+export async function readProject(
+  home: string,
+  name: string,
+  rec: ProjectRecord
+): Promise<Project> {
   const folder = joinPath(home, 'projects', name)
   const agents = (await readText(joinPath(folder, 'AGENTS.md'))) ?? ''
   const memory = ((await readText(joinPath(folder, 'memory', 'MEMORY.md'))) ?? '')
