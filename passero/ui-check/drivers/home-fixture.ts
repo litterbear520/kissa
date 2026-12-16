@@ -154,25 +154,23 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
   const lead2 = await openStub(page, ws.passero!, LEAD2)
   const worktrees = await addWorktrees(page, seeded)
   // Only the Workers a screen opens get a live terminal: every live terminal holds a WebGL context, and past a
-  // dozen of them the renderer drops old ones and their panes draw blank. The rest are rows with a status.
+  // dozen of them the renderer drops old ones and their panes draw blank. Every Worker's sidebar row is a record
+  // without a terminal that carries its agent status: a status on a live stub terminal hides what it prints.
   const SHOWN = new Set(['w11', 'w12', 'w22'])
-  const workers: Record<string, { tab: string; worktreeId: string; leaf: string | null }> = {}
+  const ROW_LEAF = '00000000-0000-4000-8000-000000000001'
+  const workers: Record<string, { tab: string | null; worktreeId: string; row: string }> = {}
   for (const w of WORKERS) {
     const worktreeId = worktrees[w.id]!
-    workers[w.id] = SHOWN.has(w.id)
-      ? {
-          tab: await openStub(page, worktreeId, workerStub(w.id, w.title, w.lines)),
-          worktreeId,
-          leaf: null
-        }
-      : {
-              tab: `home-row-${w.id}`,
-              worktreeId,
-              leaf: '00000000-0000-4000-8000-000000000001'
-            }
+    workers[w.id] = {
+      tab: SHOWN.has(w.id)
+        ? await openStub(page, worktreeId, workerStub(w.id, w.title, w.lines))
+        : null,
+      worktreeId,
+      row: `home-row-${w.id}`
+    }
   }
   await page.evaluate(
-    (rows) => {
+    ({ rows, leaf }) => {
       const store = window.__store!
       const now = Date.now()
       const tabsByWorktree = { ...store.getState().tabsByWorktree }
@@ -180,7 +178,7 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
         tabsByWorktree[r.worktreeId] = [
           ...(tabsByWorktree[r.worktreeId] ?? []),
           {
-            id: r.tab,
+            id: r.row,
             ptyId: null,
             worktreeId: r.worktreeId,
             title: r.title,
@@ -192,41 +190,31 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
         ]
       }
       store.setState({ tabsByWorktree })
-    },
-    WORKERS.filter((w) => !SHOWN.has(w.id)).map((w) => ({ ...workers[w.id]!, title: w.title }))
-  )
-  await page.waitForTimeout(1500)
-  await page.evaluate(
-    (list) => {
-      const store = window.__store!
-      for (const w of list) {
-        const leaf = w.leaf ?? store.getState().terminalLayoutsByTabId[w.tab]?.activeLeafId
-        if (!leaf) {
-          continue
-        }
+      for (const r of rows) {
         store
           .getState()
           .setAgentStatus(
-            `${w.tab}:${leaf}`,
-            { state: w.state, prompt: w.title, agentType: w.agent },
-            w.agent,
+            `${r.row}:${leaf}`,
+            { state: r.state, prompt: r.title, agentType: r.agent },
+            r.agent,
             undefined,
-            { worktreeId: w.worktreeId }
+            { worktreeId: r.worktreeId }
           )
       }
     },
-    WORKERS.map((w) => ({ ...w, ...workers[w.id]! }))
+    { rows: WORKERS.map((w) => ({ ...w, ...workers[w.id]! })), leaf: ROW_LEAF }
   )
+  await page.waitForTimeout(1500)
 
   await page.evaluate(
     ({ router, lead1, lead2, workers, ws }) => {
       const home: HomeProbe = Reflect.get(window, '__passeroHome')
       return home.loadPrototypeSeed().then(() => {
         const s = home.store.getState()
-        const ref = (worktreeId: string, tabId: string) => ({ worktreeId, tabId, hostId: null })
+        const ref = (worktreeId: string, tabId: string | null) => ({ worktreeId, tabId, hostId: null })
         const items = { ...s.items }
         for (const [id, w] of Object.entries(workers)) {
-          items[id] = { ...items[id], session: ref(w.worktreeId, w.leaf ? null : w.tab) }
+          items[id] = { ...items[id], session: ref(w.worktreeId, w.tab) }
         }
         items.r4 = { ...items.r4, session: ref(ws['super-agent'], router) }
         home.store.setState({
