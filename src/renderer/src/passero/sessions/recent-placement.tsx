@@ -1,5 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { PROJECTS_SECTION_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import {
   isBotWindow,
   isProjectWindow,
@@ -7,7 +9,7 @@ import {
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { RecentSessions } from './RecentSessions'
 
-// Recent closes the repo list's scroll, as the design has it; while no list is mounted (its section
+// Recent closes the repo list's scroll, as the design has it; while no list shows (its section
 // folded, or no repos) the sidebar keeps it under its sections instead.
 let listsShowingRecent = 0
 const listeners = new Set<() => void>()
@@ -34,7 +36,10 @@ export function useRecentInList(): boolean {
 
 /** Recent at the end of the repo list's scroll. */
 export function RecentInList(): React.JSX.Element | null {
-  const shows = useShowsRecent()
+  const folded = useAppStoreKey('collapsedGroups', (groups) =>
+    groups.has(PROJECTS_SECTION_GROUP_KEY)
+  )
+  const shows = useShowsRecent() && !folded
   useEffect(() => {
     if (!shows) {
       return
