@@ -1,9 +1,12 @@
 import { e2eConfig } from '@/app-shell/startup/e2e-config'
 import { goHome, installHomeRouteGuard, openWorkerTab } from './navigation'
 import { homeActions, useHomeStore } from './store'
+import { installHomeSync, loadHome } from './backend/home-setup'
 
 export function installHome(): () => void {
   const disposeGuard = installHomeRouteGuard()
+  const disposeSync = installHomeSync()
+  void loadHome().catch((error: unknown) => console.warn('[passero] Home repo not read:', error))
   // The UI check fills the page with the prototype's data and points the Router and Leads at seeded tabs.
   if (e2eConfig.exposeStore && typeof window !== 'undefined') {
     const testWindow = window as unknown as Record<string, unknown>
@@ -13,8 +16,15 @@ export function installHome(): () => void {
       goHome,
       openWorkerTab,
       loadPrototypeSeed: async (now?: number) =>
-        (await import('./prototype-seed')).loadPrototypeSeed(now)
+        (await import('./prototype-seed')).loadPrototypeSeed(now),
+      backend: async () => ({
+        ...(await import('./backend/home-setup')),
+        ...(await import('./backend/lead-launch'))
+      })
     }
   }
-  return disposeGuard
+  return () => {
+    disposeSync()
+    disposeGuard()
+  }
 }
