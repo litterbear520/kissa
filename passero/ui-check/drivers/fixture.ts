@@ -32,7 +32,7 @@ const SEEN_LOCAL = {
   'orca.bots.import-nudge-dismissed': '1',
   'orca.bots.quick-reply-nav-tip-dismissed': '1',
   'orca.orchestration.setupDismissed': '1',
-  'orca.linearTicketsSkill.setupDismissed': '1'
+  'orca.linearTicketsSkill.setupDismissed.host': '1'
 }
 const SEEN_UI = {
   featureTipsSeenIds: FEATURE_TIP_SEEN_IDS,

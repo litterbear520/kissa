@@ -77,7 +77,10 @@
     "passero-picker-pending.png": "第二轮：选了另一个 agent 的模型、出现待切换提示，标签位置不变，列表让出高度",
     "passero-greeting.png": "第二轮：问候页（新对话页）",
     "passero-greeting-picker.png": "第二轮：问候页点开模型胶囊",
-    "passero-greeting-short.png": "第二轮：窗口只有 420 高时的问候页选择器（列表至少留一行）"
+    "passero-greeting-short.png": "第二轮：窗口只有 420 高时的问候页选择器（列表至少留一行）",
+    "passero-claude-browsed.png": "模型选择打开、切到 Claude 标签：模型列表和强度条",
+    "passero-codex-browsed.png": "模型选择打开、切到 Codex 标签（只在装了 Codex 的机器上拍得到）",
+    "passero-antigravity-browsed.png": "模型选择打开、切到 Antigravity 标签（只在装了 Antigravity 的机器上拍得到）"
   },
   "06": {
     "passero-chat-composer.png": "聊天输入框（深色，空会话）：左下“+”，右下模型胶囊、麦克风、发送；中间只有图标和“开始与 Pi 聊天”，下面的提示句去掉了",
@@ -179,7 +182,8 @@
     "passero-after-restart.png": "重启后：高度和打开状态还在",
     "passero-after-restart-2.png": "面板收起、主区有终端时再重启，按 Ctrl+` 打开",
     "passero-settings-shortcut.png": "设置 › 快捷键里的“切换底部面板 ⌃`”",
-    "passero-settings.png": "设置的快捷键页"
+    "passero-settings.png": "设置的快捷键页",
+    "passero-delete-confirm.png": "点面板的“删除终端”后弹出的确认框（有确认框时才拍）"
   },
   "11": {
     "passero-dark-home.png": "Bot 页，“主页”标签",
@@ -252,7 +256,8 @@
     "passero-item6-paired-desktop-refused-terminal.png": "第 6 条，桌面版连配对主机：主页“新对话”终端模式发命令被拒，留在“新对话”页，命令还在，只有一条提示",
     "passero-item6-paired-desktop-refused-pi-cli.png": "第 6 条，桌面版连配对主机：Pi CLI 发第一条消息被拒，留在“新对话”页，消息还在，只有一条提示",
     "passero-item6-paired-desktop-accepted-terminal.png": "第 6 条，桌面版连配对主机：终端模式发命令、主机接受，切进工作区，显示的是新开的终端，命令执行一次",
-    "passero-item6-paired-desktop-accepted-pi-cli.png": "第 6 条，桌面版连配对主机：Pi CLI 发第一条消息、主机接受，切进工作区，显示的是新开的标签"
+    "passero-item6-paired-desktop-accepted-pi-cli.png": "第 6 条，桌面版连配对主机：Pi CLI 发第一条消息、主机接受，切进工作区，显示的是新开的标签",
+    "passero-item5b-ready-toast.png": "第 5b 条 切走以后“已就绪”提示还在屏幕上（提示还在时才拍）"
   },
   "20": {
     "passero-before-reset.png": "重置之前：Hello Orca 固定在标签排、左移过一格",

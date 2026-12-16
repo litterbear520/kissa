@@ -468,7 +468,7 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   const launched = await sessionStarted(beforeRecent)
   fs.writeFileSync(
     path.join(SHOT_DIR, 'resumed.log'),
-    `${fs.readFileSync(resumeLog, 'utf8')}recent row click: ${launched}\n`
+    `${fs.readFileSync(resumeLog, 'utf8')}sessions page click: ${resumed}\nrecent row click: ${launched}\n`
   )
 
   await page.evaluate(() => {
