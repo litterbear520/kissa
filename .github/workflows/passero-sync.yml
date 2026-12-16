@@ -81,6 +81,7 @@ jobs:
         run: git push origin HEAD:refs/heads/main
 
       - name: Start the Passero build
+        id: build
         if: steps.merge.outputs.state == 'merged' && !inputs.dry_run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -88,7 +89,8 @@ jobs:
         run: gh workflow run passero-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f "publish=$PUBLISH"
 
       - name: Start the Passero UI check
-        if: steps.merge.outputs.state == 'merged'
+        id: ui-check
+        if: steps.merge.outputs.state == 'merged' && !inputs.dry_run
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run passero-ui-check.yml --repo "$GITHUB_REPOSITORY" --ref main
@@ -122,9 +124,19 @@ jobs:
           VERSION: ${{ steps.merge.outputs.version }}
           MERGE_POINT: ${{ steps.merge.outputs.mergePoint }}
           SHA: ${{ steps.merge.outputs.sha }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          PUSH: ${{ steps.push.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          UI_CHECK: ${{ steps.ui-check.outcome }}
         run: |
-          if [ "$STATE" = merged ]; then
-            echo "Merged upstream Orca v$VERSION ($MERGE_POINT) as $SHA and started passero-release." >> "$GITHUB_STEP_SUMMARY"
+          started() { [ "$2" = success ] && echo " Started $1." || echo " Did not start $1 ($2)."; }
+          if [ "$DRY_RUN" = true ]; then
+            line="Dry run: tested $SHA ($STATE, upstream Orca v$VERSION at $MERGE_POINT). Pushed and started nothing."
+          elif [ "$STATE" = merged ] && [ "$PUSH" = success ]; then
+            line="Merged upstream Orca v$VERSION ($MERGE_POINT) as $SHA and pushed main.$(started passero-release "$BUILD")$(started passero-ui-check "$UI_CHECK")"
+          elif [ "$STATE" = merged ]; then
+            line="Merged upstream Orca v$VERSION ($MERGE_POINT) as $SHA, but main was not pushed (push: ${PUSH:-not reached}). Started nothing."
           elif [ "$STATE" = up-to-date ]; then
-            echo "Upstream Orca v$VERSION ($MERGE_POINT) is already merged. Nothing to do." >> "$GITHUB_STEP_SUMMARY"
+            line="Upstream Orca v$VERSION ($MERGE_POINT) is already merged. Nothing to do."
           fi
+          echo "$line" >> "$GITHUB_STEP_SUMMARY"
