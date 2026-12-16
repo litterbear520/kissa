@@ -17,6 +17,27 @@ export type RightTab = 'items' | 'chats' | 'connectors' | 'files' | `view:${stri
 
 export type PageTab = { kind: 'worker'; id: string }
 
+export type SettingsSection =
+  | 'general'
+  | 'notifications'
+  | 'memory'
+  | 'environment'
+  | 'usage'
+  | 'advanced'
+
+// What the Router's "open as Project" flow hands the New Project dialog; moveWorkerId moves that Worker in on create.
+export type NewProjectPrefill = {
+  name?: string
+  goal?: string
+  repos?: string[]
+  moveWorkerId?: string
+}
+
+// projectId null: the Router's settings.
+export type HomeDialog =
+  | { kind: 'new-project'; prefill: NewProjectPrefill | null }
+  | { kind: 'settings'; section: SettingsSection; projectId: string | null }
+
 type HomeState = {
   route: HomeRoute | null
   router: RouterConfig | null
@@ -31,6 +52,7 @@ type HomeState = {
   closedGroups: ItemStatus[]
   selected: string[]
   showArchived: boolean
+  dialog: HomeDialog | null
 }
 
 export const useHomeStore = create<HomeState>()(() => ({
@@ -45,7 +67,8 @@ export const useHomeStore = create<HomeState>()(() => ({
   rightTab: 'items',
   closedGroups: ['done'],
   selected: [],
-  showArchived: false
+  showArchived: false,
+  dialog: null
 }))
 
 export function ownerOfRoute(route: HomeRoute | null): OwnerKey | null {
