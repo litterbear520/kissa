@@ -23,6 +23,7 @@ type HomeProbe = {
   openWorkerTab: (id: string) => void
   openNewProjectDialog: () => void
   openHomeSettings: (section: 'general', projectId: string | null) => void
+  setProjectTree: (on: boolean) => void
 }
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots-home')
@@ -449,4 +450,37 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   await shot(page, '23-project-rsb-files')
   await rightTab('connectors')
   await shot(page, '24-project-rsb-conn')
+  await rightTab('items')
+
+  const escape = async () => {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(400)
+    await page.mouse.move(700, 500)
+  }
+  await go({ kind: 'router' })
+  const row = page.getByText('cst-ros 语音评估', { exact: true }).first()
+  await row.hover()
+  await page.locator('[data-passero-row-more]').first().click()
+  await shot(page, '15-pmenu')
+  await escape()
+  await page.locator('[data-tab-group-strip-id] button[aria-label]').filter({ has: page.locator('svg.lucide-plus') }).first().click().catch(() => undefined)
+  await shot(page, '16-tplus')
+  await escape()
+  await page.getByText('更多', { exact: true }).first().click()
+  await shot(page, '18-more')
+  await escape()
+  await page.evaluate(() => {
+    const home: HomeProbe = Reflect.get(window, '__passeroHome')
+    home.setProjectTree(true)
+  })
+  await shot(page, '19-sbtree')
+  await page.evaluate(() => {
+    const home: HomeProbe = Reflect.get(window, '__passeroHome')
+    home.setProjectTree(false)
+  })
+  await page.getByText('passero', { exact: true }).first().scrollIntoViewIfNeeded()
+  await shot(page, '20-repos-open')
+  await page.getByRole('button', { name: /^(添加视图|Add view)$/ }).first().click()
+  await shot(page, '22-rplus')
+  await escape()
 })
