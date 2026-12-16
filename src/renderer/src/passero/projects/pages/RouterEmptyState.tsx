@@ -6,29 +6,12 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { RouterGlyph } from '../glyphs'
 import type { Surface } from '../model'
+import { setupHome, type HomeRepoChoice, type SetupHomeInput } from '../backend/home-setup'
 import { AgentMark, LEAD_AGENTS, agentName } from './agents'
 import { SurfaceToggle } from './NewProjectDialog'
 import './pages.css'
 
-export type HomeRepoChoice =
-  | { kind: 'existing'; repoId: string; path: string }
-  | { kind: 'new'; name: string }
-
-export type SetupHomeArgs = { repo: HomeRepoChoice; agent: string; surface: Surface }
-
-type HomeSetupModule = { setupHome: (args: SetupHomeArgs) => Promise<void> }
-
-const HOME_SETUP = import.meta.glob<HomeSetupModule>('../backend/home-setup.ts')
-
-async function setupHome(args: SetupHomeArgs): Promise<void> {
-  const load = Object.values(HOME_SETUP)[0]
-  if (!load) {
-    throw new Error('home setup is not available')
-  }
-  await (await load()).setupHome(args)
-}
-
-async function setupError(args: SetupHomeArgs): Promise<string | null> {
+async function setupError(args: SetupHomeInput): Promise<string | null> {
   try {
     await setupHome(args)
     return null

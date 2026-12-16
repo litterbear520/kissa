@@ -96,9 +96,6 @@ function statusOf(w: WorkerRow, asking: boolean): ItemStatus {
   if (/succeed|complete/.test(outcome) || w.workerState === 'completed') {
     return isResolved(w.dispatchId) ? 'done' : 'review'
   }
-  if (w.workerState === 'working' && isResolved(w.dispatchId)) {
-    void confirm(w.dispatchId, false)
-  }
   return 'run'
 }
 
@@ -133,6 +130,10 @@ function itemOf(
   const question = waiting && latest && !answered.has(latest.id) ? latest : undefined
   const report = fromWorker.findLast((m) => m.type === 'worker_done')
   const status = statusOf(w, Boolean(question))
+  // A resolved Worker that works again (the user sent it more) is open again.
+  if (w.workerState === 'working' && isResolved(w.dispatchId)) {
+    void confirm(w.dispatchId, false)
+  }
   const ask = question ? parseAsk(question.body, optionsOf(question.payload)) : null
   links.set(w.dispatchId, {
     coordinator: c.lead.terminal ?? c.lead.address ?? '',
