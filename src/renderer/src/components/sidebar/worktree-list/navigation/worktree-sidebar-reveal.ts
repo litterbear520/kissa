@@ -4,6 +4,7 @@ import {
   requestVirtualizedScrollAnchorRecord,
   supersedeVirtualizedScrollAnchorRestore
 } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
+import { lineRowHeaderTrimIn } from '@/passero/sidebar/line-rows'
 
 const WORKTREE_REVEAL_TOP_CLEARANCE = 6
 export const WORKTREE_SIDEBAR_REVEAL_TOP_INSET =
@@ -16,8 +17,10 @@ export function getWorktreeSidebarRevealTopInset(hasHostHeaders: boolean): numbe
 
 // The range extractor keeps the pinned host mounted whenever host sections exist.
 function getPinnedHeaderRevealInset(container: HTMLElement): number {
-  return getWorktreeSidebarRevealTopInset(
-    container.querySelector('[data-worktree-virtual-row-key^="host:"]') !== null
+  return (
+    getWorktreeSidebarRevealTopInset(
+      container.querySelector('[data-worktree-virtual-row-key^="host:"]') !== null
+    ) - lineRowHeaderTrimIn(container)
   )
 }
 
@@ -131,7 +134,10 @@ export function revealElementInScrollContainer(
         ...Array.from(
           container.querySelectorAll('[data-worktree-sticky-header-active]'),
           (header) =>
-            header.getBoundingClientRect().bottom - containerTop + WORKTREE_REVEAL_TOP_CLEARANCE
+            header.getBoundingClientRect().bottom -
+            containerTop +
+            WORKTREE_REVEAL_TOP_CLEARANCE -
+            lineRowHeaderTrimIn(container)
         )
       )
   const leadingHeight = Math.max(
