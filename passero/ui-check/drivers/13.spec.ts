@@ -135,7 +135,6 @@ test('ui13 verify and shots', async (// oxlint-disable-next-line no-empty-patter
     )
     say(`windows project=${projectKey} workspace=${workspaceKey}`)
 
-    // Issue 2: a message from main's new chat page to a workspace that sits in its own window.
     // Fixed names: the typed commands show in the shots.
     const mark2 = path.join(os.tmpdir(), 'ui13-mark2')
     fs.rmSync(mark2, { force: true })
@@ -166,7 +165,6 @@ test('ui13 verify and shots', async (// oxlint-disable-next-line no-empty-patter
         .catch(() => '(no textarea)')}"`
     )
 
-    // Issue 2, agent path: the same workspace, a CLI agent with a first message.
     await openGreeting(main)
     await pickFromChip(main, new RegExp(`^(${nameA}|${nameB})$`), nameB)
     await greeting(main)
@@ -201,7 +199,6 @@ test('ui13 verify and shots', async (// oxlint-disable-next-line no-empty-patter
       say('issue2 agent: no Claude CLI mode listed')
     }
 
-    // Issue 1: a new workspace for a project that sits in its own window, from main's new chat page.
     const mark1 = path.join(os.tmpdir(), 'ui13-mark1')
     fs.rmSync(mark1, { force: true })
     const before1 = (await storeOf(projectPage)).worktrees[repoA.repoId] ?? []
@@ -224,7 +221,6 @@ test('ui13 verify and shots', async (// oxlint-disable-next-line no-empty-patter
       `issue1 command ran=${ran1} created=${JSON.stringify(created)} projectWindow tabs=${JSON.stringify(created.map((id) => after1.tabs[id] ?? 0))} owners=${JSON.stringify(created.map((id) => owner.ownerByWorkspace[workspaceIdentityOf('local', id)] ?? 'main'))}`
     )
 
-    // Issues 5 and 6: right-click and the keyboard context menu on main's project row.
     await main.keyboard.press('Escape')
     const header = main.locator(`[data-repo-header-id="${repoB.repoId}"]`).first()
     const menuItems = async () =>

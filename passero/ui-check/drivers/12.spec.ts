@@ -197,7 +197,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     )
   }
 
-  // W1. The web client selects a never-opened workspace from its sidebar.
   await check(web, 'web: select never-opened workspace, after 6 s', async () => {
     await web
       .locator(`[role="option"][data-worktree-id="${webFresh}"]`)
@@ -216,7 +215,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
 
   await web.waitForTimeout(6000)
   await probe('after 12 s')
-  // Shot settings, as in driver 04.
   await desktop.evaluate(async (wrapperPath) => {
     await window.__store!.getState().updateSettings({
       uiLanguage: 'zh',
@@ -249,7 +247,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     `web language after the desktop switch: ${await web.evaluate(() => window.__store!.getState().settings?.uiLanguage)}`
   )
 
-  // W2. The empty workspace on the web shows the greeting page under its tab bar.
   await web
     .locator(`[role="option"][data-worktree-id="${webFresh}"]`)
     .first()
@@ -258,7 +255,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
   await probe('after clicking the active row again')
   await shot(web, 'web-empty-workspace')
 
-  // W3. The composer's + menu on that page, then every item tried, closing what each one opens.
   const nc = newChatPage(web)
   const plus = () => nc.locator('[data-passero-plus-menu]').first()
   const itemOff = async (name: RegExp): Promise<boolean> => {
@@ -333,7 +329,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     return tabs(web, webFresh!)
   })
 
-  // W4. Close every tab of that workspace on the web: it stays selected and shows the greeting page.
   await check(web, 'web: close every tab (terminal)', async () => {
     const r = await closeAll()
     await shot(web, 'web-tabs-closed')
@@ -350,7 +345,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
   })
   await check(web, 'web: close every tab (browser)', closeAll)
 
-  // W5. Re-select it from another workspace: still no terminal.
   await check(web, 'web: re-select the emptied workspace, after 5 s', async () => {
     await web
       .locator(`[role="option"][data-worktree-id="${mainId}"]`)
@@ -365,7 +359,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     return tabs(web, webFresh!)
   })
 
-  // W6. The tab bar + menu in a workspace with tabs starts with New chat.
   await check(web, 'web: tab bar + menu', async () => {
     await web
       .locator(`[role="option"][data-worktree-id="${mainId}"]`)
@@ -382,7 +375,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     return menuState(web)
   })
 
-  // W7. The sidebar's New session row on the web opens the greeting page, not the new-workspace window.
   await check(web, 'web: sidebar new session', async () => {
     await web
       .getByRole('button', { name: /^新会话/ })
@@ -433,7 +425,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     return chooser
   })
 
-  // W8. A second never-opened workspace, with the shot settings on.
   await check(web, 'web: select second never-opened workspace, after 6 s', async () => {
     await web
       .locator(`[role="option"][data-worktree-id="${webFresh2}"]`)
@@ -443,7 +434,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     return tabs(web, webFresh2!)
   })
 
-  // W9. New workspace from the web's new-workspace window with Blank terminal: the user's choice still opens a terminal.
   await check(web, 'web: new workspace window, blank terminal', async () => {
     await web.evaluate(async () =>
       window.__store!.getState().updateSettings({ defaultTuiAgent: 'blank' })
@@ -468,7 +458,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     return `dialog text: ${agentText} || created active=${id} ${id ? await tabs(web, id) : ''}`
   })
 
-  // W10. Web greeting page: location New workspace, Terminal mode, one command. Count the terminals the new workspace ends with.
   await check(web, 'web: greeting new workspace in terminal mode', async () => {
     await web.evaluate(() => window.__store!.getState().setActiveWorktree(null))
     await web.waitForTimeout(1200)
@@ -507,7 +496,6 @@ test('ui shots 12', async ({ orcaPage: desktop, electronApp }) => {
     return `active=${id?.split('/').pop()} web ${id ? await tabs(web, id) : ''}; desktop ${deskId ? await tabs(desktop, deskId) : 'unknown'}`
   })
 
-  // Desktop, same states for comparison.
   await desktop.evaluate(async () =>
     window.__store!.getState().updateSettings({ defaultTuiAgent: 'pi' })
   )

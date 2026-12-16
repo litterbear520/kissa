@@ -12,7 +12,6 @@ const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots02')
 const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
 const notes: string[] = []
 
-// claude and codex on PATH never start a real CLI.
 const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shots-02-bin-'))
 for (const name of ['claude', 'codex']) {
   fs.writeFileSync(path.join(stubDir, name), `#!/bin/sh\necho "${name} stub: $*"\nsleep 600\n`, {
@@ -58,7 +57,6 @@ const cardStyle = (style: 'v2' | 'v1' | 'classic') => ({
   experimentalWorktreeCardV2: style === 'v2'
 })
 
-// Sessions under both workspaces: running, waiting for you and done, two with a prompt cache countdown.
 async function seedSessions(page: Page): Promise<void> {
   await page.evaluate(() => {
     const store = window.__store!
@@ -157,7 +155,6 @@ test('ui shots 02', async ({ orcaPage: page, electronApp }) => {
   await seedSessions(page)
   const mainId = await page.evaluate(() => window.__store!.getState().activeWorktreeId)
   const sidebar = page.locator('#workspace-list-region')
-  // Hover the main workspace's title, the first worktree card in the project.
   const mainTitle = page
     .locator(`[role="option"][data-worktree-id="${mainId}"]`)
     .first()
@@ -171,7 +168,7 @@ test('ui shots 02', async ({ orcaPage: page, electronApp }) => {
     `home: ${JSON.stringify(await page.evaluate(() => ({ active: window.__store!.getState().activeWorktreeId })))}`
   )
 
-  // The accepted crop starts 280px below the sidebar region's top and spans the project header and its session rows.
+  // 280px down the sidebar: the project header and its session rows.
   const box = (await sidebar.boundingBox())!
   const header = (await sidebar
     .getByText(/^(项目|Projects)$/)

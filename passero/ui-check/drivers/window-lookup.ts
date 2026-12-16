@@ -1,4 +1,3 @@
-// Window lookup helpers for driver 06; claimNewWindow comes from the multi-window goldens.
 export { claimNewWindow } from '../../../tests/e2e/golden-journeys/multi-window/multi-window-golden-steps'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { expect } from '@stablyai/playwright-test'

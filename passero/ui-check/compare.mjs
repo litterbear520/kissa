@@ -14,8 +14,8 @@ import { PNG } from 'pngjs'
 const THRESHOLD = 0.1
 const MAX_DELTA = 35215 * THRESHOLD * THRESHOLD
 // Two runs of one commit on one runner give identical pixels once the drivers pin what varies, so a shot with
-// more differing pixels than SAME (about 26 at 1440x900, room for a glyph's antialiasing) is changed. A one-word
-// label change covers about 0.05% of the window, below the 1% that earlier by-hand comparisons called changed.
+// more differing pixels than SAME (about 26 at 1440x900, room for a glyph's antialiasing) is changed; a one-word
+// label change is about 0.05%.
 const SAME = 0.00002
 const SHEET_ROWS = 3
 const SHEET_WIDTH = 560

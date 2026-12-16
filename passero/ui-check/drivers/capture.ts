@@ -30,7 +30,6 @@ declare global {
   var __uiCheckRenamed: [Text, string][] | undefined
 }
 
-/** The optional fields the drivers read from an outgoing runtime request. */
 export type RpcRequestProbe = { method?: string; params?: Record<string, unknown> }
 
 const STAR_PROMPT = /Enjoying Orca\?|喜欢 Orca 吗？/

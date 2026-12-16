@@ -239,7 +239,6 @@ test('ui shots 07', async ({ orcaPage: page, electronApp, testRepoPath }) => {
   await setRsb(page, true, 'explorer')
   await shot(page, 'explorer-1280')
 
-  // A workspace popped out into its own window (upstream 1.4.310): same strip, same toggle.
   await setRsb(page, false)
   const secondary = await page.evaluate(() => {
     const s = window.__store!.getState()
@@ -322,7 +321,6 @@ test('ui 07 restart keeps pins and the open state', async (// oxlint-disable-nex
     note(`restart launch 1 before quit (open, marker removed): ${await pinState(p)}`)
     await quit()
 
-    // Launch 2: the old profile gets closed once; pins survive.
     p = await boot()
     note(`restart launch 2 (old profile): ${await pinState(p)}`)
     expect(await open(p)).toBe(false)
@@ -333,7 +331,6 @@ test('ui 07 restart keeps pins and the open state', async (// oxlint-disable-nex
     expect(strip2).not.toContain('plugin:local.hello-components/todos')
     await quit()
 
-    // Launch 3: the user's open choice is remembered from now on.
     p = await boot()
     note(`restart launch 3: ${await pinState(p)} strip=${(await stripIds(p)).join(',')}`)
     expect(await open(p)).toBe(true)

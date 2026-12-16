@@ -83,7 +83,7 @@ const MODES = [
   ['Pi CLI', /^Pi$/]
 ] as const
 
-// 1. The New chat page: type in each mode, move to the second workspace, to a new workspace, and back to main.
+// The New chat page: type in each mode, move to the second workspace, to a new workspace, and back to main.
 async function switchTargets(page: Page, client: string): Promise<void> {
   for (const [name, mode] of MODES) {
     const label = `item1 ${client} ${name}`
@@ -191,7 +191,6 @@ const pendingStatuses = (page: Page) =>
     )
   )
 
-// 2. The New chat page sends to a new workspace, the first create fails, Retry on the creation page succeeds.
 test('item2 retry after a failed create', async ({ orcaPage: desktop, electronApp }) => {
   test.setTimeout(400_000)
   await sizeWindows(electronApp)
@@ -270,7 +269,6 @@ async function holdSends(web: Page, ms: number): Promise<void> {
   }, ms)
 }
 
-// 3. The workspace greeting while a terminal start waits on the host: the + menu's three workspace items.
 test('item3 plus menu while starting', async ({ orcaPage: desktop, electronApp }) => {
   test.setTimeout(200_000)
   await sizeWindows(electronApp)

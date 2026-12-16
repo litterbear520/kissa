@@ -78,7 +78,6 @@ async function closePicker(page: Page): Promise<void> {
   await page.waitForTimeout(400)
 }
 
-/** Every running animation on the page, by keyframes name and the properties it animates. */
 async function runningAnimations(page: Page): Promise<string[]> {
   return page.evaluate(() =>
     document.getAnimations().map((animation) => {
@@ -256,7 +255,6 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
     }
   }
-  // A model of another agent leaves a pending switch; the notice must not move the tabs.
   await openPicker(page)
   notes.push(`before pending: ${await listBox()}`)
   await browse(page, /^Claude$/)
@@ -273,7 +271,6 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'picker-pending')
   await closePicker(page)
 
-  // 1280×800.
   await sizeWindow(electronApp, 1280, 800)
   await page.waitForTimeout(800)
   await openPicker(page)
@@ -282,7 +279,6 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'picker-1280')
   await closePicker(page)
 
-  // Light theme.
   await sizeWindow(electronApp)
   await page.evaluate(async () => window.__store!.getState().updateSettings({ theme: 'light' }))
   await page.waitForTimeout(1200)
@@ -292,7 +288,6 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'picker-light')
   await closePicker(page)
 
-  // The greeting page (no workspace selected) with its model pill opened.
   await page.evaluate(async () => window.__store!.getState().updateSettings({ theme: 'dark' }))
   await page.evaluate(() => window.__store!.getState().setActiveWorktree(null))
   await page.waitForTimeout(1500)
@@ -316,7 +311,6 @@ test('ui shots 05', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'greeting-picker')
   await closePicker(page)
 
-  // A short window: the list keeps at least a row, and grows back when the window does.
   const listHeight = async () =>
     Math.round((await picker(page).locator('[data-passero-model-list]').boundingBox())?.height ?? 0)
   await sizeWindow(electronApp, 1440, 420)

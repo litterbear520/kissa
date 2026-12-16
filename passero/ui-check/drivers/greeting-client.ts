@@ -1,4 +1,3 @@
-// Greeting page helpers shared by drivers 17 and 21: window size, settings, shots, the web client's greeting and refusals.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'

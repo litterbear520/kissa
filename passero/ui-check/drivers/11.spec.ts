@@ -208,7 +208,6 @@ test('ui shots 11', async ({ orcaPage: page, electronApp }) => {
   }
   await page.evaluate(async () => window.__store!.getState().updateSettings({ theme: 'dark' }))
 
-  // Reselecting the shown chat from the Chats list goes back to it.
   await selectBotTab(page, 'bot-chats')
   await page
     .locator('[data-passero-bot-panel]')
@@ -217,7 +216,6 @@ test('ui shots 11', async ({ orcaPage: page, electronApp }) => {
     .click({ force: true })
   await page.waitForTimeout(1200)
   note(`current chat reselected from Chats: ${await state(page)}`)
-  // Ways back to the chat: the selected tab again, Escape in the panel, the active strip tab.
   await selectBotTab(page, 'bot-chats')
   await selectBotTab(page, 'bot-chats')
   note(`selected tab again: ${await state(page)}`)
@@ -262,7 +260,6 @@ test('ui shots 11', async ({ orcaPage: page, electronApp }) => {
   await page.locator('[data-tab-id]').first().click({ force: true })
   await page.waitForTimeout(600)
 
-  // Routes other code takes: a Needs-you reveal, Settings' Connectors link, the sidebar toggle.
   await selectBotTab(page, 'bot-chats')
   await page.evaluate(() => window.__store!.getState().setRightSidebarTab('bot-connectors'))
   await page.waitForTimeout(1000)
@@ -276,7 +273,6 @@ test('ui shots 11', async ({ orcaPage: page, electronApp }) => {
   note(`sidebar open on bot page: ${await state(page)}`)
   await page.evaluate(() => window.__store!.getState().setRightSidebarOpen(false))
 
-  // A project workspace keeps its right sidebar and toggle.
   const projectId = await page.evaluate(() => {
     const s = window.__store!.getState()
     const id = Object.values(s.worktreesByRepo).flat()[0]?.id ?? null
@@ -327,7 +323,6 @@ test('ui shots 11', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate((key) => window.__store!.getState().setActiveWorktree(key), home)
   await page.waitForTimeout(1500)
 
-  // A bot window: the same page popped out.
   const botWindowKey = await claimNewWindow(page, {
     kind: 'bot',
     hostId: 'local',

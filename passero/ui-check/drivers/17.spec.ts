@@ -61,8 +61,6 @@ test.use({
   trace: 'off'
 })
 
-// 1. A side-by-side main area: a chat with an unsent message on the left, the split landing with a typed query on the
-// right; each step that rebuilds the layout.
 test('item1 layout rebuilds keep the greeting', async ({ orcaPage: page, electronApp }) => {
   test.setTimeout(300_000)
   await sizeWindows(electronApp)
@@ -160,7 +158,6 @@ test('item1 layout rebuilds keep the greeting', async ({ orcaPage: page, electro
   await page.keyboard.press('Control+Backquote')
   await page.waitForTimeout(1000)
 
-  // Drag-split: a terminal tab dropped below the chat's group turns that leaf into a split.
   await page.evaluate(({ id, gid }) => window.__store!.getState().createTab(id, gid), {
     id: wt,
     gid: landingGroup
@@ -189,7 +186,6 @@ test('item1 layout rebuilds keep the greeting', async ({ orcaPage: page, electro
     `item1 after tab dropped below the chat: chat="${(await chatBox.innerText().catch(() => '(gone)')).trim()}"; bodies ${await bodies()}; layout ${await layoutOf(page, wt)}`
   )
 
-  // Close a pane: the terminal below the chat closes and the chat's leaf moves up a level.
   await tagBodies()
   await page.evaluate(
     ({ id, gid }) => {
@@ -214,7 +210,6 @@ test('item1 layout rebuilds keep the greeting', async ({ orcaPage: page, electro
   flush('item1')
 })
 
-// 2 and 4. The web client's greeting with the host refusing a terminal start.
 test('items 2 and 4 web greeting refused', async ({ orcaPage: desktop, electronApp }) => {
   test.setTimeout(600_000)
   const count = '/tmp/ui17-count-web.txt'
@@ -349,7 +344,6 @@ test('items 2 and 4 web greeting refused', async ({ orcaPage: desktop, electronA
   flush('items2-4')
 })
 
-// 3. A workspace popped out into its own window; main's greeting's + menu opens a browser and the changes there.
 test('item3 plus menu in the owner window', async (// oxlint-disable-next-line no-empty-pattern -- manages its own restart session
 {}, testInfo) => {
   test.setTimeout(300_000)

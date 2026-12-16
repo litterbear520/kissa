@@ -169,7 +169,6 @@ test('ui shots 14', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate(() => window.__store!.getState().setRightSidebarOpen(false))
   await page.waitForTimeout(800)
 
-  // 1. Never reordered: the prototype order.
   note(`default: ${await state(page)}`)
   await shot(page, 'before-drag')
   await page.locator('[data-passero-bot-tab="bot-activity"]').first().click()
@@ -186,7 +185,6 @@ test('ui shots 14', async ({ orcaPage: page, electronApp }) => {
   await page.waitForTimeout(900)
   note(`Home clicked again: ${await state(page)}`)
 
-  // 2. Drag Chats past Connectors; the screen reader hears the pick-up and drop.
   const pick = await tabCenter(page, 'bot-chats')
   await page.mouse.move(pick.x, pick.y)
   await page.mouse.down()
@@ -204,7 +202,6 @@ test('ui shots 14', async ({ orcaPage: page, electronApp }) => {
   note(`after drag (no panel should open): ${await state(page)}`)
   await shot(page, 'after-drag')
 
-  // 2b. Escape mid-drag with a panel open cancels the drag and keeps the panel.
   await page.locator('[data-passero-bot-tab="bot-activity"]').first().click()
   await page.waitForTimeout(900)
   await drag(page, 'bot-chats', 'explorer', false)
@@ -217,7 +214,6 @@ test('ui shots 14', async ({ orcaPage: page, electronApp }) => {
   await page.waitForTimeout(700)
   note(`Home clicked to close: ${await state(page)}`)
 
-  // 3. Right-click menu.
   const homeTab = page.locator('[data-passero-bot-tab="bot-activity"]').first()
   await homeTab.click({ button: 'right' })
   await page.waitForTimeout(700)
@@ -234,7 +230,6 @@ test('ui shots 14', async ({ orcaPage: page, electronApp }) => {
   await page.waitForTimeout(800)
   note(`after Move left on Files: ${await state(page)}`)
 
-  // 4. Keyboard: Shift+F10 and the ContextMenu key open the same menu.
   await page.locator('[data-passero-bot-tab]').first().focus()
   await page.keyboard.press('Shift+F10')
   await page.waitForTimeout(700)
@@ -242,7 +237,7 @@ test('ui shots 14', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'keyboard-menu', false)
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
-  // Radix moves menu focus on a timer after each key; reading at once can catch the previous item (loop-14-menu.spec.ts).
+  // Radix moves menu focus on a timer after each key; reading at once can catch the previous item.
   await page.waitForTimeout(300)
   note(
     `keyboard menu highlighted: ${await page.evaluate(() => document.querySelector('[data-passero-bot-tab-menu] [data-highlighted]')?.textContent ?? 'none')}`
@@ -256,21 +251,17 @@ test('ui shots 14', async ({ orcaPage: page, electronApp }) => {
   note(`ContextMenu key on second tab: ${await state(page)}`)
   await page.keyboard.press('Escape')
   await page.waitForTimeout(500)
-  // Arrow keys still move focus along the row.
   await page.locator('[data-passero-bot-tab]').first().focus()
   await page.keyboard.press('ArrowRight')
   note(`ArrowRight from first tab: ${await state(page)}`)
-  // Click still selects a tab after all this.
   await page.locator('[data-passero-bot-tab="bot-connectors"]').first().click()
   await page.waitForTimeout(900)
   note(`click Connectors: ${await state(page)}`)
   await page.locator('[data-passero-bot-tab="bot-connectors"]').first().click()
   await page.waitForTimeout(700)
 
-  // 5. Another bot's page uses the same order.
   await openBotPage(page, bots[1].home)
   note(`another bot: ${await state(page)}`)
-  // 6. An order saved by the old right sidebar (plugin ids mixed in) applies to the row.
   await page.evaluate(() => {
     const s = window.__store!.getState()
     s.setActivityBarBotOrder([
@@ -286,7 +277,6 @@ test('ui shots 14', async ({ orcaPage: page, electronApp }) => {
   note(`old sidebar order: ${await state(page)}`)
   await drag(page, 'explorer', 'bot-connectors')
   note(`drag Files to the end over an old order: ${await state(page)}`)
-  // 7. Reset tab order goes back to the prototype order.
   await page.locator('[data-passero-bot-tab]').first().click({ button: 'right' })
   await page.waitForTimeout(600)
   await page.getByRole('menuitem', { name: /^(重置标签页顺序|Reset tab order)$/ }).click()
@@ -297,7 +287,6 @@ test('ui shots 14', async ({ orcaPage: page, electronApp }) => {
   note(`menu after Reset: ${await state(page)}`)
   await page.keyboard.press('Escape')
 
-  // 8. A bot window shows the saved order too.
   await drag(page, 'explorer', 'bot-activity')
   note(`before bot window: ${await state(page)}`)
   await openBotPage(page, home)

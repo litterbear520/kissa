@@ -133,7 +133,6 @@ test('ui shots 06', async ({ orcaPage: page, electronApp }) => {
   }
   // One exchange so the composer holds a live session.
   await startPiChat(page)
-  // The chat stays unsent: the shot only needs the composer.
   await page.waitForTimeout(2500)
   notes.push(
     `empty chat text: ${(await chatRoot(page).innerText()).replace(/\s+/g, ' ').slice(0, 200)}`
@@ -181,7 +180,6 @@ test('ui shots 06', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate(() => window.__store!.getState().setRightSidebarOpen(false))
   await backToChat(page)
 
-  // 1280×800 and a narrow window.
   await sizeWindow(electronApp, 1280, 800)
   await page.waitForTimeout(800)
   await openPlus(page)
@@ -192,7 +190,6 @@ test('ui shots 06', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'chat-composer-900')
   await sizeWindow(electronApp)
 
-  // Light theme.
   await page.evaluate(async () => window.__store!.getState().updateSettings({ theme: 'light' }))
   await page.waitForTimeout(1200)
   await openPlus(page)
@@ -201,7 +198,6 @@ test('ui shots 06', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate(async () => window.__store!.getState().updateSettings({ theme: 'dark' }))
   await page.waitForTimeout(800)
 
-  // The chat in its own tab window.
   const chatTabId = await page.evaluate((id) => {
     const tabs = window.__store!.getState().unifiedTabsByWorktree[id] ?? []
     return tabs.find((t) => t.contentType !== 'terminal' && t.contentType !== 'browser')?.id ?? null
@@ -232,7 +228,6 @@ test('ui shots 06', async ({ orcaPage: page, electronApp }) => {
     }
   }
 
-  // The greeting page (no workspace selected) with its + menu open.
   await page.evaluate(() => window.__store!.getState().setActiveWorktree(null))
   await page.waitForTimeout(1500)
   const greetingPlus = page.locator('[data-passero-plus-menu]').last()

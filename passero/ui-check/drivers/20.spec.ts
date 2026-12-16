@@ -191,7 +191,6 @@ test('ui 20 reset puts plugin tabs back under the more menu, also after a restar
     note(`after install: strip=${(await stripIds(p)).join(',')} ${await pinState(p)}`)
     expect(await hiddenList(p)).toEqual([TODOS, HELLO].sort())
 
-    // Pin Hello Orca from the ⋯ menu, then move it left with the tab's own menu.
     await openMore(p)
     await p
       .getByRole('menuitem', { name: /Hello Orca/ })
@@ -255,7 +254,6 @@ test('ui 20 reset puts plugin tabs back under the more menu, also after a restar
     note(`both pinned: strip=${(await stripIds(p)).join(',')} ${await pinState(p)}`)
     expect(await hiddenList(p)).toEqual([])
 
-    // Bot page reset only puts the bot tabs back; pins and the workspace order stay.
     const bot = await p.evaluate(async () => {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: bots.create answers with its new bot as the result; a failed call reads as null below
       const response = (await window.api.runtime.call({
@@ -287,7 +285,6 @@ test('ui 20 reset puts plugin tabs back under the more menu, also after a restar
     ])
     expect(await hiddenList(p)).toEqual([])
 
-    // Back on the workspace: reset from the ⋯ menu row's context menu this time, then restart.
     await p.evaluate(() => {
       const s = window.__store!.getState()
       const wt = Object.values(s.worktreesByRepo).flat()[0]
@@ -315,7 +312,6 @@ test('ui 20 reset puts plugin tabs back under the more menu, also after a restar
     await p.keyboard.press('Escape')
     note(`second reset: strip=${(await stripIds(p)).join(',')} ${await pinState(p)}`)
     expect(await hiddenList(p)).toEqual([TODOS, HELLO].sort())
-    // A workspace popped out into its own window: pin there, reset there, both windows end collapsed.
     const secondary = await p.evaluate(() => {
       const s = window.__store!.getState()
       return (

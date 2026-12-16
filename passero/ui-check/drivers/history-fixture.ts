@@ -9,7 +9,6 @@ export type Hist = {
   model: string
 }
 
-// Session history rows shaped like the prototype's list, Claude and Codex only.
 export const HIST: Hist[] = [
   {
     t: 'Passero UI设计优化方向',

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Shoots each key's UI states with this checkout's e2e build into <out dir>/<key>/.
 # Usage: bash passero/ui-check/shoot.sh <out dir> <key>...   (a key is a driver file name, e.g. 07 or merge-01-04;
-# <key>-*.spec.ts files run with it). Build first: pnpm run build:electron-vite:parallel --mode e2e, build:cli, build:web.
-# A failing driver is recorded in <out dir>/<key>/driver.json and does not stop the others.
+# <key>-*.spec.ts files run with it). Build first: bash passero/ui-check/build-app.sh.
 set -uo pipefail
 out=$1
 shift

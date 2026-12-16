@@ -12,7 +12,6 @@ import { capture } from './capture'
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots03')
 const PREFIX = process.env.SHOT_PREFIX ?? 'passero'
 
-// claude and codex on PATH only record that a resume ran; the real CLIs never start.
 const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shots-03-bin-'))
 const resumeLog = path.join(stubDir, 'resumed.log')
 for (const name of ['claude', 'codex']) {
@@ -198,7 +197,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
       writeCodex(home, h, cwd, at)
     }
   }
-  // The archived sessions' workspace (e2e-secondary) is archived, as in the prototype.
   await page.evaluate(async (id) => {
     await window.__store!.getState().updateWorktreeMeta(id, { isArchived: true })
   }, wts[1].id)
@@ -247,13 +245,11 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
     height: 330
   })
 
-  // Open the page from inside the main workspace, as a user would.
   await page.evaluate((id) => window.__store!.getState().setActiveWorktree(id), wts[0].id)
   await page.waitForTimeout(800)
   await sidebar.getByRole('button', { name: /^(查看全部|View all)$/ }).click()
   const pageRoot = page.locator('[data-passero-sessions-page]')
   await expect(pageRoot).toBeVisible()
-  // The first open lists every session without touching the scope.
   await expect(pageRoot.getByRole('radio', { name: /^(全部|All)$/ })).toHaveAttribute(
     'data-state',
     'on',
@@ -288,7 +284,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
     .first()
     .click()
   await shot(page, 'history-view-menu')
-  // Grouping is still there: group by project, then back to no grouping.
   await page.getByRole('menuitemradio', { name: /^(项目|Project)$/ }).click()
   await page.keyboard.press('Escape')
   await page.mouse.move(1300, 120)
@@ -299,12 +294,10 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
     .click()
   await page.getByRole('menuitemradio', { name: /^(不分组|No grouping)$/ }).click()
   await page.keyboard.press('Escape')
-  // The scan status that sat above the list shows from the refresh button.
   await pageRoot.getByRole('button', { name: /^(刷新会话历史|Refresh Session History)$/ }).hover()
   await page.waitForTimeout(900)
   await shot(page, 'history-scan-status')
   await page.mouse.move(1300, 120)
-  // Expanded details from the row's details button.
   const firstRow = pageRoot.locator('[data-passero-session-row]').first()
   await firstRow.hover()
   await firstRow
@@ -318,7 +311,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
     .first()
     .click()
   await page.mouse.move(1300, 120)
-  // The ⋯ menu keeps every item, Resume included.
   await firstRow.hover()
   await firstRow.getByRole('button', { name: /^(更多会话操作|More Session Actions)$/ }).click()
   await page.waitForTimeout(600)
@@ -340,7 +332,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'history-light')
   await setTheme(page, 'dark')
 
-  // `/resume` in a chat still opens the Session History dialog.
   await page.evaluate((id) => {
     window.__store!.getState().openModal('agent-session-history', {
       worktreeId: id,
@@ -353,7 +344,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   await page.keyboard.press('Escape')
   await page.evaluate(() => window.__store!.getState().setActiveView('sessions'))
 
-  // A click on a page row resumes the session in a terminal tab.
   const before = fs.existsSync(resumeLog) ? fs.readFileSync(resumeLog, 'utf8') : ''
   await pageRoot.getByText('代码审查：启动重试').first().click()
   await expect
@@ -367,7 +357,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'history-resumed')
   fs.writeFileSync(path.join(SHOT_DIR, 'resumed.log'), fs.readFileSync(resumeLog, 'utf8'))
 
-  // A terminal some tool opens in the current workspace does not pull the page away.
   await sidebar.getByRole('button', { name: /^(查看全部|View all)$/ }).click()
   await expect(pageRoot).toBeVisible()
   await page.evaluate((id) => window.__store!.getState().createTab(id), wts[0].id)
@@ -378,7 +367,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   )
   await page.evaluate(() => window.__store!.getState().setActiveView('terminal'))
 
-  // Opening a log from the page shows the workspace that holds it.
   await sidebar.getByRole('button', { name: /^(查看全部|View all)$/ }).click()
   await expect(pageRoot).toBeVisible()
   await pageRoot.getByText('自动整理笔记').first().click({ button: 'right' })
@@ -393,7 +381,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
     mask: [page.locator('.monaco-editor .view-lines')]
   })
 
-  // A sub-agent's View Log inside the details shows the workspace with the log.
   await sidebar.getByRole('button', { name: /^(查看全部|View all)$/ }).click()
   const subRow = pageRoot.locator('[data-passero-session-row]').first()
   await subRow.hover()
@@ -413,7 +400,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
     .toBe('terminal')
   fs.writeFileSync(path.join(SHOT_DIR, 'subagent-log.txt'), 'terminal')
 
-  // Settings' Open button, clicked in the real Settings page, lands on the page with the search focused.
   await page.evaluate(() => {
     const s = window.__store!.getState()
     s.openSettingsPage()
@@ -438,7 +424,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   fs.writeFileSync(path.join(SHOT_DIR, 'settings-open-button.txt'), settingsFlow)
   await shot(page, 'settings-search')
 
-  // A scope the user picks stays when they leave the page and come back.
   await pageRoot.getByRole('radio', { name: /^(工作区|Workspace)$/ }).click()
   await page.evaluate(() => window.__store!.getState().setActiveView('terminal'))
   await page.waitForTimeout(500)
@@ -453,7 +438,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   await pageRoot.getByRole('radio', { name: /^(全部|All)$/ }).click()
   await page.evaluate(() => window.__store!.getState().setActiveView('terminal'))
 
-  // From another full page (Tasks), a Recent row still opens into the workspace.
   await page.evaluate(() => window.__store!.getState().openTaskPage?.())
   await page.waitForTimeout(800)
   const fromTasksBefore = await page.evaluate(() => window.__store!.getState().activeView)
@@ -463,7 +447,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
     .toBe('terminal')
   fs.writeFileSync(path.join(SHOT_DIR, 'recent-from-tasks.txt'), `${fromTasksBefore} -> terminal`)
 
-  // A Recent row resumes too.
   const beforeRecent = fs.readFileSync(resumeLog, 'utf8')
   await sidebar
     .getByRole('button', { name: '自动整理笔记' })
@@ -476,7 +459,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
     .not.toBe(beforeRecent)
   fs.writeFileSync(path.join(SHOT_DIR, 'resumed.log'), fs.readFileSync(resumeLog, 'utf8'))
 
-  // Right sidebar: no Agents tab; a saved vault tab lands on Files.
   await page.evaluate(() => {
     const s = window.__store!.getState()
     s.setRightSidebarTab('vault')
@@ -487,7 +469,6 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   const effective = await page.evaluate(() => window.__store!.getState().rightSidebarEffectiveTab)
   fs.writeFileSync(path.join(SHOT_DIR, 'effective-tab.txt'), String(effective))
 
-  // Settings' session search opens the page with the search box focused.
   await page.evaluate(() => window.__store!.getState().showAiVaultSearch())
   await page.waitForTimeout(1500)
   const focused = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))

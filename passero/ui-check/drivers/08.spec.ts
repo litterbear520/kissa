@@ -124,7 +124,6 @@ test('ui shots 08', async ({ orcaPage: page, electronApp, testRepoPath }) => {
   await ensureTerminalVisible(page)
   await setTheme(page, 'dark')
 
-  // Changes for the Changes section.
   fs.appendFileSync(path.join(testRepoPath, 'README.md'), '\nA changed line.\nAnother line.\n')
   await page.waitForTimeout(1500)
   await shot(page, 'closed')
@@ -146,7 +145,6 @@ test('ui shots 08', async ({ orcaPage: page, electronApp, testRepoPath }) => {
   await shot(page, 'ports')
   note(`ports expanded: ${await detailsState(page)}`)
 
-  // The workspace's notes and linked issue, from the hover card's data.
   const wtId = await page.evaluate(() => window.__store!.getState().activeWorktreeId!)
   await page.evaluate(async (id) => {
     await window.__store!.getState().updateWorktreeMeta(id, {
@@ -182,7 +180,6 @@ test('ui shots 08', async ({ orcaPage: page, electronApp, testRepoPath }) => {
   note(`open-in menu items: ${(await page.getByRole('menuitem').allInnerTexts()).join(' / ')}`)
   await escape(page)
 
-  // The two buttons switch: toggle leaves Details for the tabs; Details again closes the slot.
   await page.getByRole('button', { name: TOGGLE }).first().click({ force: true })
   await page.waitForTimeout(800)
   note(`toggle while details shows: ${await detailsState(page)}`)
@@ -191,7 +188,6 @@ test('ui shots 08', async ({ orcaPage: page, electronApp, testRepoPath }) => {
   await clickDetails(page)
   note(`details while details shows: ${await detailsState(page)}`)
 
-  // Routes into the moved tabs, through the real shortcuts.
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
   await page.evaluate(() =>
     window.__store!.getState().setKeybindingOverride('sidebar.checks.toggle', ['Mod+Alt+Shift+K'])
@@ -231,7 +227,6 @@ test('ui shots 08', async ({ orcaPage: page, electronApp, testRepoPath }) => {
   await page.waitForTimeout(1200)
   note(`ports shortcut again while details shows: ${await detailsState(page)}`)
 
-  // Mod+F with focus inside Details must not open the hidden explorer's search.
   await setRsb(page, true, 'explorer')
   await clickDetails(page)
   await page.locator('[data-details-section="changes"] > button').focus()
@@ -251,7 +246,6 @@ test('ui shots 08', async ({ orcaPage: page, electronApp, testRepoPath }) => {
   await setRsb(page, true, 'source-control')
   await clickDetails(page)
 
-  // Light theme.
   await escape(page)
   await setTheme(page, 'light')
   await page.waitForTimeout(2000)
@@ -259,7 +253,6 @@ test('ui shots 08', async ({ orcaPage: page, electronApp, testRepoPath }) => {
   await shot(page, 'light-details')
   await setTheme(page, 'dark')
 
-  // Side activity bar layout.
   await page.evaluate(() => window.__store!.getState().setActivityBarPosition('side'))
   await page.waitForTimeout(800)
   await shot(page, 'side-layout-details')
@@ -267,7 +260,6 @@ test('ui shots 08', async ({ orcaPage: page, electronApp, testRepoPath }) => {
   await page.evaluate(() => window.__store!.getState().setActivityBarPosition('top'))
   await page.waitForTimeout(800)
 
-  // A workspace popped out into its own window.
   await page.evaluate((id) => window.__store!.getState().setActiveWorktree(id), wtId)
   await page.waitForTimeout(800)
   const key = await claimNewWindow(page, { kind: 'workspace', hostId: 'local', workspaceKey: wtId })
@@ -293,7 +285,6 @@ test('ui shots 08 folder', async ({ orcaPage: page, electronApp }) => {
   await waitForActiveWorktree(page)
   await ensureTerminalVisible(page)
   await setTheme(page, 'dark')
-  // A folder workspace (a project group's workspace, key folder:<id>).
   await setRsb(page, false)
   const folderPath = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'passero-08-folder-')))
   const folderKey = await page.evaluate(async (folderPath) => {

@@ -12,7 +12,6 @@ import { capture } from './capture'
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shotsmerge')
 const notes: string[] = []
 
-// claude and codex on PATH never start a real CLI.
 const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shots-merge-bin-'))
 for (const name of ['claude', 'codex']) {
   fs.writeFileSync(path.join(stubDir, name), `#!/bin/sh\necho "${name} stub: $*"\nsleep 600\n`, {
@@ -244,7 +243,6 @@ test('ui shots merge 01-04', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate(() => window.__store!.getState().setRightSidebarOpen(false))
   const sidebar = page.locator('#workspace-list-region')
 
-  // 1. Greeting page with the new sidebar: no workspace selected.
   await page.evaluate(() => window.__store!.getState().setActiveWorktree(null))
   await expect(sidebar.getByText('Passero UI设计优化方向')).toBeVisible({ timeout: 60_000 })
   await expect(newChatPage(page)).toBeVisible()
@@ -252,12 +250,10 @@ test('ui shots merge 01-04', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'home')
   notes.push(`home chips: ${await chips(page)}`)
 
-  // 2. Hover on the project row: ⋯ and New chat appear.
   const projectRow = page.locator('[data-repo-header-id]').first()
   await projectRow.hover()
   await shot(page, 'project-hover')
 
-  // 3. From inside a workspace, the sidebar's New session opens the greeting page.
   await activate(page, wts[0].id)
   await away(page)
   await shot(page, 'workspace-open')
@@ -273,7 +269,6 @@ test('ui shots merge 01-04', async ({ orcaPage: page, electronApp }) => {
     `sidebar New session: ${JSON.stringify(await state(page))} chips: ${await chips(page)}`
   )
 
-  // Project row New chat and workspace row New chat land on the same page, preselected.
   await activate(page, wts[0].id)
   await projectRow.hover()
   await projectRow.getByRole('button', { name: /^新对话$/ }).click()
@@ -303,7 +298,6 @@ test('ui shots merge 01-04', async ({ orcaPage: page, electronApp }) => {
     `workspace row New chat: ${JSON.stringify(await state(page))} chips: ${await chips(page)}`
   )
 
-  // 4. All sessions page from View all, and its New session button.
   await activate(page, wts[0].id)
   await sidebar.getByRole('button', { name: /^(查看全部|View all)$/ }).click()
   await expect(sessionsPage.getByText('代码审查：启动重试')).toBeVisible({ timeout: 30_000 })
@@ -313,7 +307,6 @@ test('ui shots merge 01-04', async ({ orcaPage: page, electronApp }) => {
   await expect(newChatPage(page)).toBeVisible()
   notes.push(`All sessions New session: ${JSON.stringify(await state(page))}`)
 
-  // 5. Close every tab of the main workspace: it stays selected and shows the greeting page.
   await activate(page, wts[0].id)
   const tabCount = () =>
     page.evaluate(

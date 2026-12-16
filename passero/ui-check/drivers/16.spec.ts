@@ -262,14 +262,12 @@ test('ui shots 16', async ({ orcaPage: desktop, electronApp }, testInfo) => {
     `web client: __ORCA_WEB_CLIENT__=${await web.evaluate(() => Boolean(Reflect.get(window, '__ORCA_WEB_CLIENT__')))}`
   )
 
-  // A. Web greeting on a workspace that lives on the paired host: + menu.
   await goHome(web)
   await check(web, 'web: greeting + menu, location main', () => plusMenu(web, 'web-plus-menu'))
   await check(web, 'web: greeting + menu, location new workspace', async () => {
     await pickNewWorkspace(web)
     return plusMenu(web, 'web-plus-menu-new-workspace')
   })
-  // B. Web greeting, New workspace: chat mode, then terminal mode.
   await check(web, 'web: greeting new workspace, chat', () =>
     greetingCreate(web, desktop, 'chat', 'hello sixteen', 'web-greeting-new-workspace-chat')
   )
@@ -364,7 +362,6 @@ test('ui shots 16', async ({ orcaPage: desktop, electronApp }, testInfo) => {
     fs.writeFileSync(path.join(SHOT_DIR, 'notes.txt'), `${notes.join('\n')}\n`)
     return
   }
-  // C. Web new-workspace window with Blank terminal: still one terminal.
   await check(web, 'web: new workspace window, blank terminal', async () => {
     await web.evaluate(async () =>
       window.__store!.getState().updateSettings({ defaultTuiAgent: 'blank' })
@@ -401,7 +398,6 @@ test('ui shots 16', async ({ orcaPage: desktop, electronApp }, testInfo) => {
     )
     return `path=${p?.split('/').pop()} web ${p ? await tabsAt(web, p) : '?'}; host ${p ? await tabsAt(desktop, p) : '?'}`
   })
-  // D. Desktop greeting on its own (local) workspace: attach still opens the file dialog.
   await goHome(desktop)
   await check(desktop, 'desktop local: greeting + menu', async () => {
     const state = await plusMenu(desktop, 'desktop-plus-menu')
@@ -411,7 +407,6 @@ test('ui shots 16', async ({ orcaPage: desktop, electronApp }, testInfo) => {
     return `${state}; dialogs ${before} -> ${await dialogs()}`
   })
 
-  // E. A second desktop paired to this one as its server.
   const offer = await createRuntimeDesktopPairingOffer(desktop)
   const client = await launchPairedElectronClient(offer, testInfo, 'Test host')
   await steadyApp(client.app)

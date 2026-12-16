@@ -229,7 +229,6 @@ test('ui shots 09', async ({ orcaPage: page, electronApp }) => {
   note(`status bar buttons: ${await buttonsIn(page, '[data-orca-status-bar]')}`)
   note(`status bar text: ${await statusText(page)}`)
 
-  // Usage readings for two providers, and the floating terminal button moved into the status bar.
   await seedUsage(page)
   await page.evaluate(() =>
     window.__store!.getState().updateSettings({ floatingTerminalTriggerLocation: 'status-bar' })
@@ -273,7 +272,6 @@ test('ui shots 09', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'pane-menu')
   note(`pane menu items: ${(await page.getByRole('menuitem').allInnerTexts()).join(' / ')}`)
   await escape(page)
-  // A saved quick command takes ⋯'s place in a single group (upstream rule).
   await page.evaluate(() =>
     window.__store!.getState().updateSettings({
       terminalQuickCommands: [
@@ -329,7 +327,6 @@ test('ui shots 09', async ({ orcaPage: page, electronApp }) => {
   )
   await escape(page)
 
-  // A split group: quick commands and ⋯ both show, and ⋯ offers Close split pane.
   await page.evaluate(() => {
     const s = window.__store!.getState()
     const id = s.activeWorktreeId!
@@ -363,7 +360,6 @@ test('ui shots 09', async ({ orcaPage: page, electronApp }) => {
   note(`details, top-right: ${await topRight(page)}`)
   await setRsb(page, false)
 
-  // A page that is not a workspace: settings.
   await page.evaluate(() => window.__store!.getState().setActiveView('settings'))
   await page.waitForTimeout(1200)
   await shot(page, 'settings')
@@ -390,7 +386,6 @@ test('ui shots 09', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'light-main')
   await setTheme(page, 'dark')
 
-  // A workspace popped out into its own window.
   const wtId = await page.evaluate(() => window.__store!.getState().activeWorktreeId!)
   const key = await claimNewWindow(page, { kind: 'workspace', hostId: 'local', workspaceKey: wtId })
   const ws = await findPageByWindowKey(electronApp, key)

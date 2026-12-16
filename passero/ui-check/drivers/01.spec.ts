@@ -30,7 +30,6 @@ function createPiStubBin(): { binDir: string; wrapperPath: string } {
 const stub = createPiStubBin()
 test.use({
   launchEnv: { PATH: [stub.binDir, process.env.PATH ?? ''].join(path.delimiter) },
-  // Paint in sRGB so pixels compare with the prototype's browser shots, not the Mac display profile.
   orcaAppExtraArgs: ['--force-color-profile=srgb'],
   screenshot: 'off',
   trace: 'off'
@@ -44,7 +43,6 @@ async function sizeWindow(app: ElectronApplication): Promise<void> {
   })
 }
 
-// Dark is the default theme, so its shots carry no theme in the name.
 async function shot(page: Page, name: string): Promise<void> {
   await page.waitForTimeout(700)
   fs.mkdirSync(SHOT_DIR, { recursive: true })

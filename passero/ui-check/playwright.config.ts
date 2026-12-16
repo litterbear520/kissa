@@ -3,7 +3,6 @@ import './fixed-temp-names'
 import '../../config/scripts/test-runtime/environment/inherited-git-env-setup'
 import { defineConfig } from '@stablyai/playwright-test'
 
-// The UI check drivers run on the e2e app fixtures; passero/ui-check/shoot.sh runs one driver per call.
 export default defineConfig({
   testDir: './drivers',
   testMatch: '*.spec.ts',

@@ -82,7 +82,6 @@ async function recordCreates(web: Page): Promise<void> {
 }
 const creates = (web: Page) => web.evaluate(() => window.__ui17Creates?.splice(0).join(' ') ?? '')
 
-// 5. The web greeting with New workspace in terminal mode, many times: how often each command runs, and where it ends.
 test('item5 new workspace terminal command runs once', async ({
   orcaPage: desktop,
   electronApp
@@ -173,7 +172,6 @@ const hostTabsAt = (desktop: Page, worktreePath: string) =>
       : 'unknown'
   }, worktreePath)
 
-// 5b. Desktop greeting, New workspace, chat mode: send and switch away at once; does upstream's "is ready" toast show.
 test('item5b switch away shows no ready toast', async ({ orcaPage: page, electronApp }) => {
   const RUNS = Number(process.env.ITEM5B_RUNS ?? 1)
   test.setTimeout(120_000 + RUNS * 90_000)
@@ -231,7 +229,6 @@ test('item5b switch away shows no ready toast', async ({ orcaPage: page, electro
   flush('item5b')
 })
 
-// 6. The home New chat page with an existing workspace on a paired host: each mode refused, then accepted a few times.
 test('item6 home new chat refused', async ({ orcaPage: desktop, electronApp }) => {
   const RUNS = Number(process.env.ITEM6_RUNS ?? 1)
   test.setTimeout(240_000 + RUNS * 3 * 40_000)
@@ -351,7 +348,6 @@ test('item6 home new chat refused', async ({ orcaPage: desktop, electronApp }) =
   flush('item6')
 })
 
-// 6 on a desktop client paired to the host: the New chat page, terminal and Pi CLI, refused then accepted.
 test('item6 paired desktop client', async ({ orcaPage: desktop, electronApp }, testInfo) => {
   const RUNS = Number(process.env.ITEM6_RUNS ?? 1)
   test.setTimeout(300_000 + RUNS * 2 * 40_000)

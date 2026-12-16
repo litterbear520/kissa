@@ -90,7 +90,6 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
   const mainId = await waitForActiveWorktree(page)
   await ensureTerminalVisible(page)
 
-  // A second workspace through the new-workspace window (Cmd+Shift+N / sidebar), still in English.
   await page.evaluate(async () => window.__store!.getState().updateSettings({ uiLanguage: 'en' }))
   await page.waitForTimeout(1500)
   await openSidebarWorkspaceComposer(page)
@@ -121,7 +120,6 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
   }, stub.wrapperPath)
   await page.waitForTimeout(1500)
 
-  // Match the prototype's chrome: right sidebar closed, first-run prompts dismissed.
   await page.evaluate(() => window.__store!.getState().setRightSidebarOpen(false))
   for (const name of ['No thanks', '不用了']) {
     const b = page.getByRole('button', { name, exact: true })
@@ -131,12 +129,10 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
   }
   await escape(page)
 
-  // 1. Global page: no workspace selected.
   await page.evaluate(() => window.__store!.getState().setActiveWorktree(null))
   await page.waitForTimeout(1200)
   await shot(page, 'home')
 
-  // 2. Location menu.
   const nc = newChatPage(page)
   const mainName = await page.evaluate(
     (id) => window.__store!.getState().getKnownWorktreeById(id)?.displayName ?? '',
@@ -153,7 +149,6 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
     `location menu items: ${(await page.getByRole('menuitem').allInnerTexts()).join(' | ')}`
   )
 
-  // 3. Location = 新工作区, menu reopened.
   await page.getByRole('menuitem', { name: /新工作区/ }).click()
   await page.waitForTimeout(800)
   await shot(page, 'location-new-selected')
@@ -165,7 +160,6 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'location-new')
   await escape(page)
 
-  // 4. Plus menu (fresh page through Cmd+N so the location is main again).
   await page.keyboard.press('ControlOrMeta+N')
   await page.waitForTimeout(1000)
   await nc.getByRole('button', { name: '添加' }).click()
@@ -174,14 +168,12 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
   notes.push(`plus menu items: ${(await page.getByRole('menuitem').allInnerTexts()).join(' | ')}`)
   await escape(page)
 
-  // 5. Mode menu.
   await nc.getByRole('button', { name: /^聊天/ }).click()
   await page.waitForTimeout(500)
   await shot(page, 'mode-menu')
   notes.push(`mode menu items: ${(await page.getByRole('menuitem').allInnerTexts()).join(' | ')}`)
   await escape(page)
 
-  // 6. Close every tab of the child workspace with Cmd+W: the workspace stays selected and shows the page.
   await activate(page, childId)
   for (let i = 0; i < 6 && (await tabCount(page, childId)) > 0; i++) {
     await page.locator('[data-testid="sortable-tab"]').first().click()
@@ -199,13 +191,11 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
   )
   await shot(page, 'tabs-closed')
 
-  // 7. Re-select the emptied workspace from another one: no terminal is opened.
   await activate(page, mainId)
   await activate(page, childId)
   await page.waitForTimeout(3000)
   notes.push(`re-select emptied workspace after 3 s: tabs=${await tabCount(page, childId)}`)
 
-  // 8. Tab bar plus menu in a workspace with tabs; its New chat item is tried from the child workspace.
   await activate(page, mainId)
   await page
     .getByRole('button', { name: /^(New tab|新标签页)$/ })
@@ -231,13 +221,11 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
   )
   await shot(page, 'tabbar-newchat')
 
-  // 9. Cmd+N from the child workspace: the page with this project's main workspace.
   await activate(page, childId)
   await page.keyboard.press('ControlOrMeta+N')
   await page.waitForTimeout(1000)
   await shot(page, 'cmd-n')
 
-  // 10. First message: a chat opens in main.
   const before = await tabCount(page, mainId)
   await nc.getByRole('textbox').first().click()
   await page.keyboard.type('把首页问候语改成按时段挑一句')
@@ -250,7 +238,6 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
   )
   await shot(page, 'first-message')
 
-  // Behaviour checks (notes only).
   const repoWorktrees = async (): Promise<string[]> =>
     page.evaluate(() => {
       const st = window.__store!.getState()
@@ -428,7 +415,6 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
     return `tabs in new workspace=${titles.join(',')}`
   })
 
-  // 11. Light theme and 1280x800.
   await page.evaluate(() => window.__store!.getState().setActiveWorktree(null))
   await page.evaluate(async () => window.__store!.getState().updateSettings({ theme: 'light' }))
   await shot(page, 'home-light', true)

@@ -221,7 +221,6 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   await page.keyboard.press('Control+C')
   await page.waitForTimeout(500)
 
-  // Drag the seam up 150 px.
   const seam = await page.evaluate(() => {
     const panel = document.querySelector('[data-passero-bottom-panel=""]')
     const r = panel?.previousElementSibling?.getBoundingClientRect()
@@ -239,7 +238,6 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   note(`after dragging up 150 px: ${await state(page)}`)
   await shot(page, 'dragged')
 
-  // A second terminal, then a split of it, then delete it.
   await page.getByRole('button', { name: /^(New terminal|新建终端)$/ }).click({ force: true })
   await page.waitForTimeout(2000)
   note(`after +: ${await panelTerminals(page)}`)
@@ -266,7 +264,6 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
     await page.keyboard.press('Escape')
   }
 
-  // Delete the panel's last terminal while maximized, then open a new panel: it takes the last dragged height, not maximized.
   await page.getByRole('button', { name: /^(Maximize|最大化)$/ }).click({ force: true })
   await page.waitForTimeout(800)
   await page.getByRole('button', { name: /^(Delete terminal|删除终端)$/ }).click({ force: true })
@@ -277,7 +274,6 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   note(`new panel after that: ${await state(page)}`)
   await shot(page, 'new-panel-after-delete')
 
-  // Right sidebar open: the panel button stays on the tab strip.
   await page.evaluate(() => {
     const s = window.__store!.getState()
     s.setRightSidebarTab('explorer')
@@ -289,7 +285,6 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   await page.evaluate(() => window.__store!.getState().setRightSidebarOpen(false))
   await page.waitForTimeout(800)
 
-  // The floating terminal still floats beside the panel.
   const floatingButton = page.getByRole('button', { name: /(Floating|浮动)/ }).first()
   note(
     `floating toggle buttons: ${await page.getByRole('button', { name: /(Floating|浮动)/ }).count()}`
@@ -314,7 +309,6 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   await setTheme(page, 'dark')
   await page.waitForTimeout(800)
 
-  // Seam color after the CSS change.
   note(
     `seam pixel probe: ${await page.evaluate(() => {
       const h = document.querySelector(
@@ -324,7 +318,6 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
     })}`
   )
 
-  // Close the main area's last tab: the panel keeps an empty main area above it.
   await page.evaluate(() => {
     const s = window.__store!.getState()
     const id = s.activeWorktreeId!
@@ -347,7 +340,6 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'main-emptied-maximized')
   await page.getByRole('button', { name: /^(Restore|还原)$/ }).click({ force: true })
   await page.waitForTimeout(800)
-  // A closed panel stays closed when the main area's last tab goes.
   await toggle(page)
   await page.evaluate(() => {
     const s = window.__store!.getState()
@@ -392,7 +384,6 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
   await shot(page, 'closed-main-emptied')
   await toggle(page)
 
-  // Settings › Shortcuts lists the new chord.
   await page.evaluate(() => {
     const s = window.__store!.getState()
     s.openSettingsPage()
@@ -411,7 +402,6 @@ test('ui shots 10', async ({ orcaPage: page, electronApp }) => {
     )
   }
 
-  // A workspace popped out into its own window.
   await page.evaluate(() => window.__store!.getState().setActiveView('terminal'))
   const wtId = await page.evaluate(() => window.__store!.getState().activeWorktreeId!)
   const key = await claimNewWindow(page, { kind: 'workspace', hostId: 'local', workspaceKey: wtId })
@@ -469,7 +459,6 @@ test('ui shots 10 restart', async ({}, testInfo) => {
     await first.page.waitForTimeout(4000)
     note(`restart, after relaunch: ${await state(first.page)}`)
     await shot(first.page, 'after-restart')
-    // A terminal in the main area, panel closed, restart again.
     await first.page.evaluate(() => {
       const s = window.__store!.getState()
       const id = s.activeWorktreeId!
@@ -573,7 +562,6 @@ test('ui shots 10 split main', async ({ orcaPage: page, electronApp }) => {
   )
   await toggle(page)
 
-  // Opened from the right group, then the left group is used, then maximize and close: focus goes back to the left one.
   const leftGroup = await page.evaluate(() => {
     const s = window.__store!.getState()
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the right split and the open panel make the root split(split(left, right), panel), so first.first is the left leaf
@@ -596,7 +584,6 @@ test('ui shots 10 split main', async ({ orcaPage: page, electronApp }) => {
   )
   await toggle(page)
 
-  // Focus the main area, then maximize: the panel takes the focus; a main tab click restores.
   await page.evaluate(
     (g) => window.__store!.getState().focusGroup(window.__store!.getState().activeWorktreeId!, g),
     rightGroup
@@ -614,7 +601,6 @@ test('ui shots 10 split main', async ({ orcaPage: page, electronApp }) => {
     `main group focused while maximized: maximized=${await page.getByRole('button', { name: /^(Restore|还原)$/ }).count()} ${await state(page)}`
   )
 
-  // Split the panel's tab into a second group, then close the first group's tab: the panel keeps both and stays.
   await page.getByRole('button', { name: /^(New terminal|新建终端)$/ }).click({ force: true })
   await page.waitForTimeout(2000)
   await page.evaluate(() => {
