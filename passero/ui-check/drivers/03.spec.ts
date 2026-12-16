@@ -329,6 +329,12 @@ test('ui shots 03', async ({ orcaPage: page, electronApp }) => {
   )
   await page.keyboard.press('Escape')
   await page.mouse.move(1300, 120)
+  // Escape hands focus back to the ⋯ button, whose tooltip then shows or not depending on timing.
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
+  })
 
   await setTheme(page, 'light')
   await shot(page, 'history-light')

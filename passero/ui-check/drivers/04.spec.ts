@@ -48,11 +48,18 @@ async function sizeWindow(app: ElectronApplication, w = 1440, h = 900): Promise<
   )
 }
 
-async function shot(page: Page, name: string): Promise<void> {
+// Recent's rows sort by last activity, and the sessions started here act within the same moments.
+const RECENT_ROWS =
+  '[data-passero-recent] > :not([data-passero-recent-heading]):not([data-passero-recent-row="view-all"])'
+
+async function shot(page: Page, name: string, maskRecent = false): Promise<void> {
   await page.mouse.move(1300, 860)
   await page.waitForTimeout(700)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
-  await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`) })
+  await capture(page, {
+    path: path.join(SHOT_DIR, `passero-${name}.png`),
+    ...(maskRecent ? { mask: [page.locator(RECENT_ROWS)] } : {})
+  })
 }
 
 async function escape(page: Page): Promise<void> {
@@ -424,10 +431,10 @@ test('ui shots 04', async ({ orcaPage: page, electronApp }) => {
   // 11. Light theme and 1280x800.
   await page.evaluate(() => window.__store!.getState().setActiveWorktree(null))
   await page.evaluate(async () => window.__store!.getState().updateSettings({ theme: 'light' }))
-  await shot(page, 'home-light')
+  await shot(page, 'home-light', true)
   await page.evaluate(async () => window.__store!.getState().updateSettings({ theme: 'dark' }))
   await sizeWindow(electronApp, 1280, 800)
-  await shot(page, 'home-1280')
+  await shot(page, 'home-1280', true)
 
   fs.writeFileSync(path.join(SHOT_DIR, 'notes.txt'), `${notes.join('\n')}\n`)
 })

@@ -136,7 +136,9 @@ test('ui13 verify and shots', async (// oxlint-disable-next-line no-empty-patter
     say(`windows project=${projectKey} workspace=${workspaceKey}`)
 
     // Issue 2: a message from main's new chat page to a workspace that sits in its own window.
-    const mark2 = path.join(os.tmpdir(), `ui13-mark2-${Date.now()}`)
+    // Fixed names: the typed commands show in the shots.
+    const mark2 = path.join(os.tmpdir(), 'ui13-mark2')
+    fs.rmSync(mark2, { force: true })
     await openGreeting(main)
     say(
       `greeting open, chips: ${(await greeting(main).locator('button').allInnerTexts()).join(' | ')}`
@@ -177,7 +179,7 @@ test('ui13 verify and shots', async (// oxlint-disable-next-line no-empty-patter
     const claudeMode = main.getByRole('menuitem', { name: /Claude/ }).first()
     if (await claudeMode.isVisible().catch(() => false)) {
       await claudeMode.click()
-      const prompt = `ui13 agent prompt ${Date.now()}`
+      const prompt = 'ui13 agent prompt'
       await greeting(main).locator('[contenteditable="true"]').first().click()
       await main.keyboard.type(prompt)
       await main.keyboard.press('Enter')
@@ -200,7 +202,8 @@ test('ui13 verify and shots', async (// oxlint-disable-next-line no-empty-patter
     }
 
     // Issue 1: a new workspace for a project that sits in its own window, from main's new chat page.
-    const mark1 = path.join(os.tmpdir(), `ui13-mark1-${Date.now()}`)
+    const mark1 = path.join(os.tmpdir(), 'ui13-mark1')
+    fs.rmSync(mark1, { force: true })
     const before1 = (await storeOf(projectPage)).worktrees[repoA.repoId] ?? []
     await openGreeting(main)
     await pickFromChip(main, new RegExp(`^(${nameA}|${nameB})$`), nameA)

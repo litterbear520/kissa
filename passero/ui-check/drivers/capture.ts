@@ -53,6 +53,20 @@ export async function capture(page: Page, options: ScreenshotOptions): Promise<B
       }
     }, STAR_PROMPT.source)
     .catch(() => {})
+  // A blinking terminal cursor is caught on or off by chance; a steady one draws the same every time.
+  const unblinked = await page
+    .evaluate(async () => {
+      const store = window.__store?.getState()
+      if (!store?.settings || store.settings.terminalCursorBlink === false) {
+        return false
+      }
+      await store.updateSettings({ terminalCursorBlink: false })
+      return true
+    })
+    .catch(() => false)
+  if (unblinked) {
+    await page.waitForTimeout(500)
+  }
   await page.evaluate(steadyText).catch(() => {})
   // The prompt cache countdown ticks every second; its digits are fixed-width, so the mask box stays put.
   const mask = [
@@ -78,6 +92,10 @@ function steadyText(): void {
   const renamed: [Text, string][] = []
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    // The prompt cache countdown (fixed-width digits) is masked instead: it re-renders every second.
+    if (node.parentElement?.closest('.tabular-nums:has(> svg.lucide-timer)')) {
+      continue
+    }
     const text = node.nodeValue ?? ''
     const next = text.replace(/(?<![\d:])\d{1,2}:\d{2}(?::\d{2})?(?![\d:])/g, '12:00')
     if (next !== text && node instanceof Text) {

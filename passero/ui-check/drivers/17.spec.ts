@@ -38,7 +38,8 @@ import {
   typeInGreeting,
   watchWeb,
   webTrace,
-  workspaceCount
+  workspaceCount,
+  workspaceRows
 } from './greeting-client'
 
 const SHOT_DIR = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'shots17')
@@ -276,7 +277,7 @@ test('items 2 and 4 web greeting refused', async ({ orcaPage: desktop, electronA
         await pickMode(web, /^Pi$/)
         await typeInGreeting(web, 'hello refused seventeen')
         await web.keyboard.press('Enter')
-        await shotWithToast(web, 'item2-cli-refused')
+        await shotWithToast(web, 'item2-cli-refused', workspaceRows(web))
         const during = await greetingText(web)
         await web.waitForTimeout(12_000)
         return `host tabs [${await hostTabs(desktop, wt)}]; greeting when the toast shows ${during}; after ${await greetingText(web)}; ${await boxNotice(web)}; toasts ${JSON.stringify(await toasts(web))}`
@@ -288,7 +289,7 @@ test('items 2 and 4 web greeting refused', async ({ orcaPage: desktop, electronA
         await emptyWorkspace()
         await greetingIn(web).locator('[data-passero-plus-menu]').first().click()
         await web.getByRole('menuitem', { name: /(打开终端|Open terminal)/ }).click()
-        await shotWithToast(web, 'item4-plus-terminal-refused')
+        await shotWithToast(web, 'item4-plus-terminal-refused', workspaceRows(web))
         await web.waitForTimeout(10_000)
         return `host tabs [${await hostTabs(desktop, wt)}]; toasts ${JSON.stringify(await toasts(web))}`
       }
@@ -302,7 +303,7 @@ test('items 2 and 4 web greeting refused', async ({ orcaPage: desktop, electronA
         await greetingIn(web).evaluate((el) => el.setAttribute('data-ui17-tag', 'kept'))
         await webTrace(web)
         await web.keyboard.press('Enter')
-        await shotWithToast(web, 'item4-terminal-mode-refused')
+        await shotWithToast(web, 'item4-terminal-mode-refused', workspaceRows(web))
         await web.waitForTimeout(10_000)
         const kept = await greetingIn(web)
           .evaluate((el) => el.getAttribute('data-ui17-tag') === 'kept')
@@ -331,7 +332,7 @@ test('items 2 and 4 web greeting refused', async ({ orcaPage: desktop, electronA
         const before = await workspaceCount(web)
         await web.keyboard.press('Enter')
         await web.waitForTimeout(25_000)
-        await shot(web, 'item2-new-workspace-cli-refused')
+        await shot(web, 'item2-new-workspace-cli-refused', workspaceRows(web))
         const pending = await web.evaluate(() =>
           JSON.stringify(
             Object.values(window.__store!.getState().pendingWorktreeCreations).map((p) => p.status)
