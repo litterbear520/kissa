@@ -31,3 +31,10 @@ export const archived = page(() =>
 export const archivedEmpty = page(() => useHomeStore.setState({ showArchived: true }))
 
 export const guide = page(() => useHomeStore.setState({ projects: [], showArchived: false }))
+
+export const onlyArchived = page(() =>
+  useHomeStore.setState((s) => ({
+    showArchived: false,
+    projects: s.projects.map((p) => ({ ...p, archived: true }))
+  }))
+)

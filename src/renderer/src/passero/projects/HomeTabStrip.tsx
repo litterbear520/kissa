@@ -3,10 +3,11 @@ import React, { useMemo } from 'react'
 import { SquareTerminal, X } from 'lucide-react'
 import { useShallow } from '@/store/shallow'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { projectKey, type OwnerKey, type SessionRef, type Surface } from './model'
 import { ItemStatusIcon, ProjectGlyph, RouterGlyph } from './glyphs'
-import { closePageTab, showPageTab } from './navigation'
+import { closePageTab, showPageTab, tabOfSession } from './navigation'
 import { ownerOfRoute, useHomeStore } from './store'
 
 type StripTab = {
@@ -39,15 +40,19 @@ export function usePageTabs(): { owner: OwnerKey | null; tabs: StripTab[] } {
 
 export function usePageTabIdsIn(worktreeId: string): Set<string> {
   const { tabs } = usePageTabs()
-  return useMemo(
-    () =>
-      new Set(
-        tabs
-          .filter((t) => t.ref?.worktreeId === worktreeId && t.ref.tabId)
-          .map((t) => t.ref!.tabId!)
-      ),
-    [tabs, worktreeId]
-  )
+  const here = useAppStoreKey('unifiedTabsByWorktree', (m) => m[worktreeId])
+  return useMemo(() => {
+    const ids = new Set<string>()
+    for (const t of tabs) {
+      const tab =
+        t.ref?.worktreeId === worktreeId ? tabOfSession({ [worktreeId]: here ?? [] }, t.ref) : null
+      if (tab) {
+        ids.add(tab.id)
+        ids.add(tab.entityId)
+      }
+    }
+    return ids
+  }, [tabs, here, worktreeId])
 }
 
 type ModelLike = {
@@ -90,9 +95,10 @@ function SurfaceIcon({
   )
 }
 
-export function useActiveVisibleTab(worktreeId: string, groupId: string): string | null {
+// The group's front tab and, for a terminal, its focused pane: "<tab id>\n<leaf id>".
+function useFrontTab(worktreeId: string, groupId: string): string | null {
   return useAppStoreFields(
-    ['activeWorktreeId', 'groupsByWorktree', 'unifiedTabsByWorktree'],
+    ['activeWorktreeId', 'groupsByWorktree', 'unifiedTabsByWorktree', 'terminalLayoutsByTabId'],
     (s) => {
       if (s.activeWorktreeId !== worktreeId) {
         return null
@@ -104,22 +110,38 @@ export function useActiveVisibleTab(worktreeId: string, groupId: string): string
       if (!tab) {
         return null
       }
-      return tab.contentType === 'terminal' || tab.contentType === 'browser' ? tab.entityId : tab.id
+      const leaf =
+        tab.contentType === 'terminal'
+          ? (s.terminalLayoutsByTabId[tab.entityId]?.activeLeafId ?? '')
+          : ''
+      return `${tab.id}\n${leaf}`
     }
   )
 }
 
+const leafOf = (ref: SessionRef | null): string | null =>
+  (ref?.paneKey && parsePaneKey(ref.paneKey)?.leafId) || null
+
+/** The page tab drawn in this group: the one whose Orca tab is in front, told apart inside a split by its pane. */
 export function useShownPageTab(
   worktreeId: string,
   groupId: string
 ): { owner: OwnerKey; tabId: string } | null {
   const { owner, tabs } = usePageTabs()
-  const active = useActiveVisibleTab(worktreeId, groupId)
+  const front = useFrontTab(worktreeId, groupId)
+  const here = useAppStoreKey('unifiedTabsByWorktree', (m) => m[worktreeId])
   const preferred = useHomeStore((s) => (owner ? (s.activeTab[owner] ?? 'conv') : 'conv'))
-  if (!owner || active === null) {
+  if (!owner || front === null) {
     return null
   }
-  const matches = tabs.filter((t) => t.ref?.worktreeId === worktreeId && t.ref.tabId === active)
+  const [frontTab, frontLeaf] = front.split('\n')
+  const inFront = tabs.filter(
+    (t) =>
+      t.ref?.worktreeId === worktreeId &&
+      tabOfSession({ [worktreeId]: here ?? [] }, t.ref)?.id === frontTab
+  )
+  const onLeaf = inFront.filter((t) => leafOf(t.ref) === frontLeaf)
+  const matches = onLeaf.length > 0 ? onLeaf : inFront
   const hit = matches.find((t) => t.id === preferred) ?? matches[0]
   return hit ? { owner, tabId: hit.id } : null
 }
@@ -146,7 +168,7 @@ export function HomeTabStrip({
     'groupsByWorktree',
     (groups) => groups[worktreeId]?.[0]?.id === groupId
   )
-  const active = useActiveVisibleTab(worktreeId, groupId)
+  const shown = useShownPageTab(worktreeId, groupId)
   const head = useHomeStore(
     useShallow((s) => {
       if (!owner) {
@@ -167,8 +189,7 @@ export function HomeTabStrip({
   if (!owns) {
     return null
   }
-  const isOn = (t: StripTab): boolean =>
-    t.ref?.worktreeId === worktreeId && (t.ref.tabId === null || t.ref.tabId === active)
+  const isOn = (t: StripTab): boolean => shown?.tabId === t.id
   return (
     <div className="flex min-w-0 shrink items-center gap-0.5 self-center overflow-x-auto pl-1.5 scrollbar-none">
       {tabs.map((t) => {

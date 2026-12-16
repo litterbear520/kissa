@@ -6,6 +6,7 @@ import { ProjectGlyph } from '../glyphs'
 import { projectKey, type Project } from '../model'
 import { countRunning, countWaiting, homeActions, itemsFor, useHomeStore } from '../store'
 import { openNewProjectDialog } from '../dialog-requests'
+import { goHome } from '../navigation'
 import { AgentMark } from './agents'
 import './pages.css'
 
@@ -16,7 +17,7 @@ function ProjectCard({ project }: { project: Project }): React.JSX.Element {
   const open = (): void =>
     project.archived
       ? homeActions.setArchived(project.id, false)
-      : homeActions.go({ kind: 'project', id: project.id })
+      : goHome({ kind: 'project', id: project.id })
   return (
     <button type="button" data-hp="pg-card" onClick={open}>
       <ProjectGlyph glyph={project.glyph} size="xl" />
@@ -130,7 +131,7 @@ export function ProjectsPage(): React.JSX.Element {
   const projects = useHomeStore((s) => s.projects)
   const archivedView = useHomeStore((s) => s.showArchived)
   const list = projects.filter((p) => p.archived === archivedView)
-  if (list.length === 0 && !archivedView) {
+  if (projects.length === 0) {
     return (
       <div data-hp-root="" className="flex min-h-0 flex-1">
         <Guide />
@@ -166,7 +167,9 @@ export function ProjectsPage(): React.JSX.Element {
           ))}
           {list.length === 0 && (
             <div data-hp="pg-empty">
-              {t('passero.projectPages.noArchived', 'No archived Projects')}
+              {archivedView
+                ? t('passero.projectPages.noArchived', 'No archived Projects')
+                : t('passero.projectPages.noActive', 'No active Projects')}
             </div>
           )}
         </div>

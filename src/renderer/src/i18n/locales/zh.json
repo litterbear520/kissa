@@ -35718,7 +35718,8 @@
       "usage": "使用情况",
       "whereToWork": "运行环境",
       "who": "名称",
-      "workerDefault": "Worker 默认"
+      "workerDefault": "Worker 默认",
+      "noActive": "没有进行中的 Project"
     },
     "homeStrip": {
       "settings": "设置"
@@ -35736,7 +35737,9 @@
         "resolvedUnpicked": "已解决，没有选",
         "skip": "跳过",
         "skipped": "跳过了，Worker 自己定",
-        "voice": "语音"
+        "voice": "语音",
+        "sending": "正在发送",
+        "notSent": "没发出去"
       },
       "clearSelection": "取消选择",
       "connect": "连接",
@@ -35797,7 +35800,8 @@
       "upload": "上传文件",
       "waiting": "等你",
       "weekTitle": "周报 · {{name}}",
-      "workerCount": "{{count}} 个 Worker"
+      "workerCount": "{{count}} 个 Worker",
+      "sessionGone": "{{name}} 现在没有打开。"
     },
     "homeBackend": {
       "createFailed": "没能打开这个 Project"

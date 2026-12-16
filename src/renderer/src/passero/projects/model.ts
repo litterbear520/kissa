@@ -33,6 +33,10 @@ export type SessionRef = {
   worktreeId: string
   tabId: string | null
   hostId: ExecutionHostId | null
+  /** The pane inside `tabId` when a split holds several sessions. */
+  paneKey?: string | null
+  /** A chat session, found by its session id when its tab id is not known. */
+  chatSessionId?: string | null
 }
 
 export type Project = {
@@ -72,6 +76,8 @@ export type AskOption = {
 }
 
 export type Ask = {
+  /** The question message's id, so a second question from the same Worker is a new card. */
+  id?: string
   question: string
   context?: string
   options: AskOption[]

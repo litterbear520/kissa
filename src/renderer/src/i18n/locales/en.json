@@ -35729,7 +35729,8 @@
       "usage": "Usage",
       "whereToWork": "Environment",
       "who": "Name",
-      "workerDefault": "Worker default"
+      "workerDefault": "Worker default",
+      "noActive": "No active Projects"
     },
     "homeStrip": {
       "settings": "Settings"
@@ -35747,7 +35748,9 @@
         "resolvedUnpicked": "Resolved, nothing picked",
         "skip": "Skip",
         "skipped": "Skipped, the Worker decides",
-        "voice": "Voice"
+        "voice": "Voice",
+        "sending": "Sending",
+        "notSent": "Not sent"
       },
       "clearSelection": "Clear selection",
       "connect": "Connect",
@@ -35808,7 +35811,8 @@
       "upload": "Upload files",
       "waiting": "Waiting",
       "weekTitle": "Weekly report · {{name}}",
-      "workerCount": "{{count}} Workers"
+      "workerCount": "{{count}} Workers",
+      "sessionGone": "{{name}} is not open anywhere."
     },
     "homeBackend": {
       "createFailed": "Could not open this Project"

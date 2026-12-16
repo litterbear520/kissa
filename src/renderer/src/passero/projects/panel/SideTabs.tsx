@@ -16,7 +16,8 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
 import { projectIdOf, type OwnerKey, type Project, type ProjectFile, type WorkItem } from '../model'
-import { countRunning, countWaiting, homeActions, useHomeStore } from '../store'
+import { countRunning, countWaiting, useHomeStore } from '../store'
+import { showPageTab } from '../navigation'
 import { panelActions } from './panel-actions'
 import { PanelSwitch, SourceMark, useAgo, useOwnerLabel, usePageItems } from './panel-parts'
 
@@ -70,7 +71,16 @@ export function ChatsTab({ owner }: { owner: OwnerKey }): React.JSX.Element {
           data-hp="it"
           role="button"
           tabIndex={0}
-          onClick={row.main ? () => homeActions.showTab(owner, 'conv') : undefined}
+          onClick={row.main ? () => showPageTab(owner, 'conv') : undefined}
+          onKeyDown={
+            row.main
+              ? (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    showPageTab(owner, 'conv')
+                  }
+                }
+              : undefined
+          }
         >
           <span data-hp="lead">
             <SourceMark source={row.source} size={14} />

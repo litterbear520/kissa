@@ -57,7 +57,7 @@ export const SessionRow = React.memo(function SessionRow({
   const secondary = getCompactAgentSecondary(agent, now, undefined, presentation, t)
   const model = showModel ? (agent.entry.model?.trim() ?? '') : ''
   const cacheTimer = usePromptCacheCountdownForPane(agent.paneKey, cacheTimerActive)
-  const linked = useLinkedWorkItem(agent.tab.id)
+  const linked = useLinkedWorkItem(agent.tab.id, agent.paneKey)
 
   const handleActivate = useCallback(
     (event?: React.MouseEvent) => {
