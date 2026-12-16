@@ -144,7 +144,7 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
       terminalLineHeight: 1.45,
       terminalFontWeight: 400,
       terminalPaddingX: 18,
-      terminalPaddingY: 14,
+      terminalPaddingY: 8,
       // Answered already, as a user who said no to the offer; its toast would cover the panel.
       claudeCodeThemeSyncOffer: 'settled',
       // The floating workspace's trigger sits in the status bar instead of over the right panel.

@@ -128,7 +128,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 14px 8px 70px;
+  padding: 8px 8px 70px;
 }
 [data-hp~='body'][data-selecting='true'] {
   padding-bottom: 110px;

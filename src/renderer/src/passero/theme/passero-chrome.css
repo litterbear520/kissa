@@ -1,0 +1,4 @@
+/* The design's window chrome: a 42px top bar across the sidebar, the workspace and the right sidebar. */
+:root:root {
+  --app-header-height: 42px;
+}
