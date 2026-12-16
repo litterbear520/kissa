@@ -1,5 +1,7 @@
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test as orcaTest } from '../../../tests/e2e/desktop/electron-fixtures/orca-app'
+import { CONTEXTUAL_TOUR_IDS } from '../../../src/shared/feature-education/contextual-tours/contextual-tours'
+import { FEATURE_TIP_SEEN_IDS } from '../../../src/shared/feature-education/feature-tips'
 
 // New workspaces get a random sea-creature name, and the sidebar sorts by name. Math.random in the app's pages
 // restarts one fixed sequence at the start of every synchronous run of code: the call that picks the name gets the
@@ -22,17 +24,56 @@ const STEADY_RANDOM = `(() => {
   }
 })()`
 
-/** Pins Math.random in every page the app has and opens later; call it for apps a driver launches itself. */
+// One-time hints come up after a timer, a count or a window focus, so two runs of one commit catch them or not by
+// chance. Each page marks them all seen before the app reads them.
+const SEEN_LOCAL = {
+  'orca.workspaceBoardMovedHintSeen.v1': 'true',
+  'orca.mobile.sidebar-onboarding-dismissed': '1',
+  'orca.browser.markup-draw-hint-seen': 'true',
+  'orca.bots.import-nudge-dismissed': '1',
+  'orca.bots.quick-reply-nav-tip-dismissed': '1',
+  'orca.orchestration.setupDismissed': '1',
+  'orca.linearTicketsSkill.setupDismissed': '1'
+}
+const SEEN_UI = {
+  featureTipsSeenIds: FEATURE_TIP_SEEN_IDS,
+  contextualToursSeenIds: CONTEXTUAL_TOUR_IDS,
+  contextualToursAutoEligible: false,
+  starNagCompleted: true,
+  updateReassuranceSeen: true,
+  worktreeCardsIntroNoticeSeen: true,
+  worktreeCardsV2IntroNoticeSeen: true,
+  worktreeCardsMinimalDisplayIntroSeen: true,
+  claudeDiffPanelNoticeSeen: true,
+  botFollowUpsChangeNoticeSeen: true
+}
+const SEEN_SETTINGS = { languagePackSuggestionShown: true, claudeCodeThemeSyncOffer: 'settled' }
+const SEEN_HINTS = `(() => {
+  try {
+    for (const [key, value] of Object.entries(${JSON.stringify(SEEN_LOCAL)})) localStorage.setItem(key, value)
+    localStorage.setItem('orca.agentCliUpdateCard.v1', JSON.stringify({ closedAt: Date.now(), seen: [] }))
+  } catch {}
+  // A paired web client has no desktop bridge.
+  if (!globalThis.api) return
+  void globalThis.api.ui.set(${JSON.stringify(SEEN_UI)}).catch(() => {})
+  void globalThis.api.settings.set(${JSON.stringify(SEEN_SETTINGS)}).catch(() => {})
+})()`
+
+/** Pins Math.random and settles one-time hints in every page the app has and opens later; call it for apps a
+ *  driver launches itself. */
 export async function steadyApp(app: ElectronApplication): Promise<void> {
   await app.context().addInitScript(STEADY_RANDOM)
+  await app.context().addInitScript(SEEN_HINTS)
   for (const page of app.windows()) {
     await page.evaluate(STEADY_RANDOM).catch(() => {})
+    await page.evaluate(SEEN_HINTS).catch(() => {})
   }
 }
 
 /** For a window a driver opens on its own session partition, which the app's init script does not reach. */
 export async function steadyPage(page: Page): Promise<void> {
   await page.evaluate(STEADY_RANDOM)
+  await page.evaluate(SEEN_HINTS)
 }
 
 export const test = orcaTest.extend({
