@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { WORKERS } from './home-workers'
+import { CHATS, showAsChat } from './home-chats'
+import { addBots } from './home-bots'
 import { LEAD1, LEAD2, ROUTER, stubDir, work, workerStub } from './home-stubs'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import type {
@@ -107,28 +109,6 @@ async function openStub(page: Page, worktreeId: string, command: string): Promis
   )
 }
 
-// The prototype's three Bots (core.js BOTS), each made through the app's own bots.create.
-const BOTS = [
-  { name: '巧克力', avatar: 'mascot:A1', avatarColor: '#5a4636' },
-  { name: '香草', avatar: 'mascot:E1', avatarColor: '#4d5a4a' },
-  { name: '草莓', avatar: 'mascot:A1', avatarColor: '#5a3644' }
-]
-
-async function addBots(page: Page): Promise<void> {
-  // Newest first in the sidebar, so the last made shows first.
-  await page.evaluate(async (bots) => {
-    for (const bot of bots.toReversed()) {
-      const response = await window.api.runtime.call({
-        method: 'bots.create',
-        params: { ...bot, agent: 'claude' }
-      })
-      if (!response || typeof response !== 'object' || !('result' in response)) {
-        throw new Error(`bots.create failed: ${JSON.stringify(response)}`)
-      }
-    }
-  }, BOTS)
-}
-
 export async function seedHome(page: Page, electronApp: ElectronApplication) {
   await sizeWindow(electronApp)
   await page.evaluate(() => localStorage.setItem('orca.workspaceBoardMovedHintSeen.v1', 'true'))
@@ -148,7 +128,9 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
       // Answered already, as a user who said no to the offer; its toast would cover the panel.
       claudeCodeThemeSyncOffer: 'settled',
       // The floating workspace's trigger sits in the status bar instead of over the right panel.
-      floatingTerminalTriggerLocation: 'status-bar'
+      floatingTerminalTriggerLocation: 'status-bar',
+      // The prototype draws the cst-ros Lead and two Workers as chats: the app's native chat view.
+      nativeChatProviders: { claude: true, codex: true }
     })
     window.__store!.getState().setRightSidebarWidth(330)
   })
@@ -162,6 +144,7 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
   const router = await openStub(page, ws['super-agent']!, ROUTER)
   const lead1 = await openStub(page, ws['cst-ros']!, LEAD1)
   const lead2 = await openStub(page, ws.passero!, LEAD2)
+  await showAsChat(page, { name: 'lead1', worktreeId: ws['cst-ros']!, tabId: lead1 })
   // The prototype's Workers have no branches: each sits under its repo's main workspace.
   const worktrees = Object.fromEntries(WORKERS.map((w) => [w.id, ws[w.repo]!]))
   await addBots(page)
@@ -281,6 +264,9 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
     const w = WORKERS.find((x) => x.id === id)!
     const worktreeId = workers[id]!.worktreeId
     const tab = await openStub(page, worktreeId, workerStub(w.id, w.screen!))
+    if (w.id in CHATS) {
+      await showAsChat(page, { name: w.id, worktreeId, tabId: tab })
+    }
     await page.waitForTimeout(1200)
     await page.evaluate(
       ({ id, worktreeId, tab }) => {
