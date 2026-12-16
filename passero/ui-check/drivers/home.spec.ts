@@ -110,7 +110,7 @@ async function sizeWindow(app: ElectronApplication): Promise<void> {
 async function shot(page: Page, name: string): Promise<void> {
   await page.waitForTimeout(900)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
-  await capture(page, { path: path.join(SHOT_DIR, `${PREFIX}-${name}.png`) })
+  await capture(page, { path: path.join(SHOT_DIR, `${PREFIX}-${name}.png`) }, { keepTimes: true })
 }
 
 function makeRepo(name: string): string {
@@ -178,6 +178,129 @@ async function openStub(page: Page, worktreeId: string, command: string): Promis
   )
 }
 
+type WorkerSeed = {
+  id: string
+  repo: string
+  branch: string
+  title: string
+  agent: 'claude' | 'codex'
+  state: 'working' | 'waiting' | 'done'
+  lines: string[]
+}
+
+// The prototype's Workers that run in a workspace of their own, with what their terminal shows.
+const WORKERS: WorkerSeed[] = [
+  {
+    id: 'w11',
+    repo: 'cst-ros',
+    branch: 'eval-dataset',
+    title: '选评估用哪个数据集',
+    agent: 'claude',
+    state: 'waiting',
+    lines: [a('先列步骤，再一步一步做。'), '  ✔ 列出能用的数据', '  ✔ 估每份数据跑一遍的时间', '  ◻ 等你选数据', '  ◻ 跑第一轮']
+  },
+  {
+    id: 'w12',
+    repo: 'cst-ros',
+    branch: 'eval-report',
+    title: '语音评估报告 v1',
+    agent: 'claude',
+    state: 'done',
+    lines: [a('报告写好了：识别率 94.1%，首字延迟 P50 820ms、P95 1.4s，打断成功率 88%。')]
+  },
+  {
+    id: 'w13',
+    repo: 'cst-ros',
+    branch: 'eval-round2',
+    title: '跑第二轮对照',
+    agent: 'claude',
+    state: 'working',
+    lines: [a('板子上跑到 312/500，打断成功率 91%')]
+  },
+  {
+    id: 'w14',
+    repo: 'cst-ros',
+    branch: 'failed-cases',
+    title: '整理失败用例',
+    agent: 'codex',
+    state: 'working',
+    lines: [a('读第一轮的 29 条失败录音')]
+  },
+  {
+    id: 'w21',
+    repo: 'passero',
+    branch: 'release-1.4.312',
+    title: '发不发布 1.4.312-passero.1',
+    agent: 'codex',
+    state: 'waiting',
+    lines: [a('main 合进了上游 1.4.312，还没发布。')]
+  },
+  {
+    id: 'w22',
+    repo: 'passero',
+    branch: 'win-signing',
+    title: '修 Windows 打包签名',
+    agent: 'codex',
+    state: 'working',
+    lines: [a('第三轮：换成 signtool 的 /fd sha256')]
+  },
+  {
+    id: 'w23',
+    repo: 'super-agent',
+    branch: 'three-prototypes',
+    title: '三种原型',
+    agent: 'claude',
+    state: 'working',
+    lines: [a('做网格对比页')]
+  },
+  {
+    id: 'r1',
+    repo: 'Blog',
+    branch: 'fix-typos',
+    title: '改博客错字',
+    agent: 'claude',
+    state: 'done',
+    lines: [a('Fable 指南第 3 节两处错字改好了，已推到预览。')]
+  },
+  {
+    id: 'r2',
+    repo: 'littlebear-api',
+    branch: 'recharge-check',
+    title: '查今天的充值',
+    agent: 'claude',
+    state: 'working',
+    lines: [a('对到 14:00：有 2 笔支付回调没到账')]
+  }
+]
+
+/** Each Worker runs in its own git worktree of its repo, as orchestration workers do. */
+async function addWorktrees(page: Page, seeded: Seeded): Promise<Record<string, string>> {
+  for (const w of WORKERS) {
+    const repoDir = path.join(work, 'repos', w.repo)
+    const dir = path.join(work, 'wt', `${w.repo}-${w.branch}`)
+    execFileSync('git', ['worktree', 'add', '-q', '-b', w.branch, dir], { cwd: repoDir, stdio: 'ignore' })
+  }
+  return page.evaluate(
+    async ({ list, repoIdByName }) => {
+      const store = window.__store!
+      const out: Record<string, string> = {}
+      for (const repoId of new Set(list.map((w) => repoIdByName[w.repo]!))) {
+        await store.getState().fetchWorktrees(repoId)
+      }
+      for (const w of list) {
+        const rows = store.getState().worktreesByRepo[repoIdByName[w.repo]!] ?? []
+        const row = rows.find((r) => r.path.endsWith(`${w.repo}-${w.branch}`))
+        if (!row) {
+          throw new Error(`worktree ${w.branch} missing`)
+        }
+        out[w.id] = row.id
+      }
+      return out
+    },
+    { list: WORKERS, repoIdByName: seeded.repoIdByName }
+  )
+}
+
 test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   test.setTimeout(600_000)
   await sizeWindow(electronApp)
@@ -197,32 +320,31 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
   const router = await openStub(page, ws['super-agent']!, ROUTER)
   const lead1 = await openStub(page, ws['cst-ros']!, LEAD1)
   const lead2 = await openStub(page, ws.passero!, LEAD2)
-  const workers: Record<string, string> = {
-    w11: await openStub(
-      page,
-      ws['cst-ros']!,
-      workerStub('w11', '选评估用哪个数据集', [
-        a('先列步骤，再一步一步做。'),
-        '  ✔ 列出能用的数据',
-        '  ✔ 估每份数据跑一遍的时间',
-        '  ◻ 等你选数据',
-        '  ◻ 跑第一轮'
-      ])
-    ),
-    w12: await openStub(
-      page,
-      ws['cst-ros']!,
-      workerStub('w12', '语音评估报告 v1', [
-        a('报告写好了：识别率 94.1%，首字延迟 P50 820ms、P95 1.4s，打断成功率 88%。')
-      ])
-    ),
-    w22: await openStub(
-      page,
-      ws.passero!,
-      workerStub('w22', '修 Windows 打包签名', [a('第三轮：换成 signtool 的 /fd sha256')])
-    ),
-    r4: router
+  const worktrees = await addWorktrees(page, seeded)
+  const workers: Record<string, { tab: string; worktreeId: string }> = {}
+  for (const w of WORKERS) {
+    const worktreeId = worktrees[w.id]!
+    workers[w.id] = { tab: await openStub(page, worktreeId, workerStub(w.id, w.title, w.lines)), worktreeId }
   }
+  await page.waitForTimeout(2500)
+  await page.evaluate((list) => {
+    const store = window.__store!
+    for (const w of list) {
+      const leaf = store.getState().terminalLayoutsByTabId[w.tab]?.activeLeafId
+      if (!leaf) {
+        continue
+      }
+      store
+        .getState()
+        .setAgentStatus(
+          `${w.tab}:${leaf}`,
+          { state: w.state, prompt: w.title, agentType: w.agent },
+          w.agent,
+          undefined,
+          { worktreeId: w.worktreeId }
+        )
+    }
+  }, WORKERS.map((w) => ({ ...w, ...workers[w.id]! })))
 
   await page.evaluate(
     ({ router, lead1, lead2, workers, ws }) => {
@@ -231,10 +353,10 @@ test('ui shots home', async ({ orcaPage: page, electronApp }) => {
         const s = home.store.getState()
         const ref = (worktreeId: string, tabId: string) => ({ worktreeId, tabId, hostId: null })
         const items = { ...s.items }
-        for (const [id, tabId] of Object.entries(workers)) {
-          const repo = id === 'w22' ? 'passero' : id === 'r4' ? 'super-agent' : 'cst-ros'
-          items[id] = { ...items[id], session: ref(ws[repo], tabId) }
+        for (const [id, w] of Object.entries(workers)) {
+          items[id] = { ...items[id], session: ref(w.worktreeId, w.tab) }
         }
+        items.r4 = { ...items.r4, session: ref(ws['super-agent'], router) }
         home.store.setState({
           router: { ...s.router, session: ref(ws['super-agent'], router) },
           projects: s.projects.map((p) => ({

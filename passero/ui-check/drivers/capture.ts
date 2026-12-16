@@ -35,7 +35,12 @@ export type RpcRequestProbe = { method?: string; params?: Record<string, unknown
 const STAR_PROMPT = /Enjoying Orca\?|喜欢 Orca 吗？/
 
 /** Every driver shot goes through here, so two runs of one commit give the same pixels. */
-export async function capture(page: Page, options: ScreenshotOptions): Promise<Buffer> {
+/** keepTimes: leave relative times as drawn (a driver whose data is stamped relative to its own clock). */
+export async function capture(
+  page: Page,
+  options: ScreenshotOptions,
+  { keepTimes = false }: { keepTimes?: boolean } = {}
+): Promise<Buffer> {
   // The star prompt comes up after an upstream count of agent runs; settle it and hide a card already shown.
   await page
     .evaluate((source) => {
@@ -66,7 +71,9 @@ export async function capture(page: Page, options: ScreenshotOptions): Promise<B
   if (unblinked) {
     await page.waitForTimeout(500)
   }
-  await page.evaluate(steadyText)
+  if (!keepTimes) {
+    await page.evaluate(steadyText)
+  }
   // The prompt cache countdown ticks every second; its digits are fixed-width, so the mask box stays put.
   const mask = [
     ...(options.mask ?? []),
