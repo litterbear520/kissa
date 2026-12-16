@@ -45,7 +45,12 @@ function revealTab(owner: OwnerKey, tabId: string): void {
 }
 
 export function goHome(route: HomeRoute): void {
+  const entering = useHomeStore.getState().route === null
   homeActions.go(route)
+  // The page's panel is half of the page, so entering one shows it.
+  if (entering && route.kind !== 'projects') {
+    useAppStore.getState().setRightSidebarOpen(true)
+  }
   const owner = ownerOfRoute(route)
   if (owner) {
     revealTab(owner, useHomeStore.getState().activeTab[owner] ?? 'conv')
