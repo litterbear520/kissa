@@ -3,6 +3,7 @@ import { ArrowUp, ExternalLink, FileText, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { getIntlLocale } from '@/i18n/i18n'
+import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import type { OwnerKey, Project, RouterConfig } from '../model'
 import { homeActions } from '../store'
 import {
@@ -136,6 +137,7 @@ export function RouterMemory({ router }: { router: RouterConfig }): React.JSX.El
 export function ProjectMemory({ project }: { project: Project }): React.JSX.Element {
   const t = useTranslate()
   const [note, setNote] = useState('')
+  const updatedAt = useSettingsStore((s) => s.memoryUpdatedAt[`project:${project.id}`])
   const remember = (): void => {
     const text = note.trim()
     if (text) {
@@ -176,6 +178,11 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
         <div className="hp-frow">
           <FileText size={14} />
           <span>MEMORY.md</span>
+          {updatedAt !== undefined && (
+            <span className="hp-faint ml-auto text-2xs">
+              {formatUiRelativeTime(updatedAt - Date.now())}
+            </span>
+          )}
         </div>
         {project.memory.map((m) => (
           <div key={m} className="hp-memit">
@@ -203,7 +210,6 @@ export function ProjectMemory({ project }: { project: Project }): React.JSX.Elem
           <button
             type="button"
             className="hp-send"
-            disabled={!note.trim()}
             aria-label={t(`${P}.remember`, 'Remember')}
             onClick={remember}
           >

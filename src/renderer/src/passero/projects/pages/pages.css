@@ -306,6 +306,7 @@
   color: var(--foreground);
 }
 .hp-drop {
+  width: 100%;
   border: 1px dashed color-mix(in srgb, var(--foreground) 22%, var(--background));
   border-radius: 10px;
   padding: 10px;
@@ -404,8 +405,7 @@
   padding: 11px 0;
   border-bottom: 1px solid var(--border);
 }
-.hp-srow:last-child,
-.hp-sblock:last-child {
+.hp-srow:last-child {
   border-bottom: 0;
 }
 .hp-lb {
@@ -498,9 +498,16 @@
 [data-hp-switch][data-state='checked'] {
   background: var(--primary);
 }
+[data-hp-switch][data-state='unchecked'] {
+  background: color-mix(in srgb, var(--foreground) 14%, var(--background));
+}
 [data-hp-switch] > span {
   width: 12px;
   height: 12px;
+  background: color-mix(in srgb, var(--foreground) 80%, var(--background));
+}
+[data-hp-switch][data-state='checked'] > span {
+  background: var(--foreground);
 }
 [data-hp-switch][data-state='checked'] > span {
   translate: 12px 0;
@@ -582,10 +589,6 @@
   justify-content: center;
   background: var(--primary);
   color: var(--primary-foreground);
-}
-.hp-send:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 /* Agent marks in the usage bar */

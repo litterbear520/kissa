@@ -29,6 +29,7 @@ export function loadPrototypeSettingsSeed(now = Date.now()): void {
   tidy.setHours(3, 12, 0, 0)
   useSettingsStore.setState({
     usage,
+    memoryUpdatedAt: { 'project:p1': now - 14 * 60_000, 'project:p2': now - 50 * 60_000 },
     hosts: [
       { id: 'kvm', name: 'KVM', online: true, laptop: false },
       { id: 'mac', name: 'Mac', online: true, laptop: true },

@@ -20,7 +20,7 @@ export const PROTOTYPE_REPOS: Repo[] = [
 
 /** Seeds the home store with the prototype's data; fixtures then shape the state they show. */
 export function seedPrototype(): void {
-  loadPrototypeSeed(new Date(2026, 11, 16, 15, 0).getTime())
+  loadPrototypeSeed()
 }
 
 /** The prototype is in Chinese, so fixtures switch the UI language before the capture. */

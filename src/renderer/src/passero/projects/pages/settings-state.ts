@@ -45,13 +45,15 @@ type SettingsState = {
   usage: Partial<Record<OwnerKey, UsageRow[]>>
   hosts: SettingsHost[]
   router: RouterFacts | null
+  memoryUpdatedAt: Partial<Record<OwnerKey, number>>
 }
 
 export const useSettingsStore = create<SettingsState>()(() => ({
   switches: {},
   usage: {},
   hosts: [],
-  router: null
+  router: null,
+  memoryUpdatedAt: {}
 }))
 
 export function switchOn(

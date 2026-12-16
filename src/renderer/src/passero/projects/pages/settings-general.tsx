@@ -113,7 +113,8 @@ export function RouterGeneral({ router }: { router: RouterConfig }): React.JSX.E
         <>
           <SettingRow label="Role">
             <input
-              className="hp-inp w-[200px]"
+              className="hp-inp"
+              style={{ width: 200 }}
               value={facts.role}
               aria-label="Role"
               onChange={(e) => edit({ role: e.target.value })}
