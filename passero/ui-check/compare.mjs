@@ -239,17 +239,26 @@ function goldenCounts(file, rerunFile) {
   const tests = goldenTests(report)
   const rerun = goldenTests(rerunFile ? readJson(rerunFile) : null)
   // Two describe blocks can hold same-titled tests on one line; Playwright's spec id tells them apart.
-  const passedAgain = (t) => rerun.some((r) => r.id === t.id && r.status === 'passed')
+  const rerunStatus = (t) => rerun.find((r) => r.id === t.id)?.status
+  const passedAgain = (t) => rerunStatus(t) === 'passed'
   const broken = tests.filter((t) => t.status !== 'passed' && t.status !== 'skipped')
-  const withKnownFlakyNote = ({ title, file }) => {
-    const known = KNOWN_FLAKY.find((k) => k.title === title && file?.endsWith(k.file))
-    return { title, file, ...(known ? { known: known.why, evidence: known.evidence } : {}) }
+  const knownOf = ({ title, file }) =>
+    KNOWN_FLAKY.find((k) => k.title === title && file?.endsWith(k.file))
+  const withKnownFlakyNote = (t) => {
+    const known = knownOf(t)
+    return {
+      title: t.title,
+      file: t.file,
+      ...(known ? { known: known.why, evidence: known.evidence } : {})
+    }
   }
-  const failed = broken.filter((t) => !passedAgain(t)).map(withKnownFlakyNote)
+  const failed = broken.filter((t) => !passedAgain(t))
+  // Excused only when the rerun ran the test and it failed again, not when the rerun itself broke.
+  const excused = (t) => knownOf(t) && ['failed', 'timedOut'].includes(rerunStatus(t))
   return {
     passed: tests.filter((t) => t.status === 'passed').length,
-    failed: failed.filter((g) => !g.known),
-    knownFlakyFailed: failed.filter((g) => g.known),
+    failed: failed.filter((t) => !excused(t)).map(withKnownFlakyNote),
+    knownFlakyFailed: failed.filter(excused).map(withKnownFlakyNote),
     flaky: broken.filter(passedAgain).map(withKnownFlakyNote),
     skipped: tests.filter((t) => t.status === 'skipped').length
   }
@@ -369,16 +378,36 @@ function main() {
         .join('; ')
     }
     const refAgainDir = values['ref-again'] && path.join(values['ref-again'], key)
-    if (refAgainDir && fs.existsSync(refAgainDir)) {
-      const again = driverState(key, refAgainDir)
-      if (again.state === 'failed') {
-        driver.state = 'failed'
-        driver.note = [driver.note, `shooting ref again failed: ${again.note}`]
-          .filter(Boolean)
-          .join('; ')
-      }
+    const again = refAgainDir && fs.existsSync(refAgainDir) ? driverState(key, refAgainDir) : null
+    if (again?.state === 'failed') {
+      driver.state = 'failed'
+      driver.note = [driver.note, `shooting ref again failed: ${again.note}`]
+        .filter(Boolean)
+        .join('; ')
     }
-    drivers.push(driver)
+    const baseAgainDir = values['baseline-again'] && path.join(values['baseline-again'], key)
+    const baseAgain =
+      baseAgainDir && fs.existsSync(baseAgainDir) ? driverState(key, baseAgainDir) : null
+    // Every pass's not-taken and unsettled shots, each named with its pass.
+    const passes = [
+      ['ref', driver],
+      ['baseline', baseDriver],
+      ['ref again', again],
+      ['baseline again', baseAgain]
+    ].filter(([, d]) => d)
+    const skippedShots = passes.flatMap(([pass, d]) =>
+      (d.skippedShots ?? []).map((s) => ({ ...s, pass }))
+    )
+    const unsettledShots = passes.flatMap(([pass, d]) =>
+      (d.unsettledShots ?? []).map((name) => ({ name, pass }))
+    )
+    delete driver.skippedShots
+    delete driver.unsettledShots
+    drivers.push({
+      ...driver,
+      ...(skippedShots.length ? { skippedShots } : {}),
+      ...(unsettledShots.length ? { unsettledShots } : {})
+    })
     const refShots = pngsIn(refDir)
     const baseShots = pngsIn(baseDir)
     const reportDir = path.join(out, 'report', key)
@@ -477,7 +506,9 @@ function main() {
   const failed = failedDrivers.length + summary.goldens.failed.length
   const knownFailed = summary.goldens.knownFlakyFailed.length
   const flaky = summary.goldens.flaky.length
-  const notShot = drivers.reduce((sum, d) => sum + (d.skippedShots?.length ?? 0), 0)
+  const notShot = new Set(
+    drivers.flatMap((d) => (d.skippedShots ?? []).map((s) => `${d.key}/${s.name}`))
+  ).size
   summary.description =
     `${counts.changed} changed, ${counts.new} new, ${counts.gone ? `${counts.gone} gone, ` : ''}` +
     `${counts.unstable} unstable, ${failed} failed` +
