@@ -2,8 +2,8 @@ import { useAppStore } from '@/store'
 import { projectKey, type ItemStatus, type OwnerKey, type WorkItem } from '../model'
 import { useHomeStore } from '../store'
 import { answerText, parseAsk } from './ask-format'
-import { isRecord, type LeadRecord } from './home-record'
-import { currentHomePath, currentRecord } from './home-state'
+import { isRecord, withResolved, type LeadRecord } from './home-record'
+import { currentHomePath, currentRecord, updateRecord } from './home-state'
 import { rpc } from './lead-launch'
 
 type Run = {
@@ -55,8 +55,8 @@ const IDLE_MS = 30_000
 
 const links = new Map<string, Link>()
 const answered = new Set<string>()
-// Done for this window only: Orca keeps a confirmed mark for failed and stopped Workers, none for finished ones.
-const resolvedHere = new Set<string>()
+// 已解决 lives in the Home repo's .passero/state.json, so every device that talks to this host agrees.
+const isResolved = (id: string): boolean => currentRecord().resolved.includes(id)
 let applying = false
 
 // Orca writes both SQLite ("2026-12-16 12:09:49", UTC) and ISO times.
@@ -92,10 +92,14 @@ function ownerOfRun(run: Run, list: Coordinator[]): Coordinator | null {
 function statusOf(w: WorkerRow, asking: boolean): ItemStatus {
   const outcome = w.projection?.outcome ?? w.workerState
   if (asking || /fail|stop|abandon|unexpected/.test(outcome)) {
-    return resolvedHere.has(w.dispatchId) ? 'done' : 'decide'
+    return isResolved(w.dispatchId) ? 'done' : 'decide'
   }
   if (/succeed|complete/.test(outcome) || w.workerState === 'completed') {
-    return resolvedHere.has(w.dispatchId) ? 'done' : 'review'
+    return isResolved(w.dispatchId) ? 'done' : 'review'
+  }
+  // A Worker working again (the user sent it more) is open again, so a later finish asks for review anew.
+  if (w.workerState === 'working' && isResolved(w.dispatchId)) {
+    void confirm(w.dispatchId, false)
   }
   return 'run'
 }
@@ -241,34 +245,11 @@ async function answer(id: string, item: WorkItem): Promise<void> {
   }).catch((error: unknown) => console.warn('[passero] note to the Lead not sent:', error))
 }
 
-type DockRow = { dispatchId: string; settlement: string | null }
-
-// Orca keeps a confirmed mark only for a chat coordinator's failed or stopped Workers.
-async function confirm(id: string, done: boolean): Promise<void> {
-  if (done) {
-    resolvedHere.add(id)
-  } else {
-    resolvedHere.delete(id)
-  }
-  const party = links.get(id)?.party
-  if (!party) {
-    return
-  }
-  const dock = await rpc<{ rows: DockRow[] }>('orchestration.workerDockRead', {
-    party,
-    includeRows: true
-  })
-  const settlement = dock.rows.find((r) => r.dispatchId === id)?.settlement
-  if (settlement) {
-    await rpc('orchestration.workerDockAcknowledge', {
-      party,
-      settlements: [{ dispatchId: id, settlement }],
-      acknowledged: done
-    })
-  }
+function confirm(id: string, done: boolean): Promise<void> {
+  return updateRecord((r) => withResolved(r, id, done))
 }
 
-// The page acts through homeActions; this turns a pick into a reply and resolve or reopen into Orca's mark.
+// The page acts through homeActions; this turns a pick into a reply and resolve or reopen into state.json.
 export function installItemsFeed(): () => void {
   const unsubscribe = useHomeStore.subscribe((s, prev) => {
     if (applying || s.items === prev.items) {

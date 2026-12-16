@@ -22,9 +22,25 @@ export type HomeRecord = {
   version: 1
   router: (LeadRecord & { worker: LaunchConfig }) | null
   projects: Record<string, ProjectRecord>
+  /** Dispatch ids of the Workers the user marked 已解决. */
+  resolved: string[]
 }
 
-export const EMPTY_RECORD: HomeRecord = { version: 1, router: null, projects: {} }
+export const EMPTY_RECORD: HomeRecord = { version: 1, router: null, projects: {}, resolved: [] }
+
+/** Marks one Worker resolved or not; marking it the same way twice leaves the record as it was. */
+export function withResolved(record: HomeRecord, dispatchId: string, resolved: boolean): HomeRecord {
+  const has = record.resolved.includes(dispatchId)
+  if (has === resolved) {
+    return record
+  }
+  return {
+    ...record,
+    resolved: resolved
+      ? [...record.resolved, dispatchId]
+      : record.resolved.filter((id) => id !== dispatchId)
+  }
+}
 
 const ICONS: readonly GlyphIcon[] = [
   'wave',
@@ -116,7 +132,10 @@ export function parseHomeRecord(text: string | null): HomeRecord {
     router: routerLead
       ? { ...routerLead, worker: launchOf(obj(o.router)?.worker, DEFAULT_LAUNCH) }
       : null,
-    projects
+    projects,
+    resolved: Array.isArray(o.resolved)
+      ? [...new Set(o.resolved.filter((id): id is string => typeof id === 'string' && id !== ''))]
+      : []
   }
 }
 
