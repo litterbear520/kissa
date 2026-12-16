@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import type { ElectronApplication, Page } from '@stablyai/playwright-test'
+import type { ElectronApplication, Locator, Page } from '@stablyai/playwright-test'
 import { dismissSetupScriptPrompts } from '../../../tests/e2e/workspaces/sidebar/sidebar-setup-prompt'
 import { capture, type RpcRequestProbe } from './capture'
 import { steadyPage } from './fixture'
@@ -20,11 +20,11 @@ export async function sizeWindows(app: ElectronApplication, w = 1440, h = 900): 
   )
 }
 
-export async function shot(page: Page, name: string): Promise<void> {
+export async function shot(page: Page, name: string, mask: Locator[] = []): Promise<void> {
   await page.mouse.move(1300, 860)
   await page.waitForTimeout(800)
   fs.mkdirSync(SHOT_DIR, { recursive: true })
-  await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`) })
+  await capture(page, { path: path.join(SHOT_DIR, `passero-${name}.png`), mask })
 }
 
 // Shoots while the refusal's toast is up (toasts leave after a few seconds).
