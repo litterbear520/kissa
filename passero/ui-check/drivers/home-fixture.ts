@@ -144,7 +144,11 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
       terminalLineHeight: 1.45,
       terminalFontWeight: 400,
       terminalPaddingX: 18,
-      terminalPaddingY: 14
+      terminalPaddingY: 14,
+      // Answered already, as a user who said no to the offer; its toast would cover the panel.
+      claudeCodeThemeSyncOffer: 'settled',
+      // The floating workspace's trigger sits in the status bar instead of over the right panel.
+      floatingTerminalTriggerLocation: 'status-bar'
     })
     window.__store!.getState().setRightSidebarWidth(330)
   })
@@ -165,7 +169,9 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
   await page.evaluate(
     (ids) => {
       const s = window.__store!.getState()
-      s.setCollapsedGroups(new Set([...s.collapsedGroups, ...ids.map((id) => `repo:${id}`)]))
+      s.setCollapsedGroups(
+        new Set([...s.collapsedGroups, ...ids.map((id) => `project:repo:${id}`)])
+      )
     },
     ['super-agent', 'passero', 'cst-ros'].map((n) => seeded.repoIdByName[n]!)
   )

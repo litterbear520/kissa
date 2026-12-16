@@ -45,10 +45,10 @@ done
 
 const cells = (t: string) => [...t].reduce((n, c) => n + (c.codePointAt(0)! >= 0x2e80 ? 2 : 1), 0)
 const banner = (glyph: string, name: string, rest: string, color: string): string[] => {
-  const line = '─'.repeat(cells(`${glyph} ${name}  ${rest}`) + 2)
+  const line = '─'.repeat(cells(`${glyph} ${name}  ${rest}`) + 3)
   return [
     `${color}╭${line}╮${R}`,
-    `${color}│ ${glyph}${R} ${E}1m${rgb('#e6e6e6')}${name}${R}  ${color}${rest} │${R}`,
+    `${color}│ ${glyph}${R} ${E}1m${rgb('#e6e6e6')}${name}${R}  ${color}${rest}  │${R}`,
     `${color}╰${line}╯${R}`
   ]
 }
