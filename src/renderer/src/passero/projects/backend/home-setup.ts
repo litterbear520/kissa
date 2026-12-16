@@ -99,7 +99,7 @@ async function createHomeSkeleton(home: string, worker: LaunchConfig, repos: Rep
     toast.warning(
       translate(
         'passero.homeBackend.skillsNotLinked',
-        '.claude/skills → .agents/skills: {{reason}}',
+        '.claude/skills could not link to .agents/skills: {{reason}}',
         {
           reason: skills.reason
         }

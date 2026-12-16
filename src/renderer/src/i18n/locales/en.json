@@ -35819,10 +35819,10 @@
     "homeBackend": {
       "badName": "“{{name}}” cannot be a folder name",
       "claudeFile": "CLAUDE.md: {{path}}",
-      "claudeOld": "Claude Code {{version}}: upgrade to {{min}}",
+      "claudeOld": "Claude Code {{version}} is older than {{min}}; please upgrade",
       "createFailedWith": "Could not create this Project: {{message}}",
       "deleteFailed": "Could not delete {{name}}",
-      "leadFailed": "The Lead of {{name}} did not start",
+      "leadFailed": "The Lead of {{name}} failed to start",
       "nameTaken": "A Project named “{{name}}” already exists",
       "noHome": "Set up the Router first",
       "noQuestion": "This question is no longer open",
@@ -35833,11 +35833,11 @@
         "unverifiable": "Cannot tell whether it still runs"
       },
       "retry": "Retry",
-      "routerFailed": "The Router did not start",
+      "routerFailed": "The Router failed to start",
       "saveFailed": "Could not save {{name}}",
       "setUpRouter": "Set up the Router",
-      "skillsNotLinked": ".claude/skills → .agents/skills: {{reason}}",
-      "workspaceKept": "{{name}} was moved to .passero/deleted; its workspace is still in the sidebar"
+      "skillsNotLinked": ".claude/skills could not link to .agents/skills: {{reason}}",
+      "workspaceKept": "{{name}} was moved to .passero/deleted, but its sidebar workspace could not be deleted"
     }
   }
 }

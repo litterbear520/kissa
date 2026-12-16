@@ -130,10 +130,14 @@ function checkClaudeVersion(): void {
     const version = await window.api.passeroHome?.agentVersion('claude').catch(() => null)
     if (version && olderThan(version, CLAUDE_READS_AGENTS_MD)) {
       toast.warning(
-        translate('passero.homeBackend.claudeOld', 'Claude Code {{version}}: upgrade to {{min}}', {
-          version,
-          min: CLAUDE_READS_AGENTS_MD
-        }),
+        translate(
+          'passero.homeBackend.claudeOld',
+          'Claude Code {{version}} is older than {{min}}; please upgrade',
+          {
+            version,
+            min: CLAUDE_READS_AGENTS_MD
+          }
+        ),
         { id: 'passero-claude-old', duration: Number.POSITIVE_INFINITY, closeButton: true }
       )
     }

@@ -122,8 +122,8 @@ async function runningLead(lead: LeadRecord): Promise<LeadStart | null> {
 function leadDidNotStart(name: LeadName, error: unknown, retry: () => void): void {
   toast.error(
     name === null
-      ? translate('passero.homeBackend.routerFailed', 'The Router did not start')
-      : translate('passero.homeBackend.leadFailed', 'The Lead of {{name}} did not start', {
+      ? translate('passero.homeBackend.routerFailed', 'The Router failed to start')
+      : translate('passero.homeBackend.leadFailed', 'The Lead of {{name}} failed to start', {
           name: displayName(name)
         }),
     {
@@ -323,7 +323,7 @@ export async function deleteProject(project: Project): Promise<boolean> {
     toast.error(
       translate(
         'passero.homeBackend.workspaceKept',
-        '{{name}} was moved to .passero/deleted; its workspace is still in the sidebar',
+        '{{name}} was moved to .passero/deleted, but its sidebar workspace could not be deleted',
         { name: project.name }
       )
     )

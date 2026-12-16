@@ -35808,10 +35808,10 @@
     "homeBackend": {
       "badName": "“{{name}}”不能当文件夹名",
       "claudeFile": "CLAUDE.md：{{path}}",
-      "claudeOld": "Claude Code {{version}}：请升级到 {{min}}",
+      "claudeOld": "Claude Code 版本 {{version}} 低于 {{min}}，请升级",
       "createFailedWith": "没能新建这个 Project：{{message}}",
       "deleteFailed": "没能删除 {{name}}",
-      "leadFailed": "{{name}} 的 Lead 没有启动",
+      "leadFailed": "{{name}} 的 Lead 启动失败",
       "nameTaken": "已经有叫“{{name}}”的 Project 了",
       "noHome": "先设置 Router",
       "noQuestion": "这个问题已经不在等回答了",
@@ -35822,11 +35822,11 @@
         "unverifiable": "看不出它还在不在运行"
       },
       "retry": "重试",
-      "routerFailed": "Router 没有启动",
+      "routerFailed": "Router 启动失败",
       "saveFailed": "没能保存 {{name}}",
       "setUpRouter": "设置 Router",
-      "skillsNotLinked": ".claude/skills 没有链到 .agents/skills：{{reason}}",
-      "workspaceKept": "{{name}} 已移到 .passero/deleted，它的工作区还在侧栏里"
+      "skillsNotLinked": ".claude/skills 无法链接到 .agents/skills：{{reason}}",
+      "workspaceKept": "{{name}} 已移到 .passero/deleted，但侧栏里的工作区未能删除"
     }
   }
 }
