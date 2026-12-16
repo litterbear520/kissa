@@ -26,6 +26,11 @@
   position: relative;
 }
 
+[data-hp~='root'][data-hp-part='header'] {
+  height: auto;
+  flex: none;
+}
+
 [data-hp~='ibtn'] {
   width: 24px;
   height: 24px;

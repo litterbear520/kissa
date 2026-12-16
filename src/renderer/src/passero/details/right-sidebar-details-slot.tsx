@@ -7,7 +7,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { DetailsButton } from './DetailsButton'
 import { BottomPanelButton } from '../bottom-panel/BottomPanelButton'
-import { useDetailsWorkspaceShown } from './details-state'
+import { useDetailsPanelOpen, useDetailsWorkspaceShown } from './details-state'
+import { HomePanelBody, HomePanelHeader } from '../projects/panel/HomePanel'
 import { useRightSidebarHasTabs } from '../bot-page/right-sidebar-on-bot-page'
 
 const DetailsPanel = lazy(() =>
@@ -84,6 +85,10 @@ export function DetailsSlot({
   shown: boolean
   children: React.ReactNode
 }): React.JSX.Element {
+  const details = useDetailsPanelOpen()
+  if (shown && !details) {
+    return <HomePanelBody />
+  }
   return shown ? (
     <Suspense fallback={null}>
       <DetailsPanel />
@@ -101,6 +106,10 @@ export function DetailsSlotHeader({
   buttons: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const details = useDetailsPanelOpen()
+  if (!details) {
+    return <HomePanelHeader trailing={buttons} />
+  }
   return (
     <div
       className={cn(

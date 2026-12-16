@@ -27,13 +27,7 @@ export function HomePanel({ trailing }: { trailing?: React.ReactNode }): React.J
   return <PagePanel owner={owner} trailing={trailing} />
 }
 
-function PagePanel({
-  owner,
-  trailing
-}: {
-  owner: OwnerKey
-  trailing?: React.ReactNode
-}): React.JSX.Element {
+function usePanelTab(owner: OwnerKey): { shown: RightTab; view: string | null; views: string[] } {
   const tab = useHomeStore((s) => s.rightTab)
   const views = useHomeStore((s) => {
     const id = projectIdOf(owner)
@@ -43,22 +37,68 @@ function PagePanel({
   })
   const view = tab.startsWith('view:') && views.includes(tab.slice(5)) ? tab.slice(5) : null
   const shown: RightTab = tab.startsWith('view:') && !view ? 'items' : tab
+  return { shown, view, views }
+}
+
+function PanelBody({ owner }: { owner: OwnerKey }): React.JSX.Element {
+  const { shown, view } = usePanelTab(owner)
+  return shown === 'items' ? (
+    <ItemsTab owner={owner} />
+  ) : shown === 'chats' ? (
+    <ChatsTab owner={owner} />
+  ) : shown === 'connectors' ? (
+    <ConnectorsTab owner={owner} />
+  ) : shown === 'files' ? (
+    <FilesTab owner={owner} />
+  ) : (
+    <ReportView owner={owner} view={view ?? 'report'} />
+  )
+}
+
+function PanelTabs({
+  owner,
+  trailing
+}: {
+  owner: OwnerKey
+  trailing?: React.ReactNode
+}): React.JSX.Element {
+  const { shown, views } = usePanelTab(owner)
+  return <Tabs owner={owner} tab={shown} views={views} trailing={trailing} />
+}
+
+function PagePanel({
+  owner,
+  trailing
+}: {
+  owner: OwnerKey
+  trailing?: React.ReactNode
+}): React.JSX.Element {
   return (
     <div data-hp="root" data-passero-home-panel="">
-      <Tabs owner={owner} tab={shown} views={views} trailing={trailing} />
-      {shown === 'items' ? (
-        <ItemsTab owner={owner} />
-      ) : shown === 'chats' ? (
-        <ChatsTab owner={owner} />
-      ) : shown === 'connectors' ? (
-        <ConnectorsTab owner={owner} />
-      ) : shown === 'files' ? (
-        <FilesTab owner={owner} />
-      ) : (
-        <ReportView owner={owner} view={view ?? 'report'} />
-      )}
+      <PanelTabs owner={owner} trailing={trailing} />
+      <PanelBody owner={owner} />
     </div>
   )
+}
+
+/** The panel's tab row alone, for a host that draws the panel's header and body in separate slots. */
+export function HomePanelHeader({ trailing }: { trailing?: React.ReactNode }): React.JSX.Element | null {
+  const owner = useHomeStore((s) => ownerOfRoute(s.route))
+  return owner ? (
+    <div data-hp="root" data-hp-part="header">
+      <PanelTabs owner={owner} trailing={trailing} />
+    </div>
+  ) : null
+}
+
+/** The panel's body alone (the shown tab's content). */
+export function HomePanelBody(): React.JSX.Element | null {
+  const owner = useHomeStore((s) => ownerOfRoute(s.route))
+  return owner ? (
+    <div data-hp="root" data-passero-home-panel="">
+      <PanelBody owner={owner} />
+    </div>
+  ) : null
 }
 
 function Tabs({

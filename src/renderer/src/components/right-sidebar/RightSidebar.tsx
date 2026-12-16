@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- Why: Passero hooks (details slot, Router/Project panel) push upstream's already-full file past the cap; the panels themselves live in src/renderer/src/passero/. */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSharedBotPendingBot } from '@/lib/shared-bot-pending-open'
 import { RightSidebarPendingBotChats } from './RightSidebarPendingBotChats'
@@ -60,7 +59,6 @@ import { useRightSidebarPanelWidth } from './layout/use-right-sidebar-panel-widt
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { appStoreActions } from '@/store/actions'
 import { usePasseroRightSidebarItems } from '@/passero/right-sidebar/use-passero-right-sidebar-items'
-import { HomeRightSidebar } from '@/passero/projects/HomeRightSidebar'
 import {
   useDetailsShown,
   useRightSidebarToggleLeavingDetails
@@ -351,10 +349,9 @@ function RightSidebarInner(): React.JSX.Element {
       >
         <div
           data-right-sidebar-panel-column=""
-          className="relative flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden"
+          className="flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden"
           {...seamBand}
         >
-          {rightSidebarOpen ? <HomeRightSidebar trailing={closeButton} /> : null}
           {detailsShown ? (
             <DetailsSlotHeader side={activityBarPosition === 'side'} buttons={closeButton} />
           ) : activityBarPosition === 'top' ? (

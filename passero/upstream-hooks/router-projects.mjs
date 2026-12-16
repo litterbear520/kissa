@@ -40,17 +40,5 @@ export const HOOKS = [
     why: "On a Router or Project page an open Worker's bar (status, title, host, open externally) sits above its pane, and the questions waiting on the user sit under the conversation, the way the prototype docks them above the input. The pane's body shrinks between them, so no line of the terminal or chat is covered.",
     onConflict:
       "Keep upstream's version, then render the top one right after <BotPageTabs .../> (before TabGroupBodyDroppable) and the bottom one right after the group body's closing </div>, as the root's last child."
-  },
-  {
-    file: 'src/renderer/src/components/right-sidebar/RightSidebar.tsx',
-    contains: [
-      '/* eslint-disable max-lines -- Why: Passero hooks',
-      "import { HomeRightSidebar } from '@/passero/projects/HomeRightSidebar'",
-      'className="relative flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden"',
-      '{rightSidebarOpen ? <HomeRightSidebar trailing={closeButton} /> : null}'
-    ],
-    why: "On a Router or Project page the open right sidebar shows the page's own panel (事项, 聊天, 连接器, 文件) over the workspace's tabs, with the sidebar's own close and toggle buttons at the end of its tab row. The workspace's tabs come back as soon as the page is left.",
-    onConflict:
-      "Keep upstream's version, then make the panel column (data-right-sidebar-panel-column) relative and render {rightSidebarOpen ? <HomeRightSidebar trailing={closeButton} /> : null} as its first child. Keep the max-lines disable on line 1 while the file is over 400 counted lines."
   }
 ]

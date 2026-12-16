@@ -138,7 +138,7 @@ export function HomeTabStrip({
   worktreeId: string
   groupId: string
 }): React.JSX.Element | null {
-  const t = useTranslate()
+  const tr = useTranslate()
   const { owner, tabs } = usePageTabs()
   const firstGroup = useAppStoreKey(
     'groupsByWorktree',
@@ -216,7 +216,7 @@ export function HomeTabStrip({
             <button
               type="button"
               data-hp-page-tab-x=""
-              aria-label={t('passero.homePanel.closeTab', 'Close tab')}
+              aria-label={tr('passero.homePanel.closeTab', 'Close tab')}
               onClick={(e) => {
                 e.stopPropagation()
                 closePageTab(owner, t.id)
