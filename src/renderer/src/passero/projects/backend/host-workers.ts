@@ -138,9 +138,10 @@ export async function questionsOf(workers: readonly HostWorker[]): Promise<Map<s
         )
         for (const w of waiting) {
           const handles = new Set([`dispatch:${w.dispatchId}`, w.address])
-          const q = mail.findLast(
-            (m) => m.type === 'question' && handles.has(m.from_handle) && !replied.has(m.id)
-          )
+          const asked = mail.filter((m) => m.type === 'question' && handles.has(m.from_handle))
+          // The host says one is open; a coordinator's hold or Orca's "decide it yourself" note is threaded
+          // under it too, so when every question looks replied to, the newest one is the open one.
+          const q = asked.findLast((m) => !replied.has(m.id)) ?? asked.at(-1)
           if (q) {
             found.set(w.dispatchId, { id: q.id, body: q.body, payload: q.payload })
           }

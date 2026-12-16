@@ -179,6 +179,16 @@ const ASK_FORMAT = [
   '要用户在几个做法里选一个时，每个选项占一行，写成：名字 | 说明 | +好处 | -代价；推荐的那个在名字后加 (推荐)。'
 ].join('\n')
 
+/** The subject of the coordinator's mail that keeps a Worker's question open while the user decides; Orca
+ *  otherwise tells the Worker to decide alone once its coordinator stops without answering. */
+const ASKING_USER = 'Asking the user'
+
+const USER_DECIDES = [
+  '要用户拿主意的不答，先让 Worker 等着，再结束这一轮：',
+  `   orca orchestration send --to dispatch:<问题里的 dispatchId> --thread-id <消息 id> --subject "${ASKING_USER}" --body "<问了用户什么>"`,
+  '   Passero 把问题做成卡片给用户，答案直接回给 Worker，你这里会收到一行“用户替你回答了……”，知道就行，不用回。'
+].join('\n')
+
 const MEMORY_RULE =
   '用户定下的事、以后还用得上的事实，一条一行写进 memory/MEMORY.md；动手前先读它。'
 
@@ -194,8 +204,10 @@ export function routerRole(worker: LaunchConfig): string {
     '4. 不属于任何 Project、又要动手的活，开一个 Worker，仓库从 ../AGENTS.md 的“其他仓库”里挑：',
     `   orca orchestration worker-start --spec "<要做什么，做到什么样算完>" --task-title "<短标题>" ${launchFlags(worker)} --worktree new-top-level --repo path:<本地路径>`,
     '   --spec 的末尾原样附上下面“给 Worker 的话”。开完就结束这一轮，Worker 报告、提问或停下时 Orca 会叫醒你。',
-    '5. Worker 提问时，凭已有的决定就能答的，用 orca orchestration reply --id <消息 id> --body "<答案>" 答；要用户拿主意的就不答，结束这一轮。Passero 把问题做成卡片给用户，答案直接回给 Worker，你这里会收到一行“用户替你回答了……”，知道就行，不用回。',
-    '6. 同一类事反复出现时，问用户要不要开成一个 Project。',
+    `5. Worker 提问时，凭已有的决定就能答的，用 orca orchestration reply --id <消息 id> --body "<答案>" 答；${USER_DECIDES}`,
+    '6. 同一类事反复出现时，问用户要不要开成一个 Project。用户同意或要开一个时，写 ../projects/<名字>/AGENTS.md：',
+    `   第一行 # <名字>，再写“## ${GOAL.heading}”（要做成什么）和“## ${REPOS.heading}”（照 ../AGENTS.md“${OTHER_REPOS.heading}”的写法，一个仓库一行）两节。`,
+    '   Passero 一分钟内给它开好 Lead：隔几秒读一次 ../.passero/state.json，projects.<名字>.address 有值了，再照第 3 条把活交给它。',
     `7. ${ASK_FORMAT}`,
     '',
     '给 Worker 的话：',
@@ -213,7 +225,7 @@ export function leadRole(name: string, worker: LaunchConfig): string {
     `3. 要改代码或要跑一阵子的活交给 Worker，仓库从“${REPOS.heading}”一节里挑：`,
     `   orca orchestration worker-start --spec "<要做什么，做到什么样算完>" --task-title "<短标题>" ${launchFlags(worker)} --worktree new-top-level --repo path:<本地路径>`,
     '   --spec 的末尾原样附上下面“给 Worker 的话”。开完就结束这一轮，Worker 报告、提问或停下时 Orca 会叫醒你。',
-    '4. Worker 提问时，凭本文件和记忆就能答的，用 orca orchestration reply --id <消息 id> --body "<答案>" 答；要用户拿主意的就不答，结束这一轮。Passero 把问题做成卡片给用户，答案直接回给 Worker，你这里会收到一行“用户替你回答了……”，知道就行，不用回。',
+    `4. Worker 提问时，凭本文件和记忆就能答的，用 orca orchestration reply --id <消息 id> --body "<答案>" 答；${USER_DECIDES}`,
     '5. Worker 做完时，用两三句话告诉用户做了什么、结果在哪、等用户验收什么。',
     `6. ${ASK_FORMAT}`,
     '',

@@ -1,7 +1,7 @@
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import type { LaunchConfig, Project, ProjectGlyph } from '../model'
+import { projectKey, type LaunchConfig, type Project, type ProjectGlyph } from '../model'
 import { homeActions, useHomeStore } from '../store'
 import { joinPath, listDir, makeDir, readText, writeIfMissing, writeOrEdit } from './home-fs'
 import { DEFAULT_LAUNCH, type ProjectRecord } from './home-record'
@@ -17,8 +17,10 @@ import {
   projectAgentsFile,
   readField,
   readTitle,
+  editProjectAgents,
   firstSentence,
   repoNamesIn,
+  withTitle,
   type Field,
   type RepoPointer
 } from './home-texts'
@@ -197,4 +199,73 @@ export async function createProject(input: CreateProjectInput): Promise<string> 
   }
   void startLead(name, leadFirstPrompt(name)).catch(() => {})
   return name
+}
+
+/** AGENTS.md as the Router wrote it, with what Passero writes added: a title, the empty sections and
+ *  the Lead's role. The Router's own sections stay as written. */
+function completeAgents(text: string, name: string, worker: LaunchConfig): string {
+  const titled = readTitle(text) ? text : withTitle(text, name)
+  const sections = [
+    ['goal', GOAL],
+    ['instructions', INSTRUCTIONS],
+    ['repos', REPOS]
+  ] as const
+  const filled = sections.reduce(
+    (t, [field, f]) => (readField(t, f) === null ? editProjectAgents(t, { field, text: '' }) : t),
+    titled
+  )
+  return editProjectAgents(filled, { field: 'role', name: readTitle(titled) ?? name, worker })
+}
+
+/** Makes a folder the Router wrote into a Project, as the dialog would; false while it has no AGENTS.md. */
+async function adoptProject(home: string, name: string): Promise<boolean> {
+  const router = currentRecord().router
+  const folder = joinPath(home, 'projects', name)
+  const agentsPath = joinPath(folder, 'AGENTS.md')
+  if (!router || (await readText(agentsPath)) === null) {
+    return false
+  }
+  await makeDir(joinPath(folder, 'memory'))
+  await makeDir(joinPath(folder, 'files'))
+  const complete = (t: string) => completeAgents(t, name, router.worker)
+  await writeOrEdit(agentsPath, complete(''), complete)
+  await writeIfMissing(joinPath(folder, 'memory', 'MEMORY.md'), MEMORY_START)
+  const workspaceId = await folderWorkspace(await homeGroupId(home), folder, name)
+  const prior = currentRecord().projects[name]
+  const rec: ProjectRecord = {
+    ...blankProject(),
+    ...prior,
+    workspaceId,
+    launch: router.launch,
+    worker: router.worker,
+    createdAt: prior?.createdAt || Date.now()
+  }
+  await updateRecord((r) => ({ ...r, projects: { ...r.projects, [name]: rec } }))
+  const shown = await readProject(home, name, rec)
+  // Listed where the user is, unlike a Project made in the dialog, which opens it.
+  useHomeStore.setState((s) => ({
+    projects: [shown, ...s.projects.filter((p) => p.id !== name)],
+    workers: { [projectKey(name)]: [], ...s.workers }
+  }))
+  return true
+}
+
+/** Adopts every folder under projects/ that has no workspace yet; one already adopted, archived or being
+ *  created is left alone, so running it again changes nothing. */
+export async function adoptProjects(home: string): Promise<void> {
+  const folders = (await listDir(joinPath(home, 'projects'))).filter(
+    (e) => e.isDirectory && !e.name.startsWith('.')
+  )
+  for (const { name } of folders) {
+    const rec = currentRecord().projects[name]
+    const key = name.toLocaleLowerCase()
+    if (rec?.workspaceId || rec?.archived || creating.has(key)) {
+      continue
+    }
+    creating.add(key)
+    const adopted = await adoptProject(home, name).finally(() => creating.delete(key))
+    if (adopted) {
+      void startLead(name, leadFirstPrompt(name)).catch(() => {})
+    }
+  }
 }
