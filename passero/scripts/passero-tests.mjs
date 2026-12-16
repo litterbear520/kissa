@@ -24,16 +24,22 @@ export function planTests(changedFiles, isUnitFile) {
   return plan
 }
 
-const UPSTREAM_MERGE = /^Merge upstream Orca v\S+ \([0-9a-f]+\)/
+const UPSTREAM_MERGE = /^Merge upstream Orca v\S+ \(([0-9a-f]+)\)/
 
 // A merge by hand comes before the sync records its merge point in passero/upstream.json.
 function newestMergedUpstream(root) {
   const { mergePoint } = JSON.parse(readFileSync(join(root, 'passero', 'upstream.json'), 'utf8'))
   const args = ['log', '--first-parent', '--merges', '--format=%P%x09%s', `${mergePoint}..HEAD`]
   for (const line of execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\n')) {
-    const [parents, subject = ''] = line.split('\t')
-    if (UPSTREAM_MERGE.test(subject)) {
-      return parents.split(' ')[1]
+    const [parents = '', subject = ''] = line.split('\t')
+    const merged = parents.split(' ')[1] ?? ''
+    const short = UPSTREAM_MERGE.exec(subject)?.[1]
+    if (short && merged.startsWith(short)) {
+      // A branch older than the recorded merge point reaches an earlier upstream merge first.
+      const newer =
+        spawnSync('git', ['merge-base', '--is-ancestor', mergePoint, merged], { cwd: root })
+          .status === 0
+      return newer ? merged : mergePoint
     }
   }
   return mergePoint

@@ -27,7 +27,7 @@ test('every changed test file is either run or reported, so a release never skip
   })
 })
 
-test('after a merge of upstream by hand, before the sync records it, only Passero\'s own changes are tested', (t) => {
+test("only Passero's own tests run after upstream is merged by hand, and after an older branch merges the recorded main", (t) => {
   const repo = mkdtempSync(join(tmpdir(), 'passero-tests-'))
   t.after(() => rmSync(repo, { recursive: true, force: true }))
   const env = {
@@ -39,20 +39,51 @@ test('after a merge of upstream by hand, before the sync records it, only Passer
     GIT_CONFIG_NOSYSTEM: '1'
   }
   const git = (...args) => execFileSync('git', args, { cwd: repo, env, encoding: 'utf8' }).trim()
-  const commit = (file, message) => {
+  const commit = (file, text, message = text) => {
     mkdirSync(dirname(join(repo, file)), { recursive: true })
-    writeFileSync(join(repo, file), `${message}\n`)
+    writeFileSync(join(repo, file), `${text}\n`)
     git('add', file)
     git('commit', '-q', '-m', message)
     return git('rev-parse', 'HEAD')
   }
-  git('init', '-q', '-b', 'upstream')
-  const recorded = commit('src/old.test.ts', 'upstream v1')
-  const newer = commit('src/upstream-only.test.ts', 'upstream v2')
-  git('checkout', '-q', '-b', 'main', recorded)
-  commit('passero/upstream.json', `{"version":"1","mergePoint":"${recorded}"}`)
-  commit('src/passero.test.ts', 'Passero')
-  git('merge', '-q', '--no-ff', '-m', `Merge upstream Orca v2 (${newer.slice(0, 10)}) [skip ci]`, newer)
+  const record = (mergePoint) =>
+    commit(
+      'passero/upstream.json',
+      JSON.stringify({ version: '0', mergePoint }),
+      'Record upstream Orca'
+    )
+  const mergeUpstream = (sha) =>
+    git(
+      'merge',
+      '-q',
+      '--no-ff',
+      '-m',
+      `Merge upstream Orca v0 (${sha.slice(0, 10)}) [skip ci]`,
+      sha
+    )
+  const tests = () =>
+    filesChangedSinceMergePoint(repo)
+      .filter((file) => file.endsWith('.test.ts'))
+      .sort()
 
-  assert.deepEqual(filesChangedSinceMergePoint(repo).sort(), ['passero/upstream.json', 'src/passero.test.ts'])
+  git('init', '-q', '-b', 'upstream')
+  const u1 = commit('src/u1.test.ts', 'upstream 1')
+  const u2 = commit('src/u2.test.ts', 'upstream 2')
+  const u3 = commit('src/u3.test.ts', 'upstream 3')
+  git('checkout', '-q', '-b', 'main', u1)
+  record(u1)
+  commit('src/passero.test.ts', 'Passero')
+  mergeUpstream(u2)
+  record(u2)
+  git('checkout', '-q', '-b', 'feature')
+  commit('src/feature.test.ts', 'feature')
+  git('checkout', '-q', 'main')
+
+  mergeUpstream(u3)
+  assert.deepEqual(tests(), ['src/passero.test.ts'])
+
+  record(u3)
+  git('checkout', '-q', 'feature')
+  git('merge', '-q', '--no-ff', '-m', "Merge branch 'main' into feature", 'main')
+  assert.deepEqual(tests(), ['src/feature.test.ts', 'src/passero.test.ts'])
 })
