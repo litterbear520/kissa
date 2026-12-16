@@ -30,6 +30,16 @@ async function setupHome(args: SetupHomeArgs): Promise<void> {
   await (await load()).setupHome(args)
 }
 
+// null when the Router is set up, else the reason it is not.
+async function setupError(args: SetupHomeArgs): Promise<string | null> {
+  try {
+    await setupHome(args)
+    return null
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err)
+  }
+}
+
 type RepoPick = { kind: 'existing'; repoId: string } | { kind: 'new' } | null
 
 /** The Router page before a Router exists: pick the Home repo, the Router's agent and surface, then start. */
@@ -59,13 +69,8 @@ export function RouterEmptyState({
     }
     setBusy(true)
     setError(null)
-    try {
-      await setupHome({ repo: choice, agent, surface })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusy(false)
-    }
+    setError(await setupError({ repo: choice, agent, surface }))
+    setBusy(false)
   }
 
   return (
