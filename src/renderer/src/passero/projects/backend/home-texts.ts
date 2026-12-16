@@ -135,18 +135,87 @@ export function routerAgentsFile(worker: LaunchConfig): string {
 export type ProjectText = { name: string; goal: string; instructions: string; repos: RepoPointer[] }
 
 export function projectAgentsFile(p: ProjectText, worker: LaunchConfig): string {
-  let text = `# ${p.name}\n`
-  text = upsertSection(text, GOAL, p.goal || '（待定）')
-  text = upsertSection(text, INSTRUCTIONS, p.instructions || '（暂无）')
-  text = upsertSection(text, REPOS, repoPointerLines(p.repos) || '（暂无）')
-  return upsertSection(text, LEAD_ROLE, leadRole(p.name, worker))
+  return editProjectAgents(`# ${p.name}\n`, { ...p, repos: repoPointerLines(p.repos) }, worker)
 }
+
+export type ProjectSections = { name: string; goal: string; instructions: string; repos: string }
+
+/** Rewrites the name and the sections Passero owns; the user's other text stays. */
+export function editProjectAgents(text: string, p: ProjectSections, worker: LaunchConfig): string {
+  let next = withTitle(text, p.name)
+  next = upsertSection(next, GOAL, p.goal.trim() || '（待定）')
+  next = upsertSection(next, INSTRUCTIONS, p.instructions.trim() || '（暂无）')
+  next = upsertSection(next, REPOS, p.repos || '（暂无）')
+  return upsertSection(next, LEAD_ROLE, leadRole(p.name, worker))
+}
+
+const repoNameOf = (line: string): string | null =>
+  /^\s*-\s*([^：:]+)[：:]/.exec(line)?.[1]?.trim() || null
 
 export function repoNamesIn(section: string | null): string[] {
   return (section ?? '')
     .split('\n')
-    .map((l) => /^\s*-\s*([^：:]+)[：:]/.exec(l)?.[1]?.trim())
+    .map(repoNameOf)
     .filter((n): n is string => Boolean(n))
+}
+
+/** The 仓库 section for `names`: a known repo's current path, else the line it already had. */
+export function repoSection(names: string[], current: string | null, known: RepoPointer[]): string {
+  const lines = (current ?? '').split('\n')
+  const body = names
+    .map((name) => {
+      const pointer = known.find((r) => r.name === name)
+      return pointer
+        ? repoPointerLines([pointer])
+        : (lines.find((l) => repoNameOf(l) === name) ?? `- ${name}：（这台机器上没找到）`)
+    })
+    .join('\n')
+  return body || '（暂无）'
+}
+
+export const PLACEHOLDERS = new Set(['（待定）', '（暂无）', '（还没有）'])
+
+/** The file's first `# ` heading: a Project's name, which can differ from its folder. */
+export function readTitle(text: string): string | null {
+  return /^# (.+)$/m.exec(text)?.[1]?.trim() || null
+}
+
+export function withTitle(text: string, title: string): string {
+  const line = `# ${title.replace(/\s+/g, ' ').trim()}`
+  const lines = text.split('\n')
+  const at = lines.findIndex((l) => l.startsWith('# '))
+  if (at === -1) {
+    return `${line}\n\n${text}`
+  }
+  lines[at] = line
+  return lines.join('\n')
+}
+
+const MEMORY_LINE = /^\s*[-*]\s+(.+)$/
+
+export function memoryItems(text: string): string[] {
+  return text
+    .split('\n')
+    .map((l) => MEMORY_LINE.exec(l)?.[1]?.trim())
+    .filter((l): l is string => Boolean(l))
+}
+
+/** Takes out the lines of `removed` and adds `added` at the end; everything else in the file stays as written. */
+export function editMemory(text: string, removed: string[], added: string[]): string {
+  const lines = text.split('\n')
+  for (const item of removed) {
+    const at = lines.findIndex((l) => MEMORY_LINE.exec(l)?.[1]?.trim() === item)
+    if (at !== -1) {
+      lines.splice(at, 1)
+    }
+  }
+  const body = lines.join('\n').trimEnd()
+  if (added.length === 0) {
+    return removed.length === 0 ? text : `${body}\n`
+  }
+  const gap = MEMORY_LINE.test(body.split('\n').at(-1) ?? '') ? '\n' : '\n\n'
+  const more = added.map((a) => `- ${a.replace(/\s+/g, ' ').trim()}`).join('\n')
+  return `${body ? `${body}${gap}` : ''}${more}\n`
 }
 
 export function routerFirstPrompt(): string {

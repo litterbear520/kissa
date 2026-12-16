@@ -2,13 +2,14 @@ import { useAppStore } from '@/store'
 import type { LaunchConfig, RouterConfig, Surface } from '../model'
 import { useHomeStore } from '../store'
 import { joinPath, listDir, makeDir, readText, writeIfMissing, writeOrEdit } from './home-fs'
-import { parseHomeRecord, type LeadRecord, type ProjectRecord } from './home-record'
+import { parseHomeRecord, withLeadAt, type LeadRecord, type ProjectRecord } from './home-record'
 import {
   currentRecord,
   rememberHomePath,
   savedHomePath,
   sessionOf,
   statePath,
+  trackHomeLoad,
   updateRecord,
   openHomeRecord
 } from './home-state'
@@ -18,6 +19,7 @@ import {
   OTHER_REPOS,
   ROUTER_ROLE,
   addSectionIfAbsent,
+  upsertSection,
   homeAgentsFile,
   readSection,
   repoPointerLines,
@@ -27,13 +29,7 @@ import {
   type RepoPointer
 } from './home-texts'
 import { blankProject, readProject } from './home-projects'
-import {
-  folderWorkspace,
-  hasAgentTab,
-  homeGroupId,
-  launchLead,
-  refreshAddress
-} from './lead-launch'
+import { folderWorkspace, homeGroupId, launchLead, refreshAddress } from './lead-launch'
 
 function localRepos(home: string): RepoPointer[] {
   return useAppStore
@@ -82,7 +78,7 @@ async function writeHomeFiles(home: string, worker: LaunchConfig, repos: RepoPoi
   const router = joinPath(home, 'router')
   await makeDir(joinPath(router, 'memory'))
   await writeOrEdit(joinPath(router, 'AGENTS.md'), routerAgentsFile(worker), (t) =>
-    addSectionIfAbsent(t, ROUTER_ROLE, routerRole(worker))
+    upsertSection(t, ROUTER_ROLE, routerRole(worker))
   )
   await writeIfMissing(joinPath(router, 'CLAUDE.md'), CLAUDE_POINTER)
   await writeIfMissing(joinPath(router, 'memory', 'MEMORY.md'), MEMORY_START)
@@ -99,7 +95,8 @@ async function showRouter(
   const prior = useHomeStore.getState().router
   const router: RouterConfig = {
     lead: lead.launch,
-    session: sessionOf(lead),
+    // Without a running Router the setup page shows again, which starts it anew.
+    session: lead.tabId ? sessionOf(lead) : null,
     channels: prior?.channels ?? [],
     automations: prior?.automations ?? [],
     views: prior?.views ?? ['report'],
@@ -142,18 +139,28 @@ export async function setupHome(input: SetupHomeInput): Promise<void> {
   const groupId = await homeGroupId(home)
   const workspaceId = await folderWorkspace(groupId, joinPath(home, 'router'), 'Router')
   const prior = currentRecord().router
-  const known = prior?.workspaceId === workspaceId ? prior : null
-  const running = known && hasAgentTab(workspaceId) ? await refreshAddress(known) : null
-  const base = { workspaceId, launch, worker }
-  await showRouter(home, { ...base, address: null, terminal: null, tabId: null })
-  const lead = running
-    ? { ...running, ...base }
-    : { ...base, ...(await launchLead(workspaceId, launch, routerFirstPrompt())) }
+  const known = prior?.workspaceId === workspaceId ? await refreshAddress(prior) : null
+  // The Router page shows only once its agent runs; a failed start leaves the setup page and its error.
+  const lead = known?.tabId
+    ? { ...known, launch, worker }
+    : withLeadAt(
+        {
+          ...(known ?? { address: null, terminal: null, tabId: null, former: [], runs: [] }),
+          workspaceId,
+          launch,
+          worker
+        },
+        await launchLead(workspaceId, launch, routerFirstPrompt())
+      )
   await updateRecord((r) => ({ ...r, router: lead }))
   await showRouter(home, lead)
 }
 
-export async function loadHome(): Promise<boolean> {
+export function loadHome(): Promise<boolean> {
+  return trackHomeLoad(readHome())
+}
+
+async function readHome(): Promise<boolean> {
   const home = savedHomePath()
   if (!home || (await readText(joinPath(home, 'AGENTS.md'))) === null) {
     return false

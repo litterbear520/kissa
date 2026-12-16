@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store'
+import { waitForWorkspaceSessionReady } from '@/lib/workspace/activation/worktree-agent-activation-gate'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { editAgentPickerDraft } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
@@ -10,9 +11,9 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
-import { launchInWorkspace, type AgentPick } from '../../home/new-chat-launch'
+import { startAgentTab, type AgentPick } from '../../home/new-chat-launch'
 import type { LaunchConfig } from '../model'
-import type { LeadRecord } from './home-record'
+import { withLeadAt, type LeadRecord } from './home-record'
 
 const LOCAL = { kind: 'local' } as const
 const HOST: ExecutionHostId = LOCAL_EXECUTION_HOST_ID
@@ -64,10 +65,16 @@ function pickOf(agent: TuiAgent, launch: LaunchConfig): AgentPick {
   return { agent, draft }
 }
 
-const agentTabs = (worktreeId: string): Tab[] =>
-  (useAppStore.getState().unifiedTabsByWorktree[worktreeId] ?? []).filter(
-    (t) => t.contentType === 'terminal' || t.contentType === 'agent-session'
-  )
+const tabOf = (worktreeId: string, tabId: string | null): Tab | null =>
+  (tabId &&
+    useAppStore
+      .getState()
+      .unifiedTabsByWorktree[worktreeId]?.find(
+        (t) =>
+          (t.id === tabId || t.entityId === tabId) &&
+          (t.contentType === 'terminal' || t.contentType === 'agent-session')
+      )) ||
+  null
 
 async function until<T>(read: () => Promise<T | null> | T | null, ms = 20_000): Promise<T | null> {
   const end = Date.now() + ms
@@ -79,8 +86,6 @@ async function until<T>(read: () => Promise<T | null> | T | null, ms = 20_000): 
     await new Promise((r) => setTimeout(r, 300))
   }
 }
-
-export const hasAgentTab = (worktreeId: string): boolean => agentTabs(worktreeId).length > 0
 
 type TerminalRow = { handle: string; worktreeId: string; tabId: string; leafId: string }
 
@@ -116,47 +121,56 @@ export async function addressOf(
   return { address: agentId?.orcaSessionId ?? row.handle, terminal: row.handle }
 }
 
+/** Starts the Lead and returns the tab that launch opened: the Lead is that tab, never one the user opens beside it. */
 export async function launchLead(
   worktreeId: string,
   launch: LaunchConfig,
   prompt: string
-): Promise<Omit<LeadRecord, 'workspaceId' | 'launch'>> {
+): Promise<Pick<LeadRecord, 'address' | 'terminal' | 'tabId'>> {
   const agent = launch.agent
   if (!isTuiAgent(agent)) {
     throw new Error(`${agent} is not an agent Orca can start`)
   }
-  const before = new Set(agentTabs(worktreeId).map((t) => t.id))
-  const launched = await launchInWorkspace({ worktreeId, hostId: HOST }, '', {
-    kind: 'agent',
-    agent,
-    surface: launch.surface,
-    prompt,
-    executionHostId: undefined,
-    pick: pickOf(agent, launch)
-  })
-  if (!launched) {
+  const started = await startAgentTab(
+    { worktreeId, hostId: HOST },
+    {
+      kind: 'agent',
+      agent,
+      surface: launch.surface,
+      prompt,
+      executionHostId: undefined,
+      pick: pickOf(agent, launch)
+    }
+  )
+  const tab = started.tabId ? await until(() => tabOf(worktreeId, started.tabId ?? null)) : null
+  if (!started.launched || !tab) {
     throw new Error(`${launch.agent} did not start`)
-  }
-  const tab = await until(() => agentTabs(worktreeId).find((t) => !before.has(t.id)) ?? null)
-  if (!tab) {
-    return { tabId: null, address: null, terminal: null }
   }
   return { tabId: tab.id, ...(await addressOf(worktreeId, tab)) }
 }
 
+/** Re-reads the address of the Lead's own tab; with that tab gone the Lead is not running. */
 export async function refreshAddress<T extends LeadRecord>(record: T): Promise<T> {
-  const tabs = agentTabs(record.workspaceId)
-  const tab = tabs.find((t) => t.id === record.tabId) ?? tabs.at(-1)
-  if (!tab) {
+  // Before the saved tabs are restored, a missing tab says nothing.
+  if (!(await waitForWorkspaceSessionReady())) {
     return record
   }
+  const tab = tabOf(record.workspaceId, record.tabId)
+  if (!tab) {
+    return record.tabId || record.address || record.terminal
+      ? withLeadAt(record, { address: null, terminal: null, tabId: null })
+      : record
+  }
   const found = await addressOf(record.workspaceId, tab)
-  return found.address ? { ...record, tabId: tab.id, ...found } : record
+  return found.address ? withLeadAt(record, { tabId: tab.id, ...found }) : record
 }
 
+export const leadRunning = (record: LeadRecord): boolean =>
+  tabOf(record.workspaceId, record.tabId) !== null
+
 export function stopLead(record: LeadRecord): void {
-  const store = useAppStore.getState()
-  for (const tab of agentTabs(record.workspaceId)) {
-    store.closeUnifiedTab(tab.id, { preserveWorktreeSelection: true })
+  const tab = tabOf(record.workspaceId, record.tabId)
+  if (tab) {
+    useAppStore.getState().closeUnifiedTab(tab.id, { preserveWorktreeSelection: true })
   }
 }

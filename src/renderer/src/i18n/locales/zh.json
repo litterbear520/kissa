@@ -35804,7 +35804,24 @@
       "sessionGone": "{{name}} 现在没有打开。"
     },
     "homeBackend": {
-      "createFailed": "没能打开这个 Project"
+      "badName": "“{{name}}”不能当文件夹名",
+      "createFailedWith": "没能新建这个 Project：{{message}}",
+      "deleteFailed": "没能删除 {{name}}",
+      "leadFailed": "{{name}} 的 Lead 没有启动",
+      "nameTaken": "已经有叫“{{name}}”的 Project 了",
+      "noHome": "先设置 Router",
+      "noQuestion": "这个问题已经不在等回答了",
+      "reason": {
+        "approval": "等你批准",
+        "guidance": "等你指点",
+        "input": "问了你一个问题",
+        "interruption": "被打断了",
+        "unverifiable": "看不出它还在不在运行",
+        "withDetail": "{{reason}}：{{detail}}"
+      },
+      "retry": "重试",
+      "saveFailed": "没能保存 {{name}}",
+      "setUpRouter": "设置 Router"
     }
   }
 }

@@ -1,205 +1,129 @@
+import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { projectKey, type ItemStatus, type OwnerKey, type WorkItem } from '../model'
+import { parseOrcaSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address'
+import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
+import type { Ask, WorkItem } from '../model'
 import { useHomeStore } from '../store'
-import { answerText, parseAsk } from './ask-format'
-import { isRecord, withResolved, type LeadRecord } from './home-record'
+import { feedbackActions } from '../home-feedback'
+import { answerText } from './ask-format'
+import { withResolved, withRuns } from './home-record'
 import { currentHomePath, currentRecord, updateRecord } from './home-state'
 import { rpc } from './lead-launch'
+import {
+  buildItems,
+  coordinators,
+  identities,
+  ownerOfRun,
+  type Coordinator,
+  type FeedRead,
+  type Link,
+  type Message,
+  type Run,
+  type Task,
+  type WorkerRow
+} from './items-build'
 
-type Run = {
-  id: string
-  coordinator_handle: string | null
-  coordinator_orca_session_id?: string | null
-}
-type WorkerRow = {
+type SessionWorker = {
   dispatchId: string
-  taskId: string
   runId: string
-  workerState: string
-  agentTerminalHandle: string | null
-  resource?: { worktreeId?: string | null } | null
-  projection?: {
-    provider: { id: string; model: string | null } | null
-    host: { kind: string; id: string }
-    outcome: string
-    stage: { activity: string; detail: string | null }
-    attention: { categories: string[] }
-  }
+  worktreeId: string | null
+  paneKey: string | null
+  chatSessionId: string | null
 }
-type Task = {
-  id: string
-  task_title: string | null
-  spec: string
-  status: string
-  result: string | null
-  created_at: string
-  completed_at: string | null
-}
-type Message = {
-  id: string
-  from_handle: string
-  type: string
-  subject: string
-  body: string
-  payload: string | null
-  created_at: string
-}
-type Terminal = { handle: string; tabId: string }
-
-type Coordinator = { owner: OwnerKey; lead: LeadRecord }
-
-type Link = { coordinator: string; party: string | null; question: string | null }
+type Terminal = { handle: string; tabId: string; leafId: string }
 
 const LIVE_MS = 3000
 const IDLE_MS = 30_000
 
-const links = new Map<string, Link>()
+let links = new Map<string, Link>()
 const answered = new Set<string>()
-const isResolved = (id: string): boolean => currentRecord().resolved.includes(id)
 let applying = false
+let generation = 0
 
-// Orca writes both SQLite ("2026-12-16 12:09:49", UTC) and ISO times.
-function time(at: string | null): number {
-  const parsed = at ? Date.parse(at.includes('T') ? at : `${at.replace(' ', 'T')}Z`) : 0
-  return Number.isNaN(parsed) ? 0 : parsed
-}
-
-function coordinators(): Coordinator[] {
-  const record = currentRecord()
-  const list: Coordinator[] = record.router ? [{ owner: 'router', lead: record.router }] : []
-  for (const [name, rec] of Object.entries(record.projects)) {
-    if (rec.workspaceId) {
-      list.push({ owner: projectKey(name), lead: rec })
-    }
-  }
-  return list
-}
-
-function ownerOfRun(run: Run, list: Coordinator[]): Coordinator | null {
-  const session = run.coordinator_orca_session_id
-    ? `orca_session_id:${run.coordinator_orca_session_id}`
-    : null
-  return (
-    list.find(
-      (c) =>
-        (run.coordinator_handle && c.lead.terminal === run.coordinator_handle) ||
-        (session && c.lead.address === session)
-    ) ?? null
-  )
-}
-
-function statusOf(w: WorkerRow, asking: boolean): ItemStatus {
-  const outcome = w.projection?.outcome ?? w.workerState
-  if (asking || /fail|stop|abandon|unexpected/.test(outcome)) {
-    return isResolved(w.dispatchId) ? 'done' : 'decide'
-  }
-  if (/succeed|complete/.test(outcome) || w.workerState === 'completed') {
-    return isResolved(w.dispatchId) ? 'done' : 'review'
-  }
-  return 'run'
-}
-
-function repoOf(worktreeId: string | null | undefined): string | null {
-  const repo = useAppStore.getState().repos.find((r) => worktreeId?.startsWith(`${r.id}::`))
-  return repo?.displayName ?? null
-}
-
-function optionsOf(payload: string | null): string[] {
-  try {
-    const parsed: unknown = payload ? JSON.parse(payload) : null
-    const options = isRecord(parsed) ? parsed.options : null
-    return Array.isArray(options) ? options.filter((o): o is string => typeof o === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-function itemOf(
-  c: Coordinator,
-  w: WorkerRow,
-  task: Task | undefined,
-  mail: Message[],
-  tabs: Map<string, string>,
-  prior: WorkItem | undefined
-): WorkItem {
-  const fromWorker = mail.filter(
-    (m) => m.from_handle === w.agentTerminalHandle || m.from_handle === `dispatch:${w.dispatchId}`
-  )
-  const latest = fromWorker.findLast((m) => m.type === 'question')
-  const waiting = w.projection?.attention.categories.includes('input') ?? false
-  const question = waiting && latest && !answered.has(latest.id) ? latest : undefined
-  const report = fromWorker.findLast((m) => m.type === 'worker_done')
-  const status = statusOf(w, Boolean(question))
-  // A resolved Worker that works again (the user sent it more) is open again.
-  if (w.workerState === 'working' && isResolved(w.dispatchId)) {
-    void confirm(w.dispatchId, false)
-  }
-  const ask = question ? parseAsk(question.body, optionsOf(question.payload)) : null
-  links.set(w.dispatchId, {
-    coordinator: c.lead.terminal ?? c.lead.address ?? '',
-    party: c.lead.address?.startsWith('orca_session_id:') ? c.lead.address : null,
-    question: question?.id ?? null
+async function sessionRunsOf(
+  list: Coordinator[]
+): Promise<Pick<FeedRead, 'sessionRuns' | 'places'>> {
+  const sessions = [...new Set(list.flatMap((c) => identities(c.lead)))].flatMap((address) => {
+    const session = parseOrcaSessionAddress(address)
+    return session ? [[address, session] as const] : []
   })
-  const handle = w.agentTerminalHandle
+  const read = await Promise.all(
+    sessions.map(async ([address, session]) => {
+      const result = await rpc<{ workers: SessionWorker[] }>('orchestration.sessionWorkers', {
+        session
+      }).catch(() => ({ workers: [] }))
+      return [address, result.workers] as const
+    })
+  )
   return {
-    id: w.dispatchId,
-    owner: c.owner,
-    kind: 'worker',
-    title: task?.task_title || task?.spec.split('\n')[0] || w.taskId,
-    summary: report?.body ?? task?.result ?? w.projection?.stage.detail ?? '',
-    origin: task?.spec ?? '',
-    status,
-    updatedAt: Math.max(time(task?.completed_at ?? null), time(task?.created_at ?? null)),
-    unread: prior ? prior.unread || (prior.status !== status && status !== 'run') : false,
-    repo: repoOf(w.resource?.worktreeId),
-    host: w.projection?.host.kind === 'remote' ? w.projection.host.id : '',
-    agent: w.projection?.provider?.id ?? c.lead.launch.agent,
-    model: w.projection?.provider?.model ?? null,
-    effort: null,
-    surface: handle?.startsWith('term_') ? 'terminal' : 'chat',
-    todo: [],
-    messages: [],
-    ask: ask ?? (prior?.ask?.picked != null ? prior.ask : null),
-    file: null,
-    session: w.resource?.worktreeId
-      ? {
-          worktreeId: w.resource.worktreeId,
-          tabId: (handle && tabs.get(handle)) ?? null,
-          hostId: null
-        }
-      : null
+    sessionRuns: new Map(
+      read.map(([address, rows]) => [address, new Set(rows.map((w) => w.runId))])
+    ),
+    places: new Map(read.flatMap(([, rows]) => rows.map((w) => [w.dispatchId, w] as const)))
   }
 }
 
+async function readFeed(list: Coordinator[]): Promise<FeedRead> {
+  const [runs, terminals, { sessionRuns, places }] = await Promise.all([
+    rpc<{ runs: Run[] }>('orchestration.runList', {}),
+    rpc<{ terminals: Terminal[] }>('terminal.list', { includePreview: false }),
+    sessionRunsOf(list)
+  ])
+  const mine = runs.runs.filter((run) => ownerOfRun(run, list, sessionRuns))
+  const perRun = new Map(
+    await Promise.all(
+      mine.map(async (run) => {
+        const [workers, tasks, inbox] = await Promise.all([
+          rpc<{ workers: WorkerRow[] }>('orchestration.workerList', { run: run.id }),
+          rpc<{ tasks: Task[] }>('orchestration.taskList', { run: run.id }),
+          rpc<{ messages: Message[] }>('orchestration.inbox', { run: run.id, limit: 200 })
+        ])
+        return [
+          run.id,
+          { workers: workers.workers, tasks: tasks.tasks, mail: inbox.messages }
+        ] as const
+      })
+    )
+  )
+  return {
+    coordinators: list,
+    runs: mine,
+    sessionRuns,
+    perRun,
+    places,
+    terminals: new Map(
+      terminals.terminals.map((t) => [
+        t.handle,
+        { tabId: t.tabId, paneKey: makePaneKey(t.tabId, t.leafId) }
+      ])
+    ),
+    repos: useAppStore.getState().repos
+  }
+}
+
+function confirm(id: string, at: number | null): Promise<void> {
+  return updateRecord((r) => withResolved(r, id, at))
+}
+
+/** Reads every Lead's Workers; only the newest of overlapping refreshes writes, and none after the feed stops. */
 export async function refreshItems(): Promise<void> {
-  const list = coordinators()
-  if (!currentHomePath() || list.length === 0) {
+  const mine = ++generation
+  const home = currentHomePath()
+  const list = coordinators(currentRecord())
+  if (!home || list.length === 0) {
     return
   }
-  const [runs, terminals] = await Promise.all([
-    rpc<{ runs: Run[] }>('orchestration.runList', {}),
-    rpc<{ terminals: Terminal[] }>('terminal.list', { includePreview: false })
-  ])
-  const tabs = new Map(terminals.terminals.map((t) => [t.handle, t.tabId]))
-  const prior = useHomeStore.getState().items
-  const items: WorkItem[] = []
-  for (const run of runs.runs) {
-    const c = ownerOfRun(run, list)
-    if (!c) {
-      continue
-    }
-    const [workers, tasks, inbox] = await Promise.all([
-      rpc<{ workers: WorkerRow[] }>('orchestration.workerList', { run: run.id }),
-      rpc<{ tasks: Task[] }>('orchestration.taskList', { run: run.id }),
-      rpc<{ messages: Message[] }>('orchestration.inbox', { run: run.id, limit: 200 })
-    ])
-    const byTask = new Map(tasks.tasks.map((t) => [t.id, t]))
-    const mail = inbox.messages.toSorted((a, b) => time(a.created_at) - time(b.created_at))
-    for (const w of workers.workers) {
-      items.push(itemOf(c, w, byTask.get(w.taskId), mail, tabs, prior[w.dispatchId]))
-    }
+  const read = await readFeed(list)
+  if (mine !== generation || home !== currentHomePath()) {
+    return
   }
+  const built = buildItems(read, {
+    prior: useHomeStore.getState().items,
+    resolved: currentRecord().resolved,
+    answered
+  })
   const owners = new Set(list.map((c) => c.owner))
+  links = built.links
   applying = true
   try {
     useHomeStore.setState((s) => {
@@ -210,7 +134,7 @@ export async function refreshItems(): Promise<void> {
       for (const owner of owners) {
         workers[owner] = []
       }
-      for (const item of items) {
+      for (const item of built.items) {
         next[item.id] = item
         workers[item.owner] = [...(workers[item.owner] ?? []), item.id]
       }
@@ -218,6 +142,16 @@ export async function refreshItems(): Promise<void> {
     })
   } finally {
     applying = false
+  }
+  for (const id of built.reopened) {
+    void confirm(id, null).catch((error: unknown) =>
+      console.warn('[passero] reopened mark not saved:', error)
+    )
+  }
+  if (built.claimed.length) {
+    void updateRecord((r) => withRuns(r, built.claimed)).catch((error: unknown) =>
+      console.warn('[passero] Runs not remembered:', error)
+    )
   }
 }
 
@@ -227,51 +161,47 @@ function working(): boolean {
   )
 }
 
-async function answer(id: string, item: WorkItem): Promise<void> {
+/** Replies to the card's own question, from the address that coordinates its Run. */
+async function answer(id: string, item: WorkItem, ask: Ask): Promise<void> {
   const link = links.get(id)
-  const body = item.ask ? answerText(item.ask) : null
-  if (!link?.question || !body) {
-    return
+  const body = answerText(ask)
+  if (!link || !ask.id || !body) {
+    throw new Error(translate('passero.homeBackend.noQuestion', 'This question is no longer open'))
   }
-  await rpc('orchestration.reply', { id: link.question, body, from: link.coordinator })
-  answered.add(link.question)
+  await rpc('orchestration.reply', { id: ask.id, body, from: link.coordinator })
+  answered.add(ask.id)
   await rpc('orchestration.send', {
     to: link.coordinator,
     subject: `用户替你回答了 Worker「${item.title}」：${body}`,
-    body: `问题：${item.ask?.question ?? ''}\n答案：${body}`,
+    body: `问题：${ask.question}\n答案：${body}`,
     type: 'status'
   }).catch((error: unknown) => console.warn('[passero] note to the Lead not sent:', error))
 }
 
-function confirm(id: string, done: boolean): Promise<void> {
-  return updateRecord((r) => withResolved(r, id, done))
-}
-
 export function installItemsFeed(): () => void {
-  const unsubscribe = useHomeStore.subscribe((s, prev) => {
-    if (applying || s.items === prev.items) {
+  let live = true
+  let timer: ReturnType<typeof setTimeout> | null = null
+  // Terminal coordinators send no change notice, so the feed reads again: often while a Worker runs, seldom otherwise.
+  // The card shows the answer sending, and on failure opens again with the words kept.
+  const send = (id: string, item: WorkItem, ask: Ask): Promise<boolean> => {
+    feedbackActions.answerSending(id)
+    return answer(id, item, ask).then(
+      () => {
+        feedbackActions.answerSent(id)
+        readSoon(0)
+        return true
+      },
+      (error: unknown) => {
+        console.warn('[passero] answer not sent:', error)
+        feedbackActions.answerFailed(id)
+        return false
+      }
+    )
+  }
+  const readSoon = (ms: number): void => {
+    if (!live) {
       return
     }
-    for (const [id, item] of Object.entries(s.items)) {
-      const before = prev.items[id]
-      if (!before || !links.has(id)) {
-        continue
-      }
-      if (before.ask?.picked === null && item.ask?.picked != null) {
-        void answer(id, item).then(refreshItems, (error: unknown) =>
-          console.warn('[passero] answer not sent:', error)
-        )
-      }
-      if ((before.status === 'done') !== (item.status === 'done')) {
-        void confirm(id, item.status === 'done').catch((error: unknown) =>
-          console.warn('[passero] confirm not saved:', error)
-        )
-      }
-    }
-  })
-  // Terminal coordinators send no change notice, so the feed reads again: often while a Worker runs, seldom otherwise.
-  let timer: ReturnType<typeof setTimeout> | null = null
-  const readSoon = (ms: number): void => {
     if (timer) {
       clearTimeout(timer)
     }
@@ -282,9 +212,40 @@ export function installItemsFeed(): () => void {
         .finally(() => readSoon(working() ? LIVE_MS : IDLE_MS))
     }, ms)
   }
+  const unsubscribe = useHomeStore.subscribe((s, prev) => {
+    if (applying || s.items === prev.items) {
+      return
+    }
+    for (const [id, item] of Object.entries(s.items)) {
+      const before = prev.items[id]
+      if (!before || before === item || !links.has(id)) {
+        continue
+      }
+      const ask = item.ask
+      if (before.ask?.picked === null && ask && ask.picked !== null) {
+        void send(id, item, ask)
+      }
+      if (before.status !== 'done' && item.status === 'done') {
+        // Resolving an open question answers it with "skipped", so the Worker is not left waiting.
+        const open = before.ask?.picked === null ? before.ask : null
+        void (
+          open ? send(id, item, { ...open, picked: 'own', ownAnswer: '' }) : Promise.resolve(true)
+        )
+          .then((sent) => (sent ? confirm(id, Date.now()) : undefined))
+          .catch((error: unknown) => console.warn('[passero] resolve not saved:', error))
+      }
+      if (before.status === 'done' && item.status !== 'done') {
+        void confirm(id, null).catch((error: unknown) =>
+          console.warn('[passero] reopen not saved:', error)
+        )
+      }
+    }
+  })
   readSoon(0)
   const stopNotices = window.api?.runtime?.onOrchestrationSessionWorkersChanged?.(() => readSoon(0))
   return () => {
+    live = false
+    generation++
     if (timer) {
       clearTimeout(timer)
     }

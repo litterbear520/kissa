@@ -94,7 +94,7 @@ function toStart(launch: NewChatLaunch): NewChatStart {
       }
 }
 
-type Started = { launched: boolean; tabId?: string }
+export type Started = { launched: boolean; tabId?: string }
 
 async function startTerminal(
   worktreeId: string,
@@ -187,7 +187,7 @@ async function startInWorkspace(
     return { launched: false }
   }
   if (result.surface.kind !== 'host-published') {
-    return { launched: true }
+    return { launched: true, tabId: result.surface.tabId }
   }
   const completion = 'terminalCompletion' in result ? await result.terminalCompletion : undefined
   const launched =
@@ -208,11 +208,29 @@ export async function startNewChatHere(
   activate: boolean,
   senderShown: () => boolean = () => true
 ): Promise<boolean> {
+  return (await startHere(workspace, start, activate, senderShown)).launched
+}
+
+/** Starts an agent in this window and names the tab it opened, so the caller can tell it apart from tabs the user opens. */
+export function startAgentTab(
+  workspace: WorkspaceRef,
+  launch: Extract<NewChatLaunch, { kind: 'agent' }>,
+  activate = true
+): Promise<Started> {
+  return startHere(workspace, toStart(launch), activate, () => true)
+}
+
+async function startHere(
+  workspace: WorkspaceRef,
+  start: NewChatStart,
+  activate: boolean,
+  senderShown: () => boolean
+): Promise<Started> {
   const focusIntent = captureNativeChatComposerFocusIntent()
   const { worktreeId } = workspace
   const opensWorkspaceOnlyIfHostAccepts = activate && isPairedHostTerminalStart(worktreeId, start)
   if (activate && !opensWorkspaceOnlyIfHostAccepts && !(await openWorkspace(workspace))) {
-    return false
+    return { launched: false }
   }
   const pageAtSend = pageShown()
   const { launched, tabId } = await startInWorkspace(
@@ -234,7 +252,7 @@ export async function startNewChatHere(
       state.activateTab(tabId, { worktreeId })
     }
   }
-  return launched
+  return { launched, ...(tabId ? { tabId } : {}) }
 }
 
 async function startInOwnerWindow(

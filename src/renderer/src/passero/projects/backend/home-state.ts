@@ -1,3 +1,4 @@
+import { parseOrcaSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address'
 import type { SessionRef } from '../model'
 import { useHomeStore } from '../store'
 import { joinPath, makeDir, writeText } from './home-fs'
@@ -8,9 +9,18 @@ const HOME_PATH_KEY = 'passero.home.repoPath'
 let homePath: string | null = null
 let record: HomeRecord = EMPTY_RECORD
 let saving: Promise<void> = Promise.resolve()
+let loading: Promise<unknown> = Promise.resolve()
 
 export const currentHomePath = (): string | null => homePath
 export const currentRecord = (): HomeRecord => record
+
+/** Settles once the saved Home repo has been read (or found missing), so "no Home" is known, not just not loaded yet. */
+export const homeLoaded = (): Promise<unknown> => loading
+
+export function trackHomeLoad<T>(load: Promise<T>): Promise<T> {
+  loading = load.catch(() => {})
+  return load
+}
 
 export function openHomeRecord(path: string, read: HomeRecord): void {
   homePath = path
@@ -35,20 +45,31 @@ export function rememberHomePath(path: string): void {
 export const statePath = (home: string): string => joinPath(home, '.passero', 'state.json')
 
 export function updateRecord(change: (r: HomeRecord) => HomeRecord): Promise<void> {
-  record = change(record)
+  const next = change(record)
+  if (next === record) {
+    return saving
+  }
+  record = next
   const home = homePath
   const text = serializeHomeRecord(record)
-  saving = saving.then(async () => {
+  // Each write carries the whole record, so one that failed is made good by the next.
+  const write = saving.then(async () => {
     if (home) {
       await makeDir(joinPath(home, '.passero'))
       await writeText(statePath(home), text)
     }
   })
-  return saving
+  saving = write.catch(() => {})
+  return write
 }
 
 export function sessionOf(lead: LeadRecord | null): SessionRef | null {
   return lead?.workspaceId
-    ? { worktreeId: lead.workspaceId, tabId: lead.tabId, hostId: null }
+    ? {
+        worktreeId: lead.workspaceId,
+        tabId: lead.tabId,
+        hostId: null,
+        chatSessionId: lead.launch.surface === 'chat' ? parseOrcaSessionAddress(lead.address) : null
+      }
     : null
 }

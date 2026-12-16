@@ -19,6 +19,13 @@ export async function writeText(path: string, content: string): Promise<void> {
   await window.api.fs.writeFile({ filePath: path, content })
 }
 
+export async function movePath(from: string, to: string): Promise<void> {
+  const result = await window.api.fs.rename({ oldPath: from, newPath: to })
+  if (result && !result.ok) {
+    throw new Error(result.message)
+  }
+}
+
 export async function writeIfMissing(path: string, content: string): Promise<void> {
   if (!(await exists(path))) {
     await writeText(path, content)

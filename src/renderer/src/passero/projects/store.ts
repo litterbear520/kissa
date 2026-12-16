@@ -276,10 +276,25 @@ export const homeActions = {
       const gone = new Set(s.workers[key] ?? [])
       const workers = { ...s.workers }
       delete workers[key]
+      const tabs = Object.fromEntries(
+        Object.entries(s.tabs)
+          .filter(([owner]) => owner !== key)
+          .map(([owner, list]) => [owner, list?.filter((t) => !gone.has(t.id))])
+      )
+      const activeTab = Object.fromEntries(
+        Object.entries(s.activeTab).flatMap(([owner, tab]) =>
+          owner === key ? [] : [[owner, tab && gone.has(tab) ? 'conv' : tab]]
+        )
+      )
+      const { [key]: _conversation, ...conversations } = s.conversations
       return {
         projects: s.projects.filter((p) => p.id !== projectId),
         workers,
         items: Object.fromEntries(Object.entries(s.items).filter(([id]) => !gone.has(id))),
+        tabs,
+        activeTab,
+        conversations,
+        selected: s.selected.filter((id) => !gone.has(id)),
         route:
           s.route?.kind === 'project' && s.route.id === projectId ? { kind: 'router' } : s.route
       }

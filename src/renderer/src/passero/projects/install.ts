@@ -10,7 +10,7 @@ import { homeActions, useHomeStore } from './store'
 import { openHomeSettings, openNewProjectDialog } from './dialog-requests'
 import { setProjectTree } from '../sidebar/sidebar-prefs'
 import { loadHome } from './backend/home-setup'
-import { installHomeSync } from './backend/home-projects'
+import { installHomeSync } from './backend/home-sync'
 import { installItemsFeed } from './backend/items-feed'
 
 export function installHome(): () => void {
@@ -35,6 +35,7 @@ export function installHome(): () => void {
         backend: async () => ({
           ...(await import('./backend/home-setup')),
           ...(await import('./backend/home-projects')),
+          ...(await import('./backend/project-leads')),
           ...(await import('./backend/home-state')),
           ...(await import('./backend/lead-launch')),
           ...(await import('./backend/items-feed'))

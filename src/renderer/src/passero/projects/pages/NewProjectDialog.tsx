@@ -9,16 +9,19 @@ import { GLYPH_CHOICES, ProjectGlyph } from '../glyphs'
 import type { LaunchConfig, ProjectFile, Surface } from '../model'
 import { homeActions, type NewProjectPrefill } from '../store'
 import { closeHomeDialog } from '../dialog-requests'
+import { goHome } from '../navigation'
 import { AgentMark, LEAD_AGENTS, agentName } from './agents'
 import { CloseButton, HomeDialogShell } from './dialog-shell'
 import { buildProject, fileOf, workerOf } from './new-project'
 import { LaunchPicker } from './launch-picker'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
-import { toast } from 'sonner'
-import { currentHomePath } from '../backend/home-state'
+import { currentHomePath, homeLoaded } from '../backend/home-state'
 import { createProject } from '../backend/home-projects'
 
 const DEFAULT_GLYPH = 2
+
+// The draft left behind to set up the Router comes back the next time the form opens.
+let parked: NewProjectPrefill | null = null
 
 export function SurfaceToggle({
   value,
@@ -97,8 +100,13 @@ function FileDrop({
   )
 }
 
-function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): React.JSX.Element {
+function NewProjectForm({
+  prefill: given
+}: {
+  prefill: NewProjectPrefill | null
+}): React.JSX.Element {
   const t = useTranslate()
+  const [prefill] = useState(() => given ?? parked)
   const knownRepos = useAppStoreKey(
     'repos',
     useShallow((repos) => [...new Set(repos.map((r) => r.displayName))])
@@ -115,11 +123,22 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
   const [worker, setWorker] = useState<LaunchConfig | null>(null)
   const workerShown = workerOf({ agent, surface, worker })
   const [files, setFiles] = useState<ProjectFile[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [noHome, setNoHome] = useState(false)
   const repoChoices = [...knownRepos, ...repos.filter((r) => !knownRepos.includes(r))]
   const ready = name.trim().length > 0
 
-  const create = (): void => {
-    if (!ready) {
+  const create = async (): Promise<void> => {
+    if (!ready || busy) {
+      return
+    }
+    setBusy(true)
+    setError(null)
+    await homeLoaded()
+    if (!currentHomePath()) {
+      setNoHome(true)
+      setBusy(false)
       return
     }
     const ci = repos[0]
@@ -130,19 +149,22 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
       createNonSecureContextUuid(),
       ci
     )
-    if (currentHomePath()) {
-      void createProject(project).catch((error: unknown) =>
-        toast.error(t('passero.homeBackend.createFailed', 'Could not open this Project'), {
-          description: error instanceof Error ? error.message : String(error)
-        })
-      )
-    } else {
-      homeActions.addProject(project)
+    try {
+      const id = await createProject(project)
       if (prefill?.moveWorkerId) {
-        homeActions.moveToProject(prefill.moveWorkerId, project.id)
+        homeActions.moveToProject(prefill.moveWorkerId, id)
       }
+      parked = null
+      closeHomeDialog()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+      setBusy(false)
     }
+  }
+  const setUpRouter = (): void => {
+    parked = { ...prefill, name, goal, repos, glyph: GLYPH_CHOICES[glyph].icon }
     closeHomeDialog()
+    goHome({ kind: 'router' })
   }
   const toggleRepo = (repo: string): void =>
     setRepos((list) => (list.includes(repo) ? list.filter((r) => r !== repo) : [...list, repo]))
@@ -164,7 +186,7 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
               e.preventDefault()
-              create()
+              void create()
             }
           }}
         />
@@ -250,13 +272,32 @@ function NewProjectForm({ prefill }: { prefill: NewProjectPrefill | null }): Rea
           onChange={(next) => setWorker({ ...workerShown, surface: next })}
         />
       </div>
+      {noHome || error ? (
+        <p data-hp-error="">
+          {noHome
+            ? t('passero.homeBackend.noHome', 'Set up the Router first')
+            : t(
+                'passero.homeBackend.createFailedWith',
+                'Could not create this Project: {{message}}',
+                {
+                  message: error
+                }
+              )}
+        </p>
+      ) : null}
       <div data-hp="foot">
         <Button type="button" variant="outline" size="sm" onClick={closeHomeDialog}>
           {t('passero.projectPages.cancel', 'Cancel')}
         </Button>
-        <Button type="button" size="sm" disabled={!ready} onClick={create}>
-          {t('passero.projectPages.newProject', 'New Project')}
-        </Button>
+        {noHome ? (
+          <Button type="button" size="sm" onClick={setUpRouter}>
+            {t('passero.homeBackend.setUpRouter', 'Set up the Router')}
+          </Button>
+        ) : (
+          <Button type="button" size="sm" disabled={!ready || busy} onClick={() => void create()}>
+            {t('passero.projectPages.newProject', 'New Project')}
+          </Button>
+        )}
       </div>
     </div>
   )
