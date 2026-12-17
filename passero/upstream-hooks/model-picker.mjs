@@ -14,11 +14,12 @@ export const HOOKS = [
     file: 'src/renderer/src/components/agent/AgentLaunchSetupFooter.tsx',
     contains: [
       "import { PasseroEffortArea } from '@/passero/model-picker/PasseroEffortArea'",
-      '<PasseroEffortArea'
+      '<PasseroEffortArea',
+      'busy={optionWriteInFlight}'
     ],
-    why: "The switcher's effort footer is Passero's effort section: the level name over a quiet track, with Ultracode or Persistent as a switch, and the level that lights the popover's energy border.",
+    why: "The switcher's effort footer is Passero's effort section: the level name over a quiet track, with Ultracode or Persistent as a switch, and the level that lights the popover's energy border. While an option write is in flight the section waits, as upstream's option bar does.",
     onConflict:
-      "Keep upstream's version, then return <PasseroEffortArea entry options onSet /> from the density === 'switcher' branch of AgentLaunchSetupSelectFooter, with onSet turning each pick into optionEdit(entry, option, value, currentModel) for onEdit. If upstream adds controls to that footer, add them to PasseroEffortArea."
+      "Keep upstream's version, then return <PasseroEffortArea entry options busy onSet /> from the density === 'switcher' branch of AgentLaunchSetupSelectFooter, with busy={optionWriteInFlight} and onSet returning while optionWriteInFlight, else turning each pick into optionEdit(entry, option, value, currentModel) for onEdit. If upstream adds controls or write states to that footer, add them to PasseroEffortArea."
   },
   {
     file: 'src/renderer/src/components/native-chat/session/options/controls/NativeChatSessionOptionPickers.tsx',

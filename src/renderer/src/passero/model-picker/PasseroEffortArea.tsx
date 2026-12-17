@@ -3,6 +3,7 @@ import { Infinity as InfinityIcon, Workflow, Zap } from 'lucide-react'
 import { Toggle } from '@/components/ui/toggle'
 import { NativeChatEffortSlider } from '@/components/native-chat/session/options/controls/NativeChatEffortSlider'
 import { NativeChatSessionOptionRows } from '@/components/native-chat/session/options/controls/NativeChatSessionOptionRows'
+import { NativeChatSessionOptionWriteGroup } from '@/components/native-chat/session/options/controls/NativeChatSessionOptionWriteGroup'
 import { NativeChatSessionSpeedButton } from '@/components/native-chat/session/options/controls/NativeChatSessionSpeedButton'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -46,10 +47,12 @@ const isSpeed = (descriptor: SessionOptionDescriptor): boolean =>
 export function PasseroEffortArea({
   entry,
   options,
+  busy = false,
   onSet
 }: {
   entry: AgentPickerEntry
   options: readonly SessionOptionDescriptor[]
+  busy?: boolean
   onSet: OnSet
 }): React.JSX.Element {
   const effort = options.find(isEffortLevels)
@@ -57,19 +60,22 @@ export function PasseroEffortArea({
   const rest = options.filter((option) => !isEffortLevels(option) && !isSpeed(option))
   return (
     <div className="flex shrink-0 flex-col border-t border-border px-3.5 pt-2.5 pb-3.5">
-      <EffortLevels
-        agent={entry.agent}
-        descriptor={effort ?? null}
-        agentMode={effort ? anyModelEffortMode(entry) : undefined}
-        speed={speed}
-        onSet={onSet}
-      />
+      <NativeChatSessionOptionWriteGroup busy={busy}>
+        <EffortLevels
+          agent={entry.agent}
+          descriptor={effort ?? null}
+          agentMode={effort ? anyModelEffortMode(entry) : undefined}
+          speed={speed}
+          busy={busy}
+          onSet={onSet}
+        />
+      </NativeChatSessionOptionWriteGroup>
       {rest.length ? (
         <div className="mt-2 -mx-2">
           <NativeChatSessionOptionRows
             options={rest}
             shownReason={null}
-            pendingIds={NO_PENDING}
+            pendingIds={busy ? new Set(rest.map((option) => option.id)) : NO_PENDING}
             divided={false}
             layout="menu"
             onSet={onSet}
@@ -86,12 +92,14 @@ function EffortLevels({
   descriptor,
   agentMode,
   speed,
+  busy,
   onSet
 }: {
   agent: string
   descriptor: SessionOptionDescriptor | null
   agentMode: SessionOptionSelectChoice | undefined
   speed: readonly SessionOptionDescriptor[]
+  busy: boolean
   onSet: OnSet
 }): React.JSX.Element {
   const t = useTranslate()
@@ -177,7 +185,7 @@ function EffortLevels({
     : null
   const modeChoice = mode ?? agentMode
   const setMode = (on: boolean) => {
-    if (!descriptor || !mode) {
+    if (!descriptor || !mode || busy) {
       return
     }
     if (on && levelBeforeMode !== undefined) {
@@ -241,6 +249,7 @@ function EffortLevels({
             unsetText={agentDefault ? title : undefined}
             disabled={off}
             dimmed={modeOn}
+            busy={busy}
             className="[&>span:first-child]:hidden"
           />
         )}

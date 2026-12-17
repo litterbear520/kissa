@@ -229,6 +229,7 @@ export function AgentLaunchSetupSelectFooter({
       <PasseroEffortArea
         entry={entry}
         options={installed ? optionRows : []}
+        busy={optionWriteInFlight}
         onSet={(option, value) => {
           if (optionWriteInFlight) {
             return
