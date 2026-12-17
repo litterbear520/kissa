@@ -815,7 +815,7 @@ export const RULES = [
     id: 'home-name-agent-files',
     why: 'Files, plugins, commands and folders Passero adds to agent homes (the Claude agent view command, marker and keybinding, the Claude theme file and setting, the OpenCode startup prompt plugin, the Pi MCP extension, the Hermes and Antigravity session folders, and the Cursor rule it puts in a project) take passero names beside official Orca\'s, so neither app overwrites or sweeps the other\'s.',
     files: [
-      'src/shared/agent-hook-listener/providers/claude/view/claude-agent-view.ts',
+      'src/shared/agent-hook-listener/providers/claude/view/claude-agent-view-constants.ts',
       'src/main/claude/agent-view/agent-view-mod-source.ts',
       'src/main/claude/agent-view/agent-view-binding-plan.ts',
       'src/main/claude/agent-view/agent-view-install.ts',
