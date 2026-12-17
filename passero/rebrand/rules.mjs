@@ -1129,6 +1129,7 @@ const PROJECT_FILES = [
   'src/renderer/src/components/feature-wall/workspace-storyboard/*',
   'src/renderer/src/components/new-workspace/setup/*',
   'src/renderer/src/components/settings/general/WorkspaceDirectorySetting.tsx',
+  'src/renderer/src/components/settings/general/RemoteWorkspaceDirectorySetting.tsx',
   'src/renderer/src/components/settings/repository/hooks/*',
   'src/renderer/src/components/settings/repository/project/*',
   'src/renderer/src/components/settings/virtual-machines/recipes/*',
