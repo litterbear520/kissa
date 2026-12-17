@@ -23,8 +23,6 @@ export function loadPrototypeSettingsSeed(now = Date.now()): void {
   for (const p of projects) {
     usage[`project:${p.id}`] = usageOf(`project:${p.id}`, p.lead.agent)
   }
-  const tidy = new Date(now)
-  tidy.setHours(3, 12, 0, 0)
   useSettingsStore.setState({
     usage,
     memoryUpdatedAt: { 'project:p1': now - 14 * 60_000, 'project:p2': now - 50 * 60_000 },
@@ -40,8 +38,7 @@ export function loadPrototypeSettingsSeed(now = Date.now()): void {
       instructions:
         '只负责对外交互和分派工作，不亲自干活。\n新工作 Accept 成 Task，明确指向已有工作的 Attach。\n派工一律经 router_route。',
       memoryFiles: 56,
-      memoryBytes: 189 * 1024,
-      lastTidy: { at: tidy.getTime(), savedBytes: 8 * 1024 }
+      memoryBytes: 189 * 1024
     }
   })
 }

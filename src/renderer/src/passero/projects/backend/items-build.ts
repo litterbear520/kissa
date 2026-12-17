@@ -122,7 +122,7 @@ export function fromFleetWorker(w: WorkerRow, task: Task | undefined): HostWorke
     state,
     pendingQuestion: categories.includes('input') || categories.includes('approval'),
     reasons: categories,
-    summary: (task?.result ? workerResultSummary(task.result) : null) ?? p?.stage.detail ?? null,
+    summary: task?.result ? workerResultSummary(task.result) : null,
     host: { kind: p?.host.kind ?? 'local', id: p?.host.kind === 'remote' ? p.host.id : null },
     worktreeId: w.resource?.worktreeId ?? null,
     address: w.agentTerminalHandle,

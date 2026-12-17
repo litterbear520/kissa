@@ -5,6 +5,7 @@ import { WORKERS } from './home-workers'
 import { CHATS, showAsChat } from './home-chats'
 import { addBots } from './home-bots'
 import { LEAD1, LEAD2, ROUTER, stubDir, work, workerStub } from './home-stubs'
+import { openFixtureHome } from './home-fixture-home'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import type {
   HomeRoute,
@@ -238,6 +239,7 @@ export async function seedHome(page: Page, electronApp: ElectronApplication) {
     { router, lead1, lead2, workers, ws }
   )
 
+  await openFixtureHome(page)
   await page.evaluate(() => {
     const s = window.__store!.getState()
     for (const repo of s.repos ?? []) {

@@ -18,13 +18,7 @@ export type RightTab = 'items' | 'chats' | 'connectors' | 'files' | `view:${stri
 
 export type PageTab = { kind: 'worker'; id: string }
 
-export type SettingsSection =
-  | 'general'
-  | 'notifications'
-  | 'memory'
-  | 'environment'
-  | 'usage'
-  | 'advanced'
+export type SettingsSection = 'general' | 'memory' | 'environment' | 'usage' | 'advanced'
 
 export type NewProjectPrefill = {
   name?: string

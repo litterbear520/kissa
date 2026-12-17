@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Folder, MessageCircle, Plus, SquareTerminal, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -39,12 +39,18 @@ export function SurfaceToggle({
     ['terminal', SquareTerminal, t('passero.projectPages.terminal', 'Terminal')]
   ] as const
   return (
-    <div data-hp="seg" data-locked={locked ? '' : undefined}>
+    <div
+      data-hp="seg"
+      role="listbox"
+      aria-orientation="horizontal"
+      data-locked={locked ? '' : undefined}
+    >
       {options.map(([surface, Icon, label]) => (
         <button
           key={surface}
           type="button"
-          aria-pressed={value === surface}
+          role="option"
+          aria-selected={value === surface}
           disabled={locked && value !== surface}
           onClick={() => !locked && onChange?.(surface)}
         >
@@ -64,15 +70,18 @@ function FileDrop({
   onAdd: (files: ProjectFile[]) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const add = (list: FileList | null): void => onAdd([...(list ?? [])].map((f) => fileOf(f.name)))
+  const pick = async (): Promise<void> => {
+    const paths = await window.api.shell.pickAttachments()
+    onAdd(paths.map((p) => fileOf(p.split(/[\\/]/).pop() ?? p)))
+  }
   return (
     <button
       type="button"
       data-hp="pg-drop"
       data-over={over ? '' : undefined}
-      onClick={() => input.current?.click()}
+      onClick={() => void pick()}
       onDragOver={(e) => {
         e.preventDefault()
         setOver(true)
@@ -94,7 +103,6 @@ function FileDrop({
       ) : (
         <span>{t('passero.projectPages.dropFiles', 'Drop files or folders')}</span>
       )}
-      <input ref={input} type="file" multiple hidden onChange={(e) => add(e.currentTarget.files)} />
     </button>
   )
 }
@@ -188,13 +196,14 @@ function NewProjectForm({
           }}
         />
       </div>
-      <div data-hp="iconpick">
+      <div data-hp="iconpick" role="listbox" aria-orientation="horizontal">
         {GLYPH_CHOICES.map((g, i) => (
           <button
             key={g.icon}
             type="button"
+            role="option"
             aria-label={g.icon}
-            aria-pressed={i === glyph}
+            aria-selected={i === glyph}
             onClick={() => setGlyph(i)}
           >
             <ProjectGlyph glyph={g} />
@@ -245,18 +254,21 @@ function NewProjectForm({
       <FileDrop files={files} onAdd={(more) => setFiles((list) => [...list, ...more])} />
       <div data-hp="fl">{t('passero.projectPages.lead', 'Lead')}</div>
       <div data-hp="row">
-        {LEAD_AGENTS.map((a) => (
-          <button
-            key={a}
-            type="button"
-            data-hp="agent"
-            aria-pressed={agent === a}
-            onClick={() => setAgent(a)}
-          >
-            <AgentMark agent={a} size={15} />
-            {agentName(a)}
-          </button>
-        ))}
+        <div role="listbox" aria-orientation="horizontal" className="contents">
+          {LEAD_AGENTS.map((a) => (
+            <button
+              key={a}
+              type="button"
+              role="option"
+              data-hp="agent"
+              aria-selected={agent === a}
+              onClick={() => setAgent(a)}
+            >
+              <AgentMark agent={a} size={15} />
+              {agentName(a)}
+            </button>
+          ))}
+        </div>
         <span data-hp="pg-grow" />
         <SurfaceToggle value={surface} onChange={setSurface} />
       </div>

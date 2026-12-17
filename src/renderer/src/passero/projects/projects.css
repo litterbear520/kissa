@@ -75,7 +75,8 @@
   opacity: 0;
 }
 [data-hp-page-tab]:hover [data-hp-page-tab-x],
-[data-hp-page-tab='on'] [data-hp-page-tab-x] {
+[data-hp-page-tab='on'] [data-hp-page-tab-x],
+[data-hp-page-tab-x][data-state='open'] {
   opacity: 1;
 }
 [data-hp-page-tab-x]:hover {

@@ -34,7 +34,8 @@ export function coordinators(record: HomeRecord): Coordinator[] {
     ? [{ owner: 'router', project: null, lead: record.router }]
     : []
   for (const [name, rec] of Object.entries(record.projects)) {
-    if (rec.workspaceId) {
+    // A Lead that does not run and never coordinated a Run has no Workers to read.
+    if (rec.workspaceId && (rec.at || rec.runs.length > 0)) {
       list.push({ owner: projectKey(name), project: name, lead: rec })
     }
   }

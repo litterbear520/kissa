@@ -3,7 +3,6 @@ import { useMemo } from 'react'
 import { Clock, Home } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { BotAppBrandLogo } from '@/components/bots/apps/BotAppBrandLogo'
-import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
@@ -114,22 +113,6 @@ export function SourceMark({ source, size }: { source: string; size: number }): 
   return (
     <span data-hp="brand" data-source={source} style={{ width: size, height: size }}>
       <BotAppBrandLogo app={{ id: source }} size="xs" />
-    </span>
-  )
-}
-
-export function PanelSwitch({
-  checked,
-  onChange,
-  label
-}: {
-  checked: boolean
-  onChange: () => void
-  label: string
-}): React.JSX.Element {
-  return (
-    <span data-hp="sw" onClick={(e) => e.stopPropagation()}>
-      <Switch size="compact" checked={checked} onCheckedChange={onChange} aria-label={label} />
     </span>
   )
 }

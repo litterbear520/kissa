@@ -12,7 +12,6 @@ import {
   SaveError,
   SettingBlock,
   SettingRow,
-  SwitchRow,
   useCommitOnBlur
 } from './settings-controls'
 import { useSettingsStore } from './settings-state'
@@ -89,14 +88,6 @@ export function ProjectGeneral({ project }: { project: Project }): React.JSX.Ele
         onSurface={(surface) => update({ worker: { ...project.worker, surface } })}
       />
       <SaveError owner={owner} field="worker" />
-      <SwitchRow
-        owner={`project:${project.id}`}
-        name="resumeAfterLimit"
-        label={t(
-          'passero.projectPages.resumeAfterLimit',
-          'Continue automatically after the usage limit resets'
-        )}
-      />
       <SettingRow label={t('passero.projectPages.archiveProject', 'Archive Project')}>
         <Button
           type="button"
