@@ -9,7 +9,8 @@ export function useLineRows(): boolean {
   )
 }
 
-const LINE_ROW_HEADER_TRIM = 6
+// Upstream's 6px gap under a repository header, plus 2px so headers sit on the design's 30px rows.
+const LINE_ROW_HEADER_TRIM = 8
 
 export function useLineRowHeaderTrim(): number {
   return useLineRows() ? LINE_ROW_HEADER_TRIM : 0

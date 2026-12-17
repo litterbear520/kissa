@@ -268,7 +268,7 @@
   gap: 4px;
   font-size: 11px;
   color: var(--hp-tx2);
-  margin-top: 3px;
+  margin-top: 2px;
 }
 [data-hp~='it'] [data-hp~='more'] {
   position: absolute;

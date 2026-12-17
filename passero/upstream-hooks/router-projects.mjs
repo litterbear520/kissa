@@ -82,5 +82,15 @@ export const HOOKS = [
     ],
     why: 'Exposes window.api.passeroHome, the bridge to src/main/passero/home-host.ts.',
     onConflict: "Keep upstream's version, then add passeroHome: passeroHomeApi to the api object."
+  },
+  {
+    file: 'src/renderer/src/lib/workspace/activation/reveal-terminal-pane.ts',
+    contains: [
+      'opts?: { revealInSidebar?: boolean }',
+      'target.executionHostId ? { executionHostId: target.executionHostId, ...opts } : opts'
+    ],
+    why: "A Router or Project page reveals its conversation or Worker terminal without unfolding the repo in the sidebar: the page stands for the sidebar's Router or Project row.",
+    onConflict:
+      "Keep upstream's version, then give revealTerminalPane a second optional parameter opts?: { revealInSidebar?: boolean } and pass it on to activateAndRevealWorkspace with the execution host id, or alone when there is none."
   }
 ]

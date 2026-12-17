@@ -6,14 +6,13 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useShallow } from '@/store/shallow'
 import { GLYPH_CHOICES, ProjectGlyph } from '../glyphs'
-import type { LaunchConfig, ProjectFile, Surface } from '../model'
+import type { ProjectFile, Surface } from '../model'
 import { homeActions, type NewProjectPrefill } from '../store'
 import { closeHomeDialog } from '../dialog-requests'
 import { goHome } from '../navigation'
 import { AgentMark, LEAD_AGENTS, agentName } from './agents'
 import { CloseButton, HomeDialogShell } from './dialog-shell'
-import { buildProject, fileOf, workerOf } from './new-project'
-import { LaunchPicker } from './launch-picker'
+import { buildProject, fileOf } from './new-project'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import { currentHomePath, homeLoaded } from '../backend/home-state'
 import { createProject } from '../backend/home-projects'
@@ -128,8 +127,6 @@ function NewProjectForm({
   })
   const [agent, setAgent] = useState<string>('claude')
   const [surface, setSurface] = useState<Surface>('chat')
-  const [worker, setWorker] = useState<LaunchConfig | null>(null)
-  const workerShown = workerOf({ agent, surface, worker })
   const [files, setFiles] = useState<ProjectFile[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -153,7 +150,7 @@ function NewProjectForm({
       ? t('passero.projectPages.ciOf', 'CI on the default branch of {{repo}}', { repo: repos[0] })
       : null
     const project = buildProject(
-      { name, goal, repos, glyph: GLYPH_CHOICES[glyph], agent, surface, worker, files },
+      { name, goal, repos, glyph: GLYPH_CHOICES[glyph], agent, surface, worker: null, files },
       createNonSecureContextUuid(),
       ci
     )
@@ -274,15 +271,6 @@ function NewProjectForm({
         </div>
         <span data-hp="pg-grow" />
         <SurfaceToggle value={surface} onChange={setSurface} />
-      </div>
-      <div data-hp="fl">{t('passero.projectPages.workerDefault', 'Worker default')}</div>
-      <div data-hp="row">
-        <LaunchPicker launch={workerShown} worktreeId={null} onChange={setWorker} />
-        <span data-hp="pg-grow" />
-        <SurfaceToggle
-          value={workerShown.surface}
-          onChange={(next) => setWorker({ ...workerShown, surface: next })}
-        />
       </div>
       {noHome || error ? (
         <p data-hp-error="">

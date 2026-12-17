@@ -192,17 +192,18 @@
 }
 
 [data-worktree-card-line] [data-worktree-card-hover-trigger] > div:first-child {
-  padding-left: 15px;
+  padding-left: 21px;
   border-radius: 7px;
 }
 
 [data-worktree-card-line] [data-compact-agent-list] {
   margin-top: 0;
-  padding-left: 21px;
+  padding-left: 27px;
   gap: 0;
 }
 
 :is(.dark, :root) [data-worktree-card-surface][data-worktree-card-line] {
+  border-width: 0;
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -236,4 +237,39 @@
   font-family: inherit;
   font-size: 10.5px;
   letter-spacing: normal;
+}
+
+/* Bots at the design's density: 40px bot rows, each chat row right under its bot. */
+[data-bot-sidebar-entry] [data-worktree-card-surface] {
+  margin-left: 0;
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+[data-bot-sidebar-entry] > div > [data-worktree-card-surface] + div {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+[data-bot-sidebar-chat] {
+  height: 26px;
+}
+[data-sidebar-bots-split],
+[data-bot-sidebar-list] {
+  padding-bottom: 0;
+}
+
+/* The design's sidebar spacing under the top bar and between its sections. */
+[data-contextual-tour-target='sidebar-navigation'] {
+  padding-top: 3px;
+}
+[data-sidebar-section-header] {
+  margin-top: 4px;
+}
+[data-sidebar-bots-split] [data-sidebar-section-header] {
+  margin-top: 6px;
+}
+[data-repo-header-id] > [data-repo-header-drag-handle] {
+  padding-left: 3px;
+}
+[data-sidebar-bots-split] + [data-sidebar-section-header] {
+  margin-top: 9px;
 }

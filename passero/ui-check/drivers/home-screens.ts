@@ -111,7 +111,12 @@ export const SCREENS: Screen[] = [
     setup: async (c) => {
       await c.go({ kind: 'router' })
       await c.openWorker('r4')
-    }
+    },
+    leave: ({ page }) =>
+      probe(page, (home) => {
+        home.closePageTab('router', 'r4')
+        home.showPageTab('router', 'conv')
+      })
   },
   {
     name: '23-project-rsb-files',

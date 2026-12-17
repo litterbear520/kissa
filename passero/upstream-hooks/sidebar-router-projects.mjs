@@ -227,11 +227,13 @@ export const HOOKS = [
     file: 'src/renderer/src/components/sidebar/worktree-list/viewport/VirtualizedWorktreeViewport.tsx',
     contains: [
       'const newCardStyle = isNewWorktreeCardStyle(cardStyle)',
-      "const projection = useLineRowGaps(lineage.projection, cardStyle === 'line')"
+      "const projection = useLineRowGaps(lineage.projection, cardStyle === 'line')",
+      "import { RecentInList } from '@/passero/sessions/recent-placement'",
+      '        <RecentInList />'
     ],
-    why: 'Line rows stack with no gap between workspaces, and only v1/v2 count as new cards.',
+    why: "Line rows stack with no gap between workspaces, and only v1/v2 count as new cards. Passero's Recent list closes the repo list's scroll, after the last repository, as the design has it.",
     onConflict:
-      "Keep upstream's version, then derive newCardStyle with isNewWorktreeCardStyle and pass the lineage projection through useLineRowGaps."
+      "Keep upstream's version, then derive newCardStyle with isNewWorktreeCardStyle and pass the lineage projection through useLineRowGaps. Render <RecentInList /> inside the scroll root, right after the data-worktree-sidebar-content div, and import it."
   },
   {
     file: 'src/renderer/src/components/sidebar/worktree-list/viewport/use-virtualizer.ts',
