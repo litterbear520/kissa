@@ -204,6 +204,7 @@ export function AgentLaunchSetupSelectFooter({
   installed,
   searching,
   disabled,
+  optionWriteInFlight,
   density = 'model',
   effortSlot,
   onEdit,
@@ -216,6 +217,7 @@ export function AgentLaunchSetupSelectFooter({
   installed: boolean
   searching: boolean
   disabled?: boolean
+  optionWriteInFlight?: boolean
   density?: 'model' | 'switcher'
   /** The column beside the models; effort and speed go there, so the tray holds only the rest. */
   effortSlot?: HTMLElement | null
@@ -228,6 +230,9 @@ export function AgentLaunchSetupSelectFooter({
         entry={entry}
         options={installed ? optionRows : []}
         onSet={(option, value) => {
+          if (optionWriteInFlight) {
+            return
+          }
           const edit = optionEdit(entry, option, value, currentModel)
           if (edit) {
             onEdit(edit)
@@ -288,18 +293,22 @@ export function AgentLaunchSetupSelectFooter({
   )
 }
 
+const NO_HELD_OPTIONS: ReadonlySet<string> = new Set()
+
 /** Inline effort and speed toggles for the active agent inside the setup panel. */
 export function AgentLaunchSetupOptionBar({
   entry,
   optionRows,
   currentModel,
   alwaysShow,
+  optionWriteInFlight,
   onEdit
 }: {
   entry: AgentPickerEntry
   optionRows: readonly SessionOptionDescriptor[]
   currentModel: string | undefined
   alwaysShow?: boolean
+  optionWriteInFlight?: boolean
   onEdit: (edit: AgentPickerEdit) => void
 }): React.JSX.Element | null {
   if (!optionRows.length && !alwaysShow) {
@@ -311,10 +320,15 @@ export function AgentLaunchSetupOptionBar({
         <NativeChatSessionOptionRows
           options={optionRows}
           shownReason={null}
-          pendingIds={new Set()}
+          pendingIds={
+            optionWriteInFlight ? new Set(optionRows.map((row) => row.id)) : NO_HELD_OPTIONS
+          }
           divided={false}
           layout="inline"
           onSet={(option, value) => {
+            if (optionWriteInFlight) {
+              return
+            }
             const edit = optionEdit(entry, option, value, currentModel)
             if (edit) {
               onEdit(edit)
