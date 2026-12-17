@@ -94,6 +94,7 @@ export const RULES = [
     why: 'Credentials, bots, keybindings, orcad data and the lock around agent settings edits move from ~/.orca to ~/.passero, so Passero never creates ~/.orca; each app encrypts its data with its own key.',
     files: [
       'src/main/linear/accounts/linear-credential-paths.ts',
+      'src/main/connector-cloud/connector-linear-refresh.ts',
       'src/main/bitbucket/credential-store.ts',
       'src/main/orcad/host-runtime/orcad-app-paths.ts',
       'src/main/orcad/credentials/orcad-plaintext-credential-migration.ts',
@@ -113,7 +114,7 @@ export const RULES = [
     ],
     find: /(join\((?:homedir\(\)|home|homePath|paths\.home), )'\.orca'/g,
     replace: (_match, head) => `${head}${quote(IDENTITY.homeDirName)}`,
-    expect: { exact: 20 },
+    expect: { exact: 21 },
     onConflict: 'A local state file moved; point the rule at its new path. Passero keeps no state in ~/.orca.'
   },
   {
