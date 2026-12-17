@@ -5,13 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import { projectKey, type Project } from '../model'
 import { homeActions } from '../store'
-import {
-  SaveError,
-  SettingBlock,
-  SettingRow,
-  formatKb,
-  useCommitOnBlur
-} from './settings-controls'
+import { SaveError, SettingBlock, SettingRow, formatKb, useCommitOnBlur } from './settings-controls'
 import { useSettingsStore } from './settings-state'
 import { fillMemoryFromWorkers, openHomePath } from '../backend/home-actions'
 
