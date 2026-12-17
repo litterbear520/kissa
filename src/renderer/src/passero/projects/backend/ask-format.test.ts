@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SKIPPED_ANSWER, answerText, parseAsk } from './ask-format'
+import { SKIPPED_ANSWER, answerText, parseAsk, parseAskFile } from './ask-format'
 
 describe('parseAsk', () => {
   it('reads option lines as a card and answers with the picked name', () => {
@@ -49,5 +49,26 @@ describe('parseAsk', () => {
     expect(ask.context).toBeUndefined()
     expect(answerText({ ...ask, picked: 'own', ownAnswer: ' both ' })).toBe('both')
     expect(answerText({ ...ask, picked: 'own' })).toBe(SKIPPED_ANSWER)
+  })
+
+  it('reads a Router ask file, and waits on one that is half written', () => {
+    const whole = [
+      '# 要不要开成 Project',
+      '把“小熊API 对账”开成一个 Project 吗？',
+      '这周第三次对出支付回调没到账。',
+      '开成 Project (推荐) | 叫“小熊API 对账” | +有人记着原因 | -多一个 Lead',
+      '先不用 | 照旧临时查'
+    ]
+    const file = parseAskFile(whole.join('\n'))
+    expect(file?.title).toBe('要不要开成 Project')
+    expect(file?.ask.question).toBe('把“小熊API 对账”开成一个 Project 吗？')
+    expect(file?.ask.context).toBe('这周第三次对出支付回调没到账。')
+    expect(file?.ask.options.map((o) => o.label)).toEqual(['开成 Project', '先不用'])
+    expect(file?.ask.recommended).toBe(0)
+    expect(parseAskFile(whole.slice(1).join('\n'))?.title).toBe(whole[1])
+    for (const cut of [0, 1, 2, 4]) {
+      expect(parseAskFile(whole.slice(0, cut).join('\n'))).toBeNull()
+    }
+    expect(parseAskFile('a | b\nc | d')).toBeNull()
   })
 })

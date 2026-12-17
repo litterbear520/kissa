@@ -66,3 +66,16 @@ export function answerText(ask: Ask): string | null {
   }
   return ask.picked === null ? null : (ask.options[ask.picked]?.label ?? null)
 }
+
+/** A question the Router wrote to a file: an optional `# title`, then the question, its context and
+ *  at least two option lines. Anything less is still being written, or broken, and is not a card yet. */
+export function parseAskFile(text: string): { title: string; ask: Ask } | null {
+  const lines = text.split('\n')
+  const first = lines.findIndex((l) => l.trim())
+  const heading = first === -1 ? null : /^#\s+(.+)$/.exec(lines[first]!.trim())
+  const ask = parseAsk(heading ? lines.slice(first + 1).join('\n') : text, [])
+  if (!ask.question || ask.question.includes('|') || ask.options.length < 2) {
+    return null
+  }
+  return { title: heading?.[1]?.trim() || ask.question, ask }
+}
