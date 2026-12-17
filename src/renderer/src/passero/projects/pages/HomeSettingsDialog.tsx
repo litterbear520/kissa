@@ -1,11 +1,11 @@
-import { Bell, Brain, ChartNoAxesColumn, Cloud, Settings, Wrench } from 'lucide-react'
+import { Brain, ChartNoAxesColumn, Cloud, Settings, Wrench } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { projectKey } from '../model'
 import { useHomeStore, type SettingsSection } from '../store'
 import { openHomeSettings } from '../dialog-requests'
 import { CloseButton, HomeDialogShell } from './dialog-shell'
 import { ProjectGeneral, RouterGeneral } from './settings-general'
-import { NotificationsSection, ProjectMemory, RouterMemory } from './settings-sections'
+import { ProjectMemory, RouterMemory } from './settings-sections'
 import {
   AdvancedSection,
   ProjectEnvironment,
@@ -15,7 +15,6 @@ import {
 
 const SECTIONS = [
   ['general', Settings],
-  ['notifications', Bell],
   ['memory', Brain],
   ['environment', Cloud],
   ['usage', ChartNoAxesColumn],
@@ -26,7 +25,6 @@ function useSectionNames(): Record<SettingsSection, string> {
   const t = useTranslate()
   return {
     general: t('passero.projectPages.general', 'General'),
-    notifications: t('passero.projectPages.notifications', 'Notifications'),
     memory: t('passero.projectPages.memory', 'Memory'),
     environment: t('passero.projectPages.environment', 'Environment'),
     usage: t('passero.projectPages.usage', 'Usage'),
@@ -44,9 +42,6 @@ function SectionBody({
   const router = useHomeStore((s) => s.router)
   const project = useHomeStore((s) => s.projects.find((p) => p.id === projectId) ?? null)
   const owner = project ? projectKey(project.id) : 'router'
-  if (section === 'notifications') {
-    return <NotificationsSection owner={owner} router={router} />
-  }
   if (section === 'usage') {
     return <UsageSection owner={owner} />
   }
@@ -68,7 +63,7 @@ function SectionBody({
   return section === 'general' ? (
     <RouterGeneral router={router} />
   ) : section === 'memory' ? (
-    <RouterMemory router={router} />
+    <RouterMemory />
   ) : (
     <RouterEnvironment />
   )

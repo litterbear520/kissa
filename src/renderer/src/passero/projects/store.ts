@@ -20,7 +20,6 @@ export type PageTab = { kind: 'worker'; id: string }
 
 export type SettingsSection =
   | 'general'
-  | 'notifications'
   | 'memory'
   | 'environment'
   | 'usage'

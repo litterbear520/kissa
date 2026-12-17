@@ -1,15 +1,11 @@
 import type React from 'react'
-import { useState } from 'react'
 import {
   Brain,
   ChartNoAxesColumn,
   Check,
   Clock,
   File,
-  MoreHorizontal,
   Plug,
-  Plus,
-  Search,
   Star,
   Upload,
   Users
@@ -19,96 +15,54 @@ import { useNow } from '@/lib/window-activity/use-now'
 import { projectIdOf, type OwnerKey, type Project, type ProjectFile, type WorkItem } from '../model'
 import { countRunning, countWaiting, useHomeStore } from '../store'
 import { showPageTab } from '../navigation'
-import { panelActions } from './panel-actions'
 import { openHomeSettings } from '../dialog-requests'
 import { openHomePath, uploadProjectFiles } from '../backend/home-actions'
-import { PanelSwitch, SourceMark, useAgo, useOwnerLabel, usePageItems } from './panel-parts'
-
-type ChatRow = { source: string; name: string; updatedAt: number; workers: number; main: boolean }
+import { SourceMark, useAgo, useOwnerLabel, usePageItems } from './panel-parts'
 
 function useProject(owner: OwnerKey): Project | undefined {
   const id = projectIdOf(owner)
   return useHomeStore((s) => (id ? s.projects.find((p) => p.id === id) : undefined))
 }
 
+/** The page's own conversation; chats from the Router's channels and timed runs are not listed yet. */
 export function ChatsTab({ owner }: { owner: OwnerKey }): React.JSX.Element {
   const t = useTranslate()
   const ago = useAgo()
   const now = useNow(60_000)
-  const router = useHomeStore((s) => s.router)
-  const project = useProject(owner)
-  const own = useHomeStore(
+  const workers = useHomeStore(
     (s) => s.workers[owner]?.filter((id) => s.items[id]?.kind === 'worker').length ?? 0
   )
   const convShown = useHomeStore((s) => (s.activeTab[owner] ?? 'conv') === 'conv')
-  const [query, setQuery] = useState('')
-  const main: ChatRow = {
-    source: 'home',
-    name: t('passero.homePanel.mainChat', 'Main chat'),
-    updatedAt: now,
-    workers: own,
-    main: true
-  }
-  const rest: ChatRow[] = project
-    ? project.automations.flatMap((a) =>
-        a.lastRun
-          ? [
-              {
-                source: 'timer',
-                name: t('passero.homePanel.lastRun', '{{name}} · last run', { name: a.name }),
-                updatedAt: a.lastRun,
-                workers: 0,
-                main: false
-              }
-            ]
-          : []
-      )
-    : (router?.chats ?? []).map((c) => ({ ...c, workers: 0, main: false }))
-  const shown = [main, ...rest].filter((row) => !query || row.name.includes(query))
+  const open = (): void => showPageTab(owner, 'conv')
   return (
     <div className="scrollbar-sleek" data-hp="body">
-      <div data-hp="search">
-        <Search size={13} />
-        <input
-          value={query}
-          placeholder={t('passero.homePanel.searchChats', 'Search chats and Workers')}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
-      {shown.map((row) => (
-        <div
-          key={row.name}
-          data-hp="it"
-          role="button"
-          tabIndex={0}
-          aria-current={row.main && convShown ? 'page' : undefined}
-          onClick={row.main ? () => showPageTab(owner, 'conv') : undefined}
-          onKeyDown={
-            row.main
-              ? (e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    showPageTab(owner, 'conv')
-                  }
-                }
-              : undefined
+      <div
+        data-hp="it"
+        role="button"
+        tabIndex={0}
+        aria-current={convShown ? 'page' : undefined}
+        onClick={open}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            open()
           }
-        >
-          <span data-hp="lead">
-            <SourceMark source={row.source} size={14} />
-          </span>
-          <div data-hp="tx">
-            <div data-hp="t">
-              <span data-hp="nm">{row.name}</span>
-            </div>
-            {row.workers ? (
-              <div data-hp="l2">
-                {t('passero.homePanel.workerCount', '{{count}} Workers', { count: row.workers })}
-              </div>
-            ) : null}
+        }}
+      >
+        <span data-hp="lead">
+          <SourceMark source="home" size={14} />
+        </span>
+        <div data-hp="tx">
+          <div data-hp="t">
+            <span data-hp="nm">{t('passero.homePanel.mainChat', 'Main chat')}</span>
           </div>
-          <span data-hp="tm">{ago(row.updatedAt)}</span>
+          {workers ? (
+            <div data-hp="l2">
+              {t('passero.homePanel.workerCount', '{{count}} Workers', { count: workers })}
+            </div>
+          ) : null}
         </div>
-      ))}
+        <span data-hp="tm">{ago(now)}</span>
+      </div>
     </div>
   )
 }
@@ -120,28 +74,6 @@ export function ConnectorsTab({ owner }: { owner: OwnerKey }): React.JSX.Element
   if (project) {
     return (
       <div className="scrollbar-sleek" data-hp="body">
-        <div data-hp="sec">{t('passero.homePanel.fromRouter', 'Forwarded from the Router')}</div>
-        {project.subscriptions.map((sub, i) => (
-          <div key={sub.name} data-hp="cn">
-            <span data-hp="cn-ic">
-              <SourceMark source={sub.source} size={18} />
-            </span>
-            <div data-hp="nm">
-              <b>{sub.name}</b>
-            </div>
-            <PanelSwitch
-              checked={sub.enabled}
-              label={sub.name}
-              onChange={() => panelActions.toggleSubscription(project.id, i)}
-            />
-          </div>
-        ))}
-        <div className="px-1 pt-1.5 pb-2.5">
-          <button type="button" data-hp="btn">
-            <Plus size={13} />
-            {t('passero.homePanel.forwardKind', 'Forward a kind of message from the Router')}
-          </button>
-        </div>
         <div data-hp="sec">{t('passero.homePanel.mcpServers', 'MCP servers')}</div>
         {(project.mcpServers ?? []).map((name) => (
           <div key={name} data-hp="cn">
@@ -173,25 +105,6 @@ export function ConnectorsTab({ owner }: { owner: OwnerKey }): React.JSX.Element
               {c.detail ? <span>{c.detail}</span> : null}
             </div>
             <span data-hp="okdot" />
-            <button type="button" data-hp="ibtn" aria-label={t('passero.homePanel.more', 'More')}>
-              <MoreHorizontal size={14} />
-            </button>
-          </div>
-        ))}
-      <div data-hp="sec">{t('passero.homePanel.canAdd', 'Available')}</div>
-      {connectors
-        .filter((c) => !c.connected)
-        .map((c) => (
-          <div key={c.source} data-hp="cn">
-            <span data-hp="cn-ic">
-              <SourceMark source={c.source} size={18} />
-            </span>
-            <div data-hp="nm">
-              <b>{c.name}</b>
-            </div>
-            <button type="button" data-hp="btn">
-              {t('passero.homePanel.connect', 'Connect')}
-            </button>
           </div>
         ))}
     </div>

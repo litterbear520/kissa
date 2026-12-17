@@ -1,16 +1,14 @@
 import { useState } from 'react'
-import { ArrowUp, ExternalLink, FileText, Undo2 } from 'lucide-react'
+import { ArrowUp, ExternalLink, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
-import { projectKey, type OwnerKey, type Project, type RouterConfig } from '../model'
+import { projectKey, type Project } from '../model'
 import { homeActions } from '../store'
 import {
   SaveError,
   SettingBlock,
   SettingRow,
-  SettingSwitchControl,
-  SwitchRow,
   formatKb,
   useCommitOnBlur
 } from './settings-controls'
@@ -19,84 +17,10 @@ import { fillMemoryFromWorkers, openHomePath } from '../backend/home-actions'
 
 const GOAL_MAX = 8000
 const count = new Intl.NumberFormat('en-US')
-const CHANNEL_NAMES: Record<string, string> = { qq: 'QQ', discord: 'Discord', slack: 'Slack' }
 
-export function NotificationsSection({
-  owner,
-  router
-}: {
-  owner: OwnerKey
-  router: RouterConfig | null
-}): React.JSX.Element {
+export function RouterMemory(): React.JSX.Element {
   const t = useTranslate()
-  const isRouter = owner === 'router'
-  const channels = (router?.channels ?? []).map((c) => CHANNEL_NAMES[c] ?? c)
-  return (
-    <>
-      <h4>{t('passero.projectPages.notifications', 'Notifications')}</h4>
-      <SwitchRow
-        owner={owner}
-        name="notify"
-        label={
-          isRouter
-            ? t('passero.projectPages.notifyRouter', 'Get notifications from the Router')
-            : t('passero.projectPages.notifyProject', 'Get notifications from this Project')
-        }
-      />
-      <SwitchRow
-        owner={owner}
-        name="notifyDecide"
-        label={t('passero.projectPages.notifyDecide', 'Waiting for you to decide')}
-      />
-      <SwitchRow
-        owner={owner}
-        name="notifyReview"
-        label={t('passero.projectPages.notifyReview', 'Waiting for your review')}
-      />
-      <SwitchRow
-        owner={owner}
-        name="notifyLead"
-        label={
-          isRouter
-            ? t('passero.projectPages.notifyRouterMessages', 'Messages from the Router')
-            : t('passero.projectPages.notifyLeadMessages', 'Messages from the Lead')
-        }
-      />
-      <SwitchRow
-        owner={owner}
-        name="notifyWorker"
-        label={t('passero.projectPages.notifyWorker', 'Replies from Workers')}
-      />
-      {channels.length > 0 && (
-        <SwitchRow
-          owner={owner}
-          name="notifyChannels"
-          label={t('passero.projectPages.notifyChannels', 'Also send to {{channels}}', {
-            channels: channels.join(t('passero.projectPages.and', ' and '))
-          })}
-        />
-      )}
-    </>
-  )
-}
-
-function tidyTime(at: number, t: ReturnType<typeof useTranslate>, locale: string): string {
-  const when = new Date(at)
-  const time = when.toLocaleTimeString(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23'
-  })
-  return when.toDateString() === new Date().toDateString()
-    ? t('passero.projectPages.todayAt', 'Today {{time}}', { time })
-    : `${when.toLocaleDateString(locale)} ${time}`
-}
-
-export function RouterMemory({ router }: { router: RouterConfig }): React.JSX.Element {
-  const t = useTranslate()
-  const locale = useIntlLocale()
   const facts = useSettingsStore((s) => s.router)
-  const tidy = router.automations.find((a) => a.icon === 'moon')
   return (
     <>
       <h4>{t('passero.projectPages.memory', 'Memory')}</h4>
@@ -114,28 +38,6 @@ export function RouterMemory({ router }: { router: RouterConfig }): React.JSX.El
           >
             <ExternalLink />
             {t('passero.projectPages.open', 'Open')}
-          </Button>
-        </SettingRow>
-      )}
-      <SettingRow label={t('passero.projectPages.tidyMemory', 'Tidy memory')}>
-        {tidy && <span data-hp-dim="">{tidy.schedule}</span>}
-        <SettingSwitchControl
-          owner="router"
-          name="tidyMemory"
-          label={t('passero.projectPages.tidyMemory', 'Tidy memory')}
-        />
-      </SettingRow>
-      {facts?.lastTidy && (
-        <SettingRow label={t('passero.projectPages.lastTidy', 'Last tidy')}>
-          <span data-hp-dim="">
-            {tidyTime(facts.lastTidy.at, t, locale)} ·{' '}
-            {t('passero.projectPages.netSaved', '{{size}} smaller', {
-              size: formatKb(facts.lastTidy.savedBytes)
-            })}
-          </span>
-          <Button type="button" variant="outline" size="xs">
-            <Undo2 />
-            {t('passero.projectPages.undo', 'Undo')}
           </Button>
         </SettingRow>
       )}

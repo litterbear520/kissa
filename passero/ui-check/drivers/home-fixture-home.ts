@@ -4,7 +4,8 @@ import type { Page } from '@stablyai/playwright-test'
 import { work } from './home-stubs'
 import type { HomeProbe } from './home-fixture'
 
-/** A Home folder for the seeded Projects, so settings save to files as they do for a real Home. Its records name no
+/** A Home folder for the seeded Projects and the files their panels list, so settings save and files open as they do
+ *  for a real Home. Its records name no
  *  real workspace: the feed finds no Lead to read and adopts no folder, so the seeded items stay as they are. */
 export async function openFixtureHome(page: Page): Promise<void> {
   const home = path.join(work, 'home')
@@ -21,6 +22,23 @@ export async function openFixtureHome(page: Page): Promise<void> {
       fs.writeFileSync(path.join(home, dir, 'memory', 'MEMORY.md'), '# Memory\n')
     }
   }
+  const files = await page.evaluate(() => {
+    const h: HomeProbe = Reflect.get(window, '__passeroHome')
+    const s = h.store.getState()
+    return [
+      ...(s.router?.files ?? []).map((f) => `router/${f.name}`),
+      ...s.projects.flatMap((p) => p.files.map((f) => `projects/${p.id}/files/${f.name}`))
+    ]
+  })
+  for (const file of files) {
+    const at = path.join(home, file)
+    if (file.endsWith('/')) {
+      fs.mkdirSync(at, { recursive: true })
+    } else {
+      fs.mkdirSync(path.dirname(at), { recursive: true })
+      fs.writeFileSync(at, '')
+    }
+  }
   await page.evaluate(async (dir) => {
     type Backend = {
       blankProject: () => object
@@ -35,6 +53,7 @@ export async function openFixtureHome(page: Page): Promise<void> {
         {
           ...b.blankProject(),
           workspaceId: `fixture-lead-${p.id}`,
+          address: `fixture-lead-${p.id}`,
           launch: p.lead,
           worker: p.worker,
           glyph: p.glyph,

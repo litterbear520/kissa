@@ -21,8 +21,7 @@ import { groupItems, homeActions, useHomeStore } from '../store'
 import { openWorkerTab } from '../navigation'
 import { AutomationIcon } from './automation-icon'
 import { ItemMenu } from './ItemMenu'
-import { panelActions } from './panel-actions'
-import { AgentMark, OwnerLine, PanelSwitch, useAgo, usePageItems } from './panel-parts'
+import { AgentMark, OwnerLine, useAgo, usePageItems } from './panel-parts'
 
 const NO_AUTOMATIONS: Automation[] = []
 
@@ -238,16 +237,11 @@ function Automations({ owner }: { owner: OwnerKey }): React.JSX.Element | null {
       />
       {closed
         ? null
-        : list.map((a, i) => (
+        : list.map((a) => (
             <div key={a.name} data-hp="auto">
               <AutomationIcon icon={a.icon} />
               <span>{a.name}</span>
               <span data-hp="tm">{a.schedule}</span>
-              <PanelSwitch
-                checked={a.enabled}
-                label={a.name}
-                onChange={() => panelActions.toggleAutomation(owner, i)}
-              />
             </div>
           ))}
     </section>

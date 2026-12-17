@@ -41,10 +41,17 @@ export function fillMemoryFromWorkers(projectId: string): void {
   })().catch(failed)
 }
 
-/** A file or folder of the Home, opened by the system the way Finder or Explorer would. */
+/** A file or folder of the Home, opened with the system's default app. */
 export function openHomePath(...parts: string[]): void {
   void (async () => {
-    await window.api.shell.openPath(joinPath(homeOrThrow(), ...parts), LOCAL_EXECUTION_HOST_ID)
+    const path = joinPath(homeOrThrow(), ...parts)
+    if (!(await window.api.shell.openFilePath(path, LOCAL_EXECUTION_HOST_ID))) {
+      throw new Error(
+        translate('passero.homeBackend.openFailed', 'Could not open {{name}}', {
+          name: parts.at(-1) ?? path
+        })
+      )
+    }
   })().catch(failed)
 }
 

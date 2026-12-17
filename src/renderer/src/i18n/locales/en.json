@@ -35840,7 +35840,8 @@
       "skillsNotLinked": ".claude/skills could not link to .agents/skills: {{reason}}",
       "workspaceKept": "{{name}} was moved to .passero/deleted, but its sidebar workspace could not be deleted",
       "leadNotRunning": "The Lead is not running",
-      "sentToLead": "Sent to the Lead"
+      "sentToLead": "Sent to the Lead",
+      "openFailed": "Could not open {{name}}"
     }
   }
 }

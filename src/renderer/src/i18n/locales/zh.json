@@ -35829,7 +35829,8 @@
       "skillsNotLinked": ".claude/skills 无法链接到 .agents/skills：{{reason}}",
       "workspaceKept": "{{name}} 已移到 .passero/deleted，但侧栏里的工作区未能删除",
       "leadNotRunning": "Lead 没在运行",
-      "sentToLead": "已交给 Lead"
+      "sentToLead": "已交给 Lead",
+      "openFailed": "打不开 {{name}}"
     }
   }
 }
